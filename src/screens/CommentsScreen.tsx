@@ -14,9 +14,10 @@ import {
   Platform,
   KeyboardAvoidingView,
   TouchableWithoutFeedback,
+  PanResponder,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { colors, typography, spacing } from '../utils/theme';
+import { colors } from '../utils/theme';
 
 const { width, height } = Dimensions.get('window');
 const ANIMATION_DURATION = 300;
@@ -24,9 +25,27 @@ const ANIMATION_DURATION = 300;
 // Icons
 const backIcon = require('../assets/icons/back.png');
 const heartIcon = require('../assets/icons/heart.png');
-const sendIcon = require('../assets/icons/send.png');
-const atIcon = require('../assets/icons/at.png');
 const moreIcon = require('../assets/icons/more.png');
+
+// Mock data for inline ads
+const INLINE_ADS = [
+  {
+    id: 'ad-1',
+    title: 'Boost your content reach',
+    description: 'Get more engagement with SocialHook Premium',
+    image: 'https://images.unsplash.com/photo-1493119508027-2b584f234d6c',
+    cta: 'Upgrade Now',
+    sponsor: 'SocialHook Premium'
+  },
+  {
+    id: 'ad-2',
+    title: 'Discover trending creators',
+    description: 'Find and connect with popular content creators',
+    image: 'https://images.unsplash.com/photo-1600880292203-757bb62b4baf',
+    cta: 'Explore',
+    sponsor: 'Creator Network'
+  }
+];
 
 // Mock data for comments
 const MOCK_COMMENTS = [
@@ -108,6 +127,7 @@ const MOCK_COMMENTS = [
     likes: 1023,
     time: '2d',
   },
+  // Adding more comments for a fuller look
   {
     id: '6',
     username: 'travel_addict',
@@ -140,6 +160,26 @@ const MOCK_COMMENTS = [
     comment: 'Is it a difficult hike to reach this spot?',
     likes: 321,
     time: '1w',
+    replies: [
+      {
+        id: '9-1',
+        username: 'gmapsfun',
+        isCreator: true,
+        avatar: 'https://randomuser.me/api/portraits/women/81.jpg',
+        comment: 'Not too bad! About a 30 minute walk from the parking area.',
+        likes: 187,
+        time: '6d',
+        verified: true,
+      },
+      {
+        id: '9-2',
+        username: 'adventure_guide',
+        avatar: 'https://randomuser.me/api/portraits/men/22.jpg',
+        comment: 'I do tours here if anyone is interested. Perfect for all fitness levels!',
+        likes: 86,
+        time: '5d',
+      }
+    ]
   },
   {
     id: '10',
@@ -149,7 +189,42 @@ const MOCK_COMMENTS = [
     likes: 210,
     time: '2w',
   },
+  {
+    id: '11',
+    username: 'wanderlust_soul',
+    avatar: 'https://randomuser.me/api/portraits/women/44.jpg',
+    comment: "Just showed this to my husband and we booked tickets to NZ! Can't wait! 🙌",
+    likes: 543,
+    time: '4d',
+    verified: true,
+  },
+  {
+    id: '12',
+    username: 'beach_bum',
+    avatar: 'https://randomuser.me/api/portraits/men/77.jpg',
+    comment: 'The water looks so clear! Is it warm enough to swim?',
+    likes: 98,
+    time: '2d',
+  }
 ];
+
+// Create combined data with inline ads
+const createCombinedData = () => {
+  // Create typed interface for combined data
+  type CombinedItem = 
+    | (typeof MOCK_COMMENTS[0] & { isAd?: undefined }) 
+    | { isAd: true; adData: typeof INLINE_ADS[0] };
+    
+  let combinedData: CombinedItem[] = [...MOCK_COMMENTS];
+  
+  // Insert ads at various positions for better distribution with more comments
+  combinedData.splice(2, 0, { isAd: true, adData: INLINE_ADS[0] } as CombinedItem);
+  combinedData.splice(6, 0, { isAd: true, adData: INLINE_ADS[1] } as CombinedItem);
+  // Add the same ads again at different positions to have more ads
+  combinedData.splice(10, 0, { isAd: true, adData: INLINE_ADS[0] } as CombinedItem);
+  
+  return combinedData;
+};
 
 interface RouteParams {
   commentCount?: number;
@@ -176,40 +251,99 @@ const CommentsScreen = () => {
   const [likedComments, setLikedComments] = useState<string[]>([]);
   const [expandedReplies, setExpandedReplies] = useState<string[]>([]);
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const [combinedData] = useState(createCombinedData());
   
   // Animation values
   const slideAnim = useRef(new Animated.Value(height)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
+  const adSlideAnim = useRef(new Animated.Value(-120)).current;
   
   // Input ref for focusing
   const inputRef = useRef<TextInput>(null);
+  
+  // Track gesture for swipe to dismiss
+  const panY = useRef(new Animated.Value(0)).current;
+  
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderMove: (_, gestureState) => {
+        // Only allow downward swipe
+        if (gestureState.dy > 0) {
+          panY.setValue(gestureState.dy);
+        }
+      },
+      onPanResponderRelease: (_, gestureState) => {
+        // If swiped down fast or far enough, dismiss
+        if (gestureState.dy > 100 || gestureState.vy > 0.5) {
+          Animated.timing(panY, {
+            toValue: height,
+            duration: 200,
+            useNativeDriver: true,
+          }).start(handleClose);
+        } else {
+          // Otherwise, snap back to position
+          Animated.spring(panY, {
+            toValue: 0,
+            tension: 40,
+            friction: 5,
+            useNativeDriver: true,
+          }).start();
+        }
+      },
+    })
+  ).current;
+  
+  // Calculate comment screen position and height
+  const adHeight = 180; // Ad height
+  const topPosition = Platform.OS === 'ios' ? 45 : 25; // Top position of ad
+  const adMargins = 5 + 5; // Total vertical margins of ad (top + bottom)
+  const commentTopPosition = topPosition + adHeight + adMargins + 5; // Ad position + height + margins + 5px gap
+  const commentHeight = height - commentTopPosition; // Screen height minus comment top position
   
   useEffect(() => {
     // Start animation when component mounts
     StatusBar.setBarStyle('light-content');
     
-    Animated.parallel([
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: ANIMATION_DURATION,
-        useNativeDriver: true,
-      }),
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: ANIMATION_DURATION * 0.8,
-        useNativeDriver: true,
-      }),
-    ]).start();
+    // First animate ad banner in from top
+    Animated.timing(adSlideAnim, {
+      toValue: 0,
+      duration: ANIMATION_DURATION - 100,
+      useNativeDriver: true,
+    }).start();
+    
+    // Then animate the comment section
+    setTimeout(() => {
+      Animated.parallel([
+        Animated.timing(slideAnim, {
+          toValue: 0,
+          duration: ANIMATION_DURATION,
+          useNativeDriver: true,
+        }),
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: ANIMATION_DURATION * 0.8,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }, 200);
     
     return () => {
       StatusBar.setBarStyle('default');
     };
-  }, []);
+  }, [slideAnim, fadeAnim, adSlideAnim]);
   
   const handleClose = () => {
     Keyboard.dismiss();
     
-    // Animate out
+    // First animate ad banner out
+    Animated.timing(adSlideAnim, {
+      toValue: -120,
+      duration: ANIMATION_DURATION - 200,
+      useNativeDriver: true,
+    }).start();
+    
+    // Then animate out the comments
     Animated.parallel([
       Animated.timing(slideAnim, {
         toValue: height,
@@ -293,7 +427,7 @@ const CommentsScreen = () => {
               )}
               {reply.isCreator && (
                 <View style={styles.creatorBadge}>
-                  <Text style={styles.creatorText}>Creator</Text>
+                  <Text style={styles.creatorText}>Author</Text>
                 </View>
               )}
             </View>
@@ -330,348 +464,460 @@ const CommentsScreen = () => {
     ));
   };
   
-  const renderComment = ({ item }: { item: typeof MOCK_COMMENTS[0] }) => (
-    <View style={styles.commentContainer}>
-      <Image source={{ uri: item.avatar }} style={styles.avatar} />
+  const renderInlineAd = (ad: any) => (
+    <View style={styles.inlineAdContainer}>
+      <View style={styles.inlineAdHeader}>
+        <View style={styles.inlineAdSponsorContainer}>
+          <Text style={styles.inlineAdSponsoredText}>Sponsored</Text>
+          <Text style={styles.inlineAdSponsorName}> · {ad.sponsor}</Text>
+        </View>
+        <TouchableOpacity style={styles.inlineAdOptionsButton}>
+          <Text style={styles.inlineAdOptionsText}>•••</Text>
+        </TouchableOpacity>
+      </View>
       
-      <View style={styles.commentContent}>
-        <View style={styles.commentHeader}>
-          <View style={styles.usernameContainer}>
-            <Text style={styles.username}>{item.username}</Text>
-            {item.verified && (
-              <View style={styles.verifiedBadge}>
-                <Text style={styles.verifiedText}>✓</Text>
-              </View>
-            )}
-            {item.isCreator && (
-              <View style={styles.creatorBadge}>
-                <Text style={styles.creatorText}>Creator</Text>
-              </View>
-            )}
-            {item.isPinned && (
-              <Text style={styles.pinnedText}>• Pinned</Text>
-            )}
-          </View>
-          <View style={styles.commentHeaderRight}>
-            <Text style={styles.timeText}>{item.time}</Text>
-            <TouchableOpacity 
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              style={styles.moreButton}
-            >
-              <Image source={moreIcon} style={styles.moreIcon} />
-            </TouchableOpacity>
-          </View>
-        </View>
+      <Image 
+        source={{ uri: ad.image }}
+        style={styles.inlineAdImage}
+        resizeMode="cover"
+      />
+      
+      <View style={styles.inlineAdContent}>
+        <Text style={styles.inlineAdTitle}>{ad.title}</Text>
+        <Text style={styles.inlineAdDescription}>{ad.description}</Text>
         
-        <Text style={styles.commentText}>{item.comment}</Text>
-        
-        <View style={styles.commentActions}>
-          <TouchableOpacity 
-            onPress={() => handleReply(item.username, item.id)}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Text style={styles.replyText}>Reply</Text>
-          </TouchableOpacity>
-          <View style={styles.likeContainer}>
-            <TouchableOpacity
-              onPress={() => handleLikeComment(item.id)}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <Image 
-                source={heartIcon} 
-                style={[
-                  styles.heartIcon, 
-                  likedComments.includes(item.id) && styles.likedHeart
-                ]} 
-              />
-            </TouchableOpacity>
-            <Text style={styles.likesText}>{formatLikes(item.likes)}</Text>
-          </View>
-        </View>
-        
-        {item.likedByCreator && (
-          <View style={styles.likedByCreatorContainer}>
-            <Text style={styles.likedByCreatorText}>Liked by creator</Text>
-          </View>
-        )}
-        
-        {item.replies && item.replies.length > 0 && (
-          <>
-            <TouchableOpacity 
-              style={styles.viewRepliesButton}
-              onPress={() => toggleReplies(item.id)}
-            >
-              <View style={styles.repliesLine} />
-              <Text style={styles.viewRepliesText}>
-                {expandedReplies.includes(item.id)
-                  ? 'Hide replies'
-                  : `View ${item.replies.length} ${item.replies.length === 1 ? 'reply' : 'replies'}`}
-              </Text>
-            </TouchableOpacity>
-            
-            {expandedReplies.includes(item.id) && renderReplies(item.replies)}
-          </>
-        )}
+        <TouchableOpacity style={styles.inlineAdCTA}>
+          <Text style={styles.inlineAdCTAText}>{ad.cta}</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
   
-  const renderHeader = () => (
-    <View style={styles.headerContainer}>
-      <TouchableOpacity 
-        style={styles.closeButton}
-        onPress={handleClose}
-        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-      >
-        <Image source={backIcon} style={styles.backIcon} />
-      </TouchableOpacity>
-      
-      <Text style={styles.commentsTitle}>Comments</Text>
-      
-      <View style={styles.headerRight} />
-    </View>
-  );
-  
-  const renderPostDetails = () => (
-    <View style={styles.postDetailsContainer}>
-      <Image source={{ uri: postOwnerAvatar }} style={styles.postOwnerAvatar} />
-      <View style={styles.postCaptionContainer}>
-        <View style={styles.postOwnerContainer}>
-          <Text style={styles.postOwnerUsername}>{postOwnerUsername}</Text>
-          {isPostOwnerVerified && (
-            <View style={styles.verifiedBadge}>
-              <Text style={styles.verifiedText}>✓</Text>
+  const renderItem = ({ item }: { item: any }) => {
+    // Check if it's an ad item
+    if (item.isAd) {
+      return renderInlineAd(item.adData);
+    }
+    
+    // Otherwise it's a regular comment
+    return (
+      <View style={styles.commentContainer}>
+        <Image source={{ uri: item.avatar }} style={styles.avatar} />
+        
+        <View style={styles.commentContent}>
+          <View style={styles.commentHeader}>
+            <View style={styles.usernameContainer}>
+              <Text style={styles.username}>{item.username}</Text>
+              {item.verified && (
+                <View style={styles.verifiedBadge}>
+                  <Text style={styles.verifiedText}>✓</Text>
+                </View>
+              )}
+              {item.isCreator && (
+                <View style={styles.creatorBadge}>
+                  <Text style={styles.creatorText}>Author</Text>
+                </View>
+              )}
+              {item.isPinned && (
+                <View style={styles.pinnedBadge}>
+                  <Text style={styles.pinnedText}>Pinned</Text>
+                </View>
+              )}
+            </View>
+            <View style={styles.commentHeaderRight}>
+              <Text style={styles.timeText}>{item.time}</Text>
+              <TouchableOpacity 
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                style={styles.moreButton}
+              >
+                <Image source={moreIcon} style={styles.moreIcon} />
+              </TouchableOpacity>
+            </View>
+          </View>
+          
+          <Text style={styles.commentText}>{item.comment}</Text>
+          
+          <View style={styles.commentActions}>
+            <TouchableOpacity 
+              onPress={() => handleReply(item.username, item.id)}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <Text style={styles.replyText}>Reply</Text>
+            </TouchableOpacity>
+            
+            {item.replies && item.replies.length > 0 && (
+              <TouchableOpacity
+                onPress={() => toggleReplies(item.id)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                style={styles.viewRepliesButton}
+              >
+                <View style={styles.viewRepliesIcon} />
+                <Text style={styles.viewRepliesText}>
+                  {expandedReplies.includes(item.id) 
+                    ? 'Hide replies' 
+                    : `View ${item.replies.length} ${item.replies.length === 1 ? 'reply' : 'replies'}`
+                  }
+                </Text>
+              </TouchableOpacity>
+            )}
+            
+            <View style={styles.likeContainer}>
+              <TouchableOpacity
+                onPress={() => handleLikeComment(item.id)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <Image 
+                  source={heartIcon} 
+                  style={[
+                    styles.heartIcon, 
+                    likedComments.includes(item.id) && styles.likedHeart
+                  ]} 
+                />
+              </TouchableOpacity>
+              <Text style={styles.likesText}>{formatLikes(item.likes)}</Text>
+            </View>
+          </View>
+          
+          {item.replies && item.replies.length > 0 && expandedReplies.includes(item.id) && (
+            <View style={styles.repliesContainer}>
+              {renderReplies(item.replies)}
             </View>
           )}
         </View>
-        <Text style={styles.postCaption}>{postCaption}</Text>
-      </View>
-    </View>
-  );
-  
-  const renderReplyingBar = () => {
-    if (!replyingTo) return null;
-    
-    const replyingComment = MOCK_COMMENTS.find(c => c.id === replyingTo) || 
-                          MOCK_COMMENTS.flatMap(c => c.replies || []).find(r => r.id === replyingTo);
-    
-    if (!replyingComment) return null;
-    
-    return (
-      <View style={styles.replyingBarContainer}>
-        <Text style={styles.replyingText}>
-          Replying to <Text style={styles.replyingUsername}>{replyingComment.username}</Text>
-        </Text>
-        <TouchableOpacity onPress={handleCancelReply}>
-          <Text style={styles.cancelReplyText}>Cancel</Text>
-        </TouchableOpacity>
       </View>
     );
   };
   
   return (
-    <View style={styles.container}>
-      <TouchableWithoutFeedback onPress={handleClose}>
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+      <View style={styles.container}>
+        <TouchableWithoutFeedback onPress={handleClose}>
+          <Animated.View style={[styles.backdrop, { opacity: fadeAnim }]} />
+        </TouchableWithoutFeedback>
+        
+        {/* Top ad banner */}
         <Animated.View 
           style={[
-            styles.backdrop,
-            { opacity: fadeAnim }
-          ]}
-        />
-      </TouchableWithoutFeedback>
-      
-      <Animated.View
-        style={[
-          styles.contentContainer,
-          {
-            transform: [{ translateY: slideAnim }]
-          }
-        ]}
-      >
-        {renderHeader()}
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.keyboardAvoidView}
-          keyboardVerticalOffset={Platform.OS === 'ios' ? 10 : 0}
-        >
-          <FlatList
-            data={MOCK_COMMENTS}
-            renderItem={renderComment}
-            keyExtractor={item => item.id}
-            style={styles.commentsList}
-            contentContainerStyle={styles.commentsListContent}
-            ListHeaderComponent={
-              <>
-                {renderPostDetails()}
-                <View style={styles.commentsCountContainer}>
-                  <Text style={styles.commentsCount}>{formatLikes(commentCount)} comments</Text>
-                </View>
-              </>
+            styles.adBannerContainer,
+            {
+              transform: [{ translateY: adSlideAnim }],
+              zIndex: 99
             }
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          />
+          ]}
+        >
+          <View style={styles.adTopBar}>
+            <View style={styles.adSponsoredContainer}>
+              <Text style={styles.adSponsoredBy}>Sponsored</Text>
+              <Text style={styles.adSponsorName}> · Social Hook Pro</Text>
+            </View>
+            <TouchableOpacity style={styles.adOptionsButton}>
+              <Text style={styles.adOptionsText}>•••</Text>
+            </TouchableOpacity>
+          </View>
           
-          {renderReplyingBar()}
+          <View style={styles.adMainContent}>
+            <Image 
+              source={{ uri: 'https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7' }}
+              style={styles.adImage}
+              resizeMode="cover"
+            />
+            
+            <View style={styles.adTextContent}>
+              <Text style={styles.adTitle}>Upgrade to Premium</Text>
+              <Text style={styles.adDescription}>
+                Get exclusive features, analytics, and premium content with Social Hook Pro.
+              </Text>
+              <TouchableOpacity style={styles.adCallToActionButton}>
+                <Text style={styles.adCallToActionText}>Learn More</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Animated.View>
+        
+        {/* Comments overlay */}
+        <Animated.View
+          style={[
+            styles.commentsContainer,
+            {
+              top: commentTopPosition,
+              height: commentHeight,
+              transform: [
+                {
+                  translateY: Animated.add(slideAnim, panY)
+                }
+              ]
+            }
+          ]}
+          {...panResponder.panHandlers}
+        >
+          <View style={styles.handle} />
           
-          <View style={styles.inputContainer}>
-            <View style={styles.inputWrapper}>
+          <View style={styles.headerContainer}>
+            <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
+              <Image source={backIcon} style={styles.closeIcon} />
+            </TouchableOpacity>
+            
+            <Text style={styles.commentsLabel}>Comments</Text>
+            
+            <View style={styles.headerRight}>
+              <Text style={styles.commentsCount}>{formatLikes(commentCount)}</Text>
+            </View>
+          </View>
+          
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={styles.keyboardAvoidContainer}
+            keyboardVerticalOffset={Platform.OS === 'ios' ? 60 : 0}
+          >
+            <FlatList
+              data={combinedData}
+              renderItem={renderItem}
+              keyExtractor={(item, index) => 'id' in item ? item.id : `ad-${index}`}
+              contentContainerStyle={styles.commentsListContainer}
+              showsVerticalScrollIndicator={false}
+              initialNumToRender={5}
+              maxToRenderPerBatch={6}
+              windowSize={5}
+              removeClippedSubviews={Platform.OS !== 'ios'}
+              updateCellsBatchingPeriod={30}
+              scrollEventThrottle={16}
+              ListHeaderComponent={() => (
+                <View style={styles.captionContainer}>
+                  <Image source={{ uri: postOwnerAvatar }} style={styles.captionAvatar} />
+                  <View style={styles.captionContent}>
+                    <View style={styles.captionHeader}>
+                      <Text style={styles.username}>{postOwnerUsername}</Text>
+                      {isPostOwnerVerified && (
+                        <View style={styles.verifiedBadge}>
+                          <Text style={styles.verifiedText}>✓</Text>
+                        </View>
+                      )}
+                    </View>
+                    <Text style={styles.captionText}>{postCaption}</Text>
+                    <Text style={styles.captionTime}>1d</Text>
+                  </View>
+                </View>
+              )}
+            />
+            
+            {replyingTo && (
+              <View style={styles.replyingContainer}>
+                <Text style={styles.replyingText}>
+                  Replying to comment
+                </Text>
+                <TouchableOpacity onPress={handleCancelReply}>
+                  <Text style={styles.cancelText}>Cancel</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+            
+            <View style={styles.inputContainer}>
+              <Image 
+                source={{ uri: 'https://randomuser.me/api/portraits/men/95.jpg' }} 
+                style={styles.userAvatar} 
+              />
               <TextInput
                 ref={inputRef}
-                placeholder="Add a comment..."
-                placeholderTextColor="#999"
                 style={styles.input}
+                placeholder="Add a comment..."
+                placeholderTextColor="#8e8e8e"
                 value={comment}
                 onChangeText={setComment}
                 multiline
-                maxLength={2200}
               />
-              <View style={styles.inputActions}>
-                <TouchableOpacity style={styles.inputActionButton}>
-                  <Image source={atIcon} style={styles.inputActionIcon} />
-                </TouchableOpacity>
-              </View>
+              <TouchableOpacity
+                style={[styles.postButton, !comment.trim() && styles.postButtonDisabled]}
+                onPress={handleSubmitComment}
+                disabled={!comment.trim()}
+              >
+                <Text style={[styles.postText, !comment.trim() && styles.postTextDisabled]}>
+                  Post
+                </Text>
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity
-              style={[
-                styles.postButton, 
-                { opacity: comment.trim() ? 1 : 0.7, backgroundColor: comment.trim() ? colors.primary : '#ccc' }
-              ]}
-              onPress={handleSubmitComment}
-              disabled={!comment.trim()}
-            >
-              <Image source={sendIcon} style={styles.sendIcon} />
-            </TouchableOpacity>
-          </View>
-        </KeyboardAvoidingView>
-      </Animated.View>
-    </View>
+          </KeyboardAvoidingView>
+        </Animated.View>
+      </View>
+    </TouchableWithoutFeedback>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'transparent',
+    backgroundColor: 'black',
   },
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-  },
-  contentContainer: {
-    backgroundColor: 'white',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    height: '95%',
-    width: '100%',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     position: 'absolute',
-    bottom: 0,
     left: 0,
     right: 0,
-    overflow: 'hidden',
+    top: 0,
+    bottom: 0,
+  },
+  // Top ad banner
+  adBannerContainer: {
+    position: 'absolute',
+    top: Platform.OS === 'ios' ? 45 : 25,
+    left: 15,
+    right: 15,
+    height: 180,
+    backgroundColor: '#fff',
+    borderRadius: 12,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 24,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+    elevation: 5,
+    overflow: 'hidden',
+    marginTop: 5,
+    marginBottom: 5,
   },
-  keyboardAvoidView: {
-    flex: 1,
-  },
-  headerContainer: {
+  adTopBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
-    backgroundColor: '#ffffff',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 0.5,
+    borderBottomColor: '#ececec',
   },
-  closeButton: {
-    padding: 4,
-  },
-  backIcon: {
-    width: 24,
-    height: 24,
-    tintColor: '#333',
-  },
-  commentsTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    color: '#333',
-  },
-  headerRight: {
-    width: 24,
-  },
-  postDetailsContainer: {
-    flexDirection: 'row',
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
-    backgroundColor: '#fafafa',
-  },
-  postOwnerAvatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    marginRight: 12,
-    borderWidth: 1,
-    borderColor: '#eaeaea',
-  },
-  postCaptionContainer: {
-    flex: 1,
-  },
-  postOwnerContainer: {
+  adSponsoredContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 6,
   },
-  postOwnerUsername: {
-    fontWeight: 'bold',
-    marginRight: 4,
-    fontSize: 15,
-    color: '#111',
-  },
-  postCaption: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: '#333',
-  },
-  commentsCountContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
-    backgroundColor: '#f9f9f9',
-  },
-  commentsCount: {
-    fontSize: 14,
-    color: '#666',
+  adSponsoredBy: {
+    fontSize: 11,
+    color: '#999',
     fontWeight: '500',
   },
-  commentsList: {
-    flex: 1,
-    backgroundColor: '#ffffff',
+  adSponsorName: {
+    fontSize: 11,
+    color: '#262626',
+    fontWeight: '600',
   },
-  commentsListContent: {
-    paddingBottom: 16,
+  adOptionsButton: {
+    padding: 4,
+  },
+  adOptionsText: {
+    fontSize: 11,
+    color: '#262626',
+    fontWeight: 'bold',
+  },
+  adMainContent: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  adImage: {
+    width: '40%',
+    height: '100%',
+  },
+  adTextContent: {
+    flex: 1,
+    padding: 12,
+    justifyContent: 'center',
+  },
+  adTitle: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#262626',
+    marginBottom: 6,
+  },
+  adDescription: {
+    fontSize: 12,
+    color: '#666',
+    marginBottom: 12,
+    lineHeight: 16,
+  },
+  adCallToActionButton: {
+    backgroundColor: colors.primary,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: 5,
+    alignSelf: 'flex-start',
+  },
+  adCallToActionText: {
+    color: 'white',
+    fontWeight: 'bold',
+    fontSize: 12,
+  },
+  // Comments container
+  commentsContainer: {
+    backgroundColor: 'white',
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+    width: '100%',
+    position: 'absolute',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: -3,
+    },
+    shadowOpacity: 0.2,
+    shadowRadius: 5,
+    elevation: 10,
+  },
+  handle: {
+    width: 32,
+    height: 3,
+    backgroundColor: '#ddd',
+    borderRadius: 1.5,
+    alignSelf: 'center',
+    marginTop: 5,
+  },
+  headerContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderBottomWidth: 0.5,
+    borderBottomColor: '#ececec',
+    height: 36,
+  },
+  commentsLabel: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    color: '#262626',
+    flex: 1,
+  },
+  headerRight: {
+    width: 40,
+    alignItems: 'flex-end',
+  },
+  commentsCount: {
+    fontSize: 11,
+    color: '#8e8e8e',
+    fontWeight: '500',
+  },
+  closeButton: {
+    width: 36,
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  closeIcon: {
+    width: 15,
+    height: 15,
+    tintColor: '#262626',
+  },
+  keyboardAvoidContainer: {
+    flex: 1,
+  },
+  commentsListContainer: {
+    paddingBottom: 14,
   },
   commentContainer: {
     flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f8f8f8',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    marginRight: 12,
-    borderWidth: 1,
-    borderColor: '#eaeaea',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    marginRight: 10,
   },
   commentContent: {
     flex: 1,
@@ -680,241 +926,309 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 4,
+    marginBottom: 2,
+  },
+  usernameContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+  },
+  username: {
+    fontWeight: '600',
+    fontSize: 12,
+    color: '#262626',
+    marginRight: 3,
+  },
+  verifiedBadge: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#3897f0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 2,
+    marginRight: 3,
+  },
+  verifiedText: {
+    color: 'white',
+    fontSize: 7,
+    fontWeight: 'bold',
+  },
+  creatorBadge: {
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+    borderRadius: 3,
+    backgroundColor: '#f0f0f0',
+    marginLeft: 3,
+  },
+  creatorText: {
+    color: '#262626',
+    fontSize: 9,
+    fontWeight: '500',
+  },
+  pinnedBadge: {
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+    borderRadius: 3,
+    backgroundColor: '#efefef',
+    marginLeft: 3,
+  },
+  pinnedText: {
+    color: '#262626',
+    fontSize: 9,
+    fontWeight: '500',
   },
   commentHeaderRight: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  usernameContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-  },
-  username: {
-    fontWeight: 'bold',
-    marginRight: 4,
-    color: '#333',
-    fontSize: 14,
-  },
   timeText: {
-    fontSize: 12,
-    color: '#999',
-    marginRight: 8,
+    fontSize: 11,
+    color: '#8e8e8e',
   },
   moreButton: {
-    padding: 2,
+    marginLeft: 6,
+    padding: 3,
   },
   moreIcon: {
-    width: 16,
-    height: 16,
-    tintColor: '#999',
+    width: 10,
+    height: 10,
+    tintColor: '#8e8e8e',
   },
   commentText: {
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 8,
-    color: '#333',
+    fontSize: 13,
+    lineHeight: 17,
+    color: '#262626',
+    marginBottom: 5,
   },
   commentActions: {
     flexDirection: 'row',
     alignItems: 'center',
+    marginTop: 2,
   },
   replyText: {
-    fontSize: 12,
-    color: '#999',
-    marginRight: 16,
-    fontWeight: '500',
+    fontSize: 11,
+    color: '#8e8e8e',
+    marginRight: 14,
   },
   likeContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    marginLeft: 'auto',
   },
   heartIcon: {
-    width: 16,
-    height: 16,
-    tintColor: '#999',
-    marginRight: 4,
+    width: 11,
+    height: 11,
+    tintColor: '#8e8e8e',
+    marginRight: 3,
   },
   likedHeart: {
-    tintColor: colors.error,
+    tintColor: '#ed4956',
   },
   likesText: {
-    fontSize: 12,
-    color: '#999',
-  },
-  likedByCreatorContainer: {
-    marginTop: 4,
-  },
-  likedByCreatorText: {
-    fontSize: 12,
-    color: '#666',
-    fontStyle: 'italic',
+    fontSize: 11,
+    color: '#8e8e8e',
   },
   viewRepliesButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 10,
-    marginLeft: -8,
+    marginRight: 14,
   },
-  repliesLine: {
-    width: 24,
-    height: 1,
-    backgroundColor: '#ddd',
-    marginRight: 8,
+  viewRepliesIcon: {
+    width: 12,
+    height: 0.5,
+    backgroundColor: '#8e8e8e',
+    marginRight: 5,
   },
   viewRepliesText: {
-    fontSize: 12,
-    color: '#666',
+    fontSize: 11,
+    color: '#8e8e8e',
     fontWeight: '500',
   },
-  replyContainer: {
-    flexDirection: 'row',
-    marginTop: 12,
-    marginLeft: 16,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#f8f8f8',
-  },
-  replyAvatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    marginRight: 12,
-    borderWidth: 1,
-    borderColor: '#eaeaea',
-  },
-  replyContent: {
-    flex: 1,
-  },
-  replyingBarContainer: {
+  replyingContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#eee',
-    backgroundColor: '#f9f9f9',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    backgroundColor: '#fafafa',
+    borderTopWidth: 0.5,
+    borderTopColor: '#ececec',
   },
   replyingText: {
-    fontSize: 12,
-    color: '#666',
+    fontSize: 11,
+    color: '#8e8e8e',
   },
-  replyingUsername: {
-    fontWeight: 'bold',
+  cancelText: {
+    fontSize: 11,
     color: colors.primary,
-  },
-  cancelReplyText: {
-    fontSize: 12,
-    color: colors.primary,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: '#eee',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderTopWidth: 0.5,
+    borderTopColor: '#ececec',
     backgroundColor: 'white',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 8,
+    height: 50,
   },
-  inputWrapper: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 24,
-    backgroundColor: '#f2f2f2',
-    borderWidth: 1,
-    borderColor: '#e5e5e5',
+  userAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    marginRight: 10,
   },
   input: {
     flex: 1,
-    fontSize: 14,
-    padding: 0,
-    maxHeight: 80,
-    color: '#333',
-  },
-  inputActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  inputActionButton: {
-    marginLeft: 10,
-  },
-  inputActionIcon: {
-    width: 20,
-    height: 20,
-    tintColor: '#999',
+    backgroundColor: '#f2f2f2',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 18,
+    color: '#262626',
+    fontSize: 13,
+    minHeight: 32,
+    maxHeight: 75,
   },
   postButton: {
-    marginLeft: 12,
-    height: 36,
-    width: 36,
-    borderRadius: 18,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 3,
-    elevation: 3,
+    marginLeft: 10,
+    backgroundColor: 'transparent',
   },
-  sendIcon: {
-    width: 20,
-    height: 20,
-    tintColor: 'white',
-  },
-  sendIconDisabled: {
-    tintColor: 'rgba(255,255,255,0.5)',
-  },
-  verifiedBadge: {
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    width: 16,
-    height: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 4,
-  },
-  verifiedText: {
-    color: 'white',
-    fontSize: 10,
+  postText: {
+    fontSize: 13,
+    color: colors.primary,
     fontWeight: 'bold',
   },
-  creatorBadge: {
-    backgroundColor: '#f0f0f0',
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    marginRight: 6,
+  postButtonDisabled: {
+    backgroundColor: 'transparent',
   },
-  creatorText: {
-    color: '#666',
-    fontSize: 10,
-    fontWeight: 'bold',
+  postTextDisabled: {
+    color: '#c8e5fd',
   },
-  pinnedText: {
-    color: '#666',
-    fontSize: 12,
-    fontWeight: '500',
-    marginLeft: 4,
+  captionContainer: {
+    flexDirection: 'row',
+    padding: 14,
+    borderBottomWidth: 0.5,
+    borderBottomColor: '#ececec',
   },
-  inputLeft: {
-    marginRight: 12,
-  },
-  userAvatar: {
+  captionAvatar: {
     width: 32,
     height: 32,
     borderRadius: 16,
+    marginRight: 10,
+  },
+  captionContent: {
+    flex: 1,
+  },
+  captionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 3,
+  },
+  captionText: {
+    fontSize: 13,
+    lineHeight: 17,
+    color: '#262626',
+    marginBottom: 5,
+  },
+  captionTime: {
+    fontSize: 11,
+    color: '#8e8e8e',
+  },
+  repliesContainer: {
+    marginTop: 6,
+    marginLeft: 10,
+    paddingLeft: 10,
+    borderLeftWidth: 1,
+    borderLeftColor: '#efefef',
+  },
+  replyContainer: {
+    flexDirection: 'row',
+    paddingVertical: 6,
+  },
+  replyAvatar: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    marginRight: 8,
+  },
+  replyContent: {
+    flex: 1,
+  },
+  // Inline ad styles
+  inlineAdContainer: {
+    width: width - 32,
+    height: 150,
+    backgroundColor: 'white',
+    borderRadius: 8,
+    borderWidth: 0.5,
+    borderColor: '#efefef',
+    marginVertical: 6,
+    marginHorizontal: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+    overflow: 'hidden',
+  },
+  inlineAdHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  inlineAdSponsorContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  inlineAdSponsoredText: {
+    fontSize: 10,
+    color: '#8e8e8e',
+  },
+  inlineAdSponsorName: {
+    fontSize: 10,
+    color: '#262626',
+    fontWeight: '500',
+  },
+  inlineAdOptionsButton: {
+    padding: 3,
+  },
+  inlineAdOptionsText: {
+    fontSize: 11,
+    color: '#8e8e8e',
+  },
+  inlineAdImage: {
+    width: '100%',
+    height: 90,
+  },
+  inlineAdContent: {
+    padding: 8,
+  },
+  inlineAdTitle: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#262626',
+    marginBottom: 2,
+  },
+  inlineAdDescription: {
+    fontSize: 11,
+    color: '#8e8e8e',
+    marginBottom: 5,
+  },
+  inlineAdCTA: {
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 4,
+    backgroundColor: '#3897f0',
+    alignSelf: 'flex-start',
+  },
+  inlineAdCTAText: {
+    color: 'white',
+    fontSize: 10,
+    fontWeight: 'bold',
   },
 });
 

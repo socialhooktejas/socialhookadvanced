@@ -3,10 +3,13 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { View, Text, StyleSheet, Image } from 'react-native';
+import { View, Text, StyleSheet, Image, Dimensions } from 'react-native';
 import { colors } from '../utils/theme';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { setNavigationRef } from '../services/CallManager';
+
+// Get screen dimensions
+const { height } = Dimensions.get('window');
 
 // Screens
 import SplashScreen from '../screens/SplashScreen';
@@ -286,8 +289,32 @@ const AppNavigator = () => {
             name="CommentsScreen" 
             component={CommentsScreen} 
             options={{
-              presentation: 'transparentModal',
-              animation: 'fade',
+              presentation: 'modal',
+              cardStyle: { backgroundColor: 'transparent' },
+              cardOverlayEnabled: true,
+              animationEnabled: true,
+              cardStyleInterpolator: ({ current: { progress } }) => ({
+                cardStyle: {
+                  opacity: progress.interpolate({
+                    inputRange: [0, 0.5, 0.9, 1],
+                    outputRange: [0, 0.25, 0.7, 1],
+                  }),
+                  transform: [
+                    {
+                      translateY: progress.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [height, 0],
+                      }),
+                    },
+                  ],
+                },
+                overlayStyle: {
+                  opacity: progress.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0, 0.5],
+                  }),
+                },
+              }),
             }}
           />
           <Stack.Screen 

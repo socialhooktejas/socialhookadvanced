@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View,
   FlatList,
@@ -11,7 +11,9 @@ import {
   Platform,
   AppState,
   Animated,
-  ActivityIndicator
+  ActivityIndicator,
+  Share,
+  Modal
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -19,7 +21,7 @@ import { RootStackParamList } from '../navigation/AppNavigator';
 import ReelItem from '../components/ReelItem';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import LinearGradient from 'react-native-linear-gradient';
-import { colors } from '../constants/Colors';
+import { colors } from '../utils/theme';
 
 // Helper function to format numbers
 const formatCount = (count: number): string => {
@@ -602,23 +604,169 @@ const SAMPLE_REELS = [
   },
 ];
 
+// Sample interstitial ad data
+const INTERSTITIAL_ADS = [
+  {
+    id: 'ad-1',
+    type: 'interstitialAd',
+    imageUrl: 'https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7',
+    logo: 'https://randomuser.me/api/portraits/lego/1.jpg',
+    advertiser: 'Social Hook Pro',
+    tagline: 'Elevate your social media presence',
+    ctaText: 'Get Started',
+    ctaUrl: 'https://example.com/socialhook',
+    rating: 4.8,
+    style: 'gradient' // gradient or overlay
+  },
+  {
+    id: 'ad-2',
+    type: 'interstitialAd',
+    imageUrl: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30',
+    logo: 'https://randomuser.me/api/portraits/lego/2.jpg',
+    advertiser: 'Designer Collection',
+    tagline: 'Premium products for modern lifestyle',
+    ctaText: 'Shop Now',
+    ctaUrl: 'https://example.com/shop',
+    discount: '20% OFF',
+    style: 'minimal'
+  },
+  {
+    id: 'ad-3',
+    type: 'interstitialAd',
+    imageUrl: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e',
+    logo: 'https://randomuser.me/api/portraits/lego/3.jpg',
+    advertiser: 'Fantasy League',
+    tagline: 'Create your dream team today',
+    ctaText: 'Download',
+    ctaUrl: 'https://example.com/app',
+    downloads: '5M+',
+    style: 'gradient'
+  },
+  {
+    id: 'ad-4',
+    type: 'interstitialAd',
+    imageUrl: 'https://images.unsplash.com/photo-1556742502-ec7c0e9f34b1',
+    logo: 'https://randomuser.me/api/portraits/lego/4.jpg',
+    advertiser: 'Travel Essentials',
+    tagline: 'Adventure awaits. Pack smart.',
+    ctaText: 'Learn More',
+    ctaUrl: 'https://example.com/travel',
+    style: 'overlay'
+  },
+  {
+    id: 'ad-5',
+    type: 'interstitialAd',
+    imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e',
+    logo: 'https://randomuser.me/api/portraits/lego/5.jpg',
+    advertiser: 'Music Stream',
+    tagline: 'Unlimited music at your fingertips',
+    ctaText: 'Listen Now',
+    ctaUrl: 'https://example.com/music',
+    rating: 4.6,
+    style: 'minimal'
+  }
+];
+
 const HomeScreen = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
-  const [activeTab, setActiveTab] = useState('following');
+  const [activeTab, setActiveTab] = useState('foryou');
   const [hasNotification, setHasNotification] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [reels, setReels] = useState<typeof SAMPLE_REELS>([]);
   const [viewableItems, setViewableItems] = useState<ViewToken[]>([]);
-  const [activeReelItem, setActiveReelItem] = useState<ViewToken | undefined>(undefined);
+  const [activeReelItem, setActiveReelItem] = useState<ViewToken | null>(null);
   const [loadingError, setLoadingError] = useState(false);
   const [isScreenFocused, setIsScreenFocused] = useState(true);
   const [showOptionsOverlay, setShowOptionsOverlay] = useState(false);
-  const [optionsOpacity] = useState(new Animated.Value(0));
-  const [optionsTranslateY] = useState(new Animated.Value(300));
-  
-  const flatListRef = useRef(null);
+  const [showShareAdOverlay, setShowShareAdOverlay] = useState(false);
+  const [currentShareItem, setCurrentShareItem] = useState(null);
+  const flatListRef = useRef<FlatList>(null);
   const fadeAnim = useRef(new Animated.Value(1)).current;
   const windowHeight = Dimensions.get('window').height;
+  
+  // Function to handle navigation to NotificationScreen
+  const handleNotificationPress = () => {
+    console.log('[HomeScreen] Notification icon pressed');
+    // Use setTimeout to prevent potential navigation race conditions
+    setTimeout(() => {
+      navigation.navigate('NotificationScreen');
+    }, 0);
+  };
+  
+  // Function to handle navigation to LeaderboardScreen
+  const handleLeaderboardPress = () => {
+    console.log('[HomeScreen] Leaderboard button pressed');
+    setTimeout(() => {
+    navigation.navigate('LeaderboardScreen');
+    }, 0);
+  };
+
+  // Function to handle navigation to ExploreScreen
+  const handleExplorePress = () => {
+    console.log('[HomeScreen] Explore button pressed');
+    setTimeout(() => {
+    navigation.navigate('ExploreScreen', { focusSearch: true });
+    }, 0);
+  };
+  
+  // Function to handle opening comments
+  const handleCommentsPress = (item) => {
+    console.log('[HomeScreen] Opening comment modal for item:', item?.id);
+    
+    try {
+      // Navigate to CommentsScreen with proper params for a modal
+      navigation.navigate('CommentsScreen', {
+        commentCount: item?.comments || 0,
+        postOwnerUsername: item?.user?.username || 'Unknown',
+        postOwnerAvatar: item?.user?.profilePic || '',
+        isPostOwnerVerified: item?.user?.isVerified || false,
+        postCaption: item?.description || ''
+      });
+    } catch (error) {
+      console.error('[HomeScreen] Error navigating to CommentsScreen:', error);
+    }
+  };
+  
+  // Function to handle sharing content
+  const handleShare = async (item) => {
+    // First show the ad overlay
+    setCurrentShareItem(item);
+    setShowShareAdOverlay(true);
+  };
+  
+  // Function to handle actual sharing after ad is shown
+  const handleActualShare = async (item) => {
+    try {
+      const shareOptions = {
+        title: 'Share this content',
+        message: item.description,
+        url: item.type === 'video' ? item.videoUri : 
+             item.type === 'image' ? item.imageUri : 
+             item.type === 'carousel' ? item.carouselImages[0] : 
+             item.imageUri || 'https://socialhook.app'
+      };
+      
+      const result = await Share.share(shareOptions);
+      
+      if (result.action === Share.sharedAction) {
+        if (result.activityType) {
+          // shared with activity type of result.activityType
+          console.log(`Shared with ${result.activityType}`);
+        } else {
+          // shared
+          console.log('Content shared successfully');
+        }
+      } else if (result.action === Share.dismissedAction) {
+        // dismissed
+        console.log('Share dismissed');
+      }
+    } catch (error) {
+      console.error('Error sharing content:', error);
+    } finally {
+      // Hide the ad overlay after sharing
+      setShowShareAdOverlay(false);
+    }
+  };
   
   // Shuffle and set reels on component mount and when screen is focused
   useEffect(() => {
@@ -722,13 +870,8 @@ const HomeScreen = () => {
     if (showOptionsOverlay) {
       // Hide overlay
       Animated.parallel([
-        Animated.timing(optionsOpacity, {
-          toValue: 0,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.timing(optionsTranslateY, {
-          toValue: 300,
+        Animated.timing(fadeAnim, {
+          toValue: 0.3,
           duration: 300,
           useNativeDriver: true,
         }),
@@ -739,13 +882,8 @@ const HomeScreen = () => {
       // Show overlay
       setShowOptionsOverlay(true);
       Animated.parallel([
-        Animated.timing(optionsOpacity, {
+        Animated.timing(fadeAnim, {
           toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.timing(optionsTranslateY, {
-          toValue: 0,
           duration: 300,
           useNativeDriver: true,
         }),
@@ -753,9 +891,142 @@ const HomeScreen = () => {
     }
   };
   
+  // Prepare combined feed with ads interspersed
+  useEffect(() => {
+    const insertAdsIntoFeed = () => {
+      // Clone the original reels array
+      const newReels = [...SAMPLE_REELS];
+      
+      // Insert ads at random positions (approximately every 3-5 reels)
+      let adIndex = 0;
+      for (let i = 0; i < INTERSTITIAL_ADS.length; i++) {
+        // Get a random position to insert this ad (between 2 and length of reels)
+        const randomPosition = Math.floor(Math.random() * (newReels.length - 2)) + 2;
+        
+        // Insert ad if we have any left
+        if (adIndex < INTERSTITIAL_ADS.length) {
+          newReels.splice(randomPosition, 0, INTERSTITIAL_ADS[adIndex]);
+          adIndex++;
+        }
+      }
+      
+      setReels(newReels);
+    };
+    
+    insertAdsIntoFeed();
+  }, []);
+
+  const handleAdAction = (item: any) => {
+    // In a real app, this would navigate to the ad URL or app store
+    console.log(`Ad clicked: ${item.id}, URL: ${item.ctaUrl}`);
+    
+    // For demo, just show a message
+    alert(`You clicked an ad by ${item.advertiser}`);
+  };
+
+  const renderInterstitialAd = (item: any) => {
+    const isGradientStyle = item.style === 'gradient';
+    const isOverlayStyle = item.style === 'overlay';
+    
+    return (
+      <View style={styles.reelContainer}>
+        {/* Full screen ad image */}
+        <Image 
+          source={{ uri: item.imageUrl }} 
+          style={styles.adImage}
+          resizeMode="cover"
+        />
+        
+        {/* Stylish overlay based on ad style */}
+        {isGradientStyle && (
+          <LinearGradient
+            colors={['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.7)']}
+            locations={[0.4, 1]}
+            style={styles.adFullGradient}
+          />
+        )}
+        
+        {isOverlayStyle && (
+          <View style={styles.adOverlay} />
+        )}
+        
+        {/* Top section with logo and ad tag */}
+        <View style={styles.adTopSection}>
+          <View style={styles.adBrandSection}>
+            <Image 
+              source={{ uri: item.logo }} 
+              style={styles.adLogo}
+            />
+            <View style={styles.adBrandInfo}>
+              <Text style={styles.adAdvertiserName}>{item.advertiser}</Text>
+              {item.rating && (
+                <View style={styles.adRatingContainer}>
+                  <MaterialIcons name="star" size={12} color="#FFC107" />
+                  <Text style={styles.adRatingText}>{item.rating}</Text>
+                </View>
+              )}
+              {item.downloads && (
+                <Text style={styles.adDownloadsText}>{item.downloads} downloads</Text>
+              )}
+            </View>
+          </View>
+          
+          <View style={styles.adTagContainer}>
+            <Text style={styles.adTagText}>Ad</Text>
+          </View>
+        </View>
+        
+        {/* Center content - empty for minimal style */}
+        {!isGradientStyle && !isOverlayStyle && (
+          <View style={styles.adCenterContent}>
+            {item.discount && (
+              <View style={styles.adDiscountBadge}>
+                <Text style={styles.adDiscountText}>{item.discount}</Text>
+              </View>
+            )}
+          </View>
+        )}
+        
+        {/* Bottom section with tagline and CTA */}
+        <View style={styles.adBottomSection}>
+          <View style={styles.adInfo}>
+            <Text style={styles.adAdvertiserTagline}>{item.tagline}</Text>
+          </View>
+          
+          <TouchableOpacity 
+            style={[
+              styles.adCtaButton,
+              isGradientStyle && styles.adCtaButtonGradient,
+              isOverlayStyle && styles.adCtaButtonOverlay
+            ]}
+            onPress={() => handleAdAction(item)}
+          >
+            <LinearGradient
+              colors={isGradientStyle ? ['#FFC107', '#FFD700'] : ['rgba(255,255,255,0.95)', 'rgba(255,255,255,0.95)']}
+              start={{x: 0, y: 0}}
+              end={{x: 1, y: 0}}
+              style={styles.adCtaGradient}
+            >
+              <Text style={[
+                styles.adCtaText,
+                isGradientStyle && styles.adCtaTextGradient,
+                isOverlayStyle && styles.adCtaTextOverlay
+              ]}>{item.ctaText}</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  };
+  
   const renderItem = ({ item, index }: { item: any; index: number }) => {
     // Only consider the item active if it's the active index AND the screen is focused
     const isVisible = index === activeReelItem?.index && isScreenFocused;
+    
+    // If it's an interstitial ad, render the ad component
+    if (item.type === 'interstitialAd') {
+      return renderInterstitialAd(item);
+    }
     
     // If it's a dynamic group card, render the custom group card
     if (item.type === 'dynamicGroup') {
@@ -764,23 +1035,43 @@ const HomeScreen = () => {
         return `${hours}h ${minutes}m`;
       };
       
-      // Right sidebar actions that are standard across all reel types
-      const renderRightSidebar = () => (
+      const renderRightSidebar = (item) => (
         <View style={styles.interactionSidebar}>
           <View style={styles.interactionButton}>
             <Image source={heartIcon} style={styles.actionIconImage} />
             <Text style={styles.actionCount}>{formatCount(item.likes)}</Text>
           </View>
           
-          <View style={styles.interactionButton}>
+          <TouchableOpacity 
+            style={styles.interactionButton}
+            onPress={() => {
+              console.log('[HomeScreen] Opening comment modal from sidebar for item:', item?.id);
+              
+              try {
+                // Navigate to CommentsScreen with proper params
+                navigation.navigate('CommentsScreen', {
+                  commentCount: item?.comments || 0,
+                  postOwnerUsername: item?.user?.username || 'Unknown',
+                  postOwnerAvatar: item?.user?.profilePic || '',
+                  isPostOwnerVerified: item?.user?.isVerified || false,
+                  postCaption: item?.description || ''
+                });
+              } catch (error) {
+                console.error('[HomeScreen] Error navigating to CommentsScreen from sidebar:', error);
+              }
+            }}
+          >
             <Image source={chatIcon} style={styles.actionIconImage} />
             <Text style={styles.actionCount}>{formatCount(item.comments)}</Text>
-          </View>
+          </TouchableOpacity>
           
-          <View style={styles.interactionButton}>
+          <TouchableOpacity 
+            style={styles.interactionButton}
+            onPress={() => handleShare(item)}
+          >
             <Image source={sendIcon} style={styles.actionIconImage} />
             <Text style={styles.actionCount}>{formatCount(item.shares)}</Text>
-          </View>
+          </TouchableOpacity>
           
           <View style={styles.interactionButton}>
             <Image source={moreIcon} style={styles.actionIconImage} />
@@ -905,11 +1196,37 @@ const HomeScreen = () => {
                     <Text style={styles.joinButtonText}>Join Debate</Text>
                   </LinearGradient>
                 </TouchableOpacity>
+                
+                <TouchableOpacity 
+                  style={[styles.joinButton, styles.joinStreamButton]} 
+                  onPress={() => {
+                    console.log('[HomeScreen] Navigating to UnifiedReelsStream');
+                    // Use setTimeout to prevent potential navigation race conditions
+                    setTimeout(() => {
+                      // Fix the screen name to match the one in AppNavigator.tsx
+                      navigation.navigate('UnifiedReelsStream', {
+                        streamId: item.id,
+                        streamTitle: item.groupDetails.debateTopic,
+                        hostUsername: item.user.username,
+                        hostAvatar: item.user.profilePic
+                      });
+                    }, 0);
+                  }}
+                >
+                  <LinearGradient
+                    colors={['#F44336', '#D32F2F']}
+                    start={{x: 0, y: 0}}
+                    end={{x: 1, y: 0}}
+                    style={styles.joinButtonGradient}
+                  >
+                    <Text style={styles.joinButtonText}>Join Stream</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
               </View>
             </View>
           </View>
           
-          {renderRightSidebar()}
+          {renderRightSidebar(item)}
         </View>
       );
     }
@@ -920,6 +1237,7 @@ const HomeScreen = () => {
         item={item}
         isActive={isVisible}
         onError={handleItemError}
+        onShare={handleShare} // Pass the share handler to ReelItem
       />
     );
   };
@@ -962,7 +1280,10 @@ const HomeScreen = () => {
         <View style={styles.actionsContainer}>
           <TouchableOpacity 
             style={styles.actionButton}
-            onPress={() => navigation.navigate('LeaderboardScreen')}
+            onPress={() => {
+              console.log('[HomeScreen] Direct leaderboard navigation');
+              navigation.navigate('LeaderboardScreen');
+            }}
           >
             <Image
               source={require('../assets/icons/podium.png')}
@@ -972,10 +1293,13 @@ const HomeScreen = () => {
           
           <TouchableOpacity 
             style={styles.actionButton}
-            onPress={() => navigation.navigate('NotificationScreen')}
+            onPress={() => {
+              console.log('[HomeScreen] Direct notification navigation');
+              navigation.navigate('NotificationScreen');
+            }}
           >
             <View style={styles.notificationIconContainer}>
-              <MaterialIcons name="notifications" size={24} color="white" />
+              <MaterialIcons name="notifications" size={33} color="white" />
               {hasNotification && (
                 <View style={styles.notificationBadge} />
               )}
@@ -984,9 +1308,12 @@ const HomeScreen = () => {
           
           <TouchableOpacity 
             style={styles.actionButton}
-            onPress={toggleOptionsOverlay}
+            onPress={() => {
+              console.log('[HomeScreen] Direct explore navigation');
+              navigation.navigate('ExploreScreen', { focusSearch: true });
+            }}
           >
-            <MaterialIcons name="search" size={24} color="white" />
+            <MaterialIcons name="search" size={33} color="white" />
           </TouchableOpacity>
         </View>
       </Animated.View>
@@ -994,73 +1321,100 @@ const HomeScreen = () => {
   };
   
   const renderOptionsOverlay = () => {
-    if (!showOptionsOverlay) return null;
+    // This function is no longer needed but we'll keep it empty to avoid breaking changes
+    return null;
+  };
+  
+  // Render share ad overlay
+  const renderShareAdOverlay = () => {
+    if (!showShareAdOverlay) return null;
     
     return (
-      <Animated.View 
-        style={[
-          styles.optionsOverlay,
-          {
-            opacity: optionsOpacity,
-            transform: [{ translateY: optionsTranslateY }]
-          }
-        ]}
+      <Modal
+        transparent={true}
+        animationType="slide"
+        visible={showShareAdOverlay}
+        onRequestClose={() => setShowShareAdOverlay(false)}
       >
-        <TouchableOpacity 
-          style={styles.overlayBackdrop} 
-          activeOpacity={1}
-          onPress={toggleOptionsOverlay}
-        />
-        <View style={styles.optionsContainer}>
-          <TouchableOpacity 
-            style={styles.optionItem}
-            onPress={() => {
-              toggleOptionsOverlay();
-              navigation.navigate('VpnScreen');
-            }}
-          >
-            <View style={[styles.optionIcon, { backgroundColor: '#4A90E2' }]}>
-              <MaterialIcons name="security" size={24} color="#FFF" />
-            </View>
-            <View style={styles.optionContent}>
-              <Text style={styles.optionTitle}>VPN</Text>
-              <Text style={styles.optionSubtitle}>Secure browsing</Text>
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={styles.optionItem}
-            onPress={() => {
-              toggleOptionsOverlay();
-              navigation.navigate('WebTorrentScreen');
-            }}
-          >
-            <View style={[styles.optionIcon, { backgroundColor: '#8E44AD' }]}>
-              <MaterialIcons name="cloud-download" size={24} color="#FFF" />
-            </View>
-            <View style={styles.optionContent}>
-              <Text style={styles.optionTitle}>WebTorrent</Text>
-              <Text style={styles.optionSubtitle}>Stream torrents</Text>
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={styles.optionItem}
-            onPress={() => {
-              toggleOptionsOverlay();
-              navigation.navigate('BrowserScreen');
-            }}
-          >
-            <View style={[styles.optionIcon, { backgroundColor: '#3498DB' }]}>
-              <MaterialIcons name="language" size={24} color="#FFF" />
-            </View>
-            <View style={styles.optionContent}>
-              <Text style={styles.optionTitle}>Browser</Text>
-              <Text style={styles.optionSubtitle}>Private browsing</Text>
-            </View>
-          </TouchableOpacity>
+        <View style={styles.shareAdOverlayContainer}>
+          <View style={styles.shareAdCard}>
+            <TouchableOpacity 
+              style={styles.closeAdButton}
+              onPress={() => setShowShareAdOverlay(false)}
+            >
+              <MaterialIcons name="close" size={24} color="white" />
+            </TouchableOpacity>
+            
+            <Image 
+              source={{ uri: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9' }} 
+              style={styles.adCardImage}
+              resizeMode="cover"
+            />
+            
+            <LinearGradient
+              colors={['rgba(0,0,0,0.0)', 'rgba(0,0,0,0.8)']}
+              style={styles.adCardGradient}
+            >
+              <View style={styles.adCardContent}>
+                <View style={styles.adCardBadge}>
+                  <Text style={styles.adCardBadgeText}>SPONSORED</Text>
+                </View>
+                
+                <Text style={styles.adCardTitle}>Premium SocialHook Experience</Text>
+                <Text style={styles.adCardDescription}>
+                  Upgrade today for an enhanced social experience with exclusive features and premium content.
+                </Text>
+                
+                <View style={styles.adCardRatingContainer}>
+                  <View style={styles.adCardRatingStars}>
+                    {[1, 2, 3, 4, 5].map(star => (
+                      <MaterialIcons 
+                        key={star} 
+                        name="star" 
+                        size={16} 
+                        color={star <= 4 ? "#FFC107" : "rgba(255,255,255,0.3)"} 
+                      />
+                    ))}
+                  </View>
+                  <Text style={styles.adCardRatingText}>4.0 • 50K+ Downloads</Text>
+                </View>
+                
+                <View style={styles.adCardButtonsContainer}>
+                  <TouchableOpacity 
+                    style={styles.adCardActionButton}
+                    onPress={() => {
+                      // In a real app, navigate to upgrade screen
+                      console.log('Navigate to upgrade');
+                      setShowShareAdOverlay(false);
+                    }}
+                  >
+                    <LinearGradient
+                      colors={['#4CAF50', '#2E7D32']}
+                      style={styles.adCardActionGradient}
+                    >
+                      <Text style={styles.adCardActionText}>Upgrade Now</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                  
+                  <TouchableOpacity 
+                    style={[styles.adCardActionButton, styles.adCardSecondaryButton]}
+                    onPress={() => {
+                      // Continue with sharing
+                      if (currentShareItem) {
+                        handleActualShare(currentShareItem);
+                      } else {
+                        setShowShareAdOverlay(false);
+                      }
+                    }}
+                  >
+                    <Text style={styles.adCardSecondaryText}>Continue to Share</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </LinearGradient>
+          </View>
         </View>
-      </Animated.View>
+      </Modal>
     );
   };
   
@@ -1080,9 +1434,9 @@ const HomeScreen = () => {
         showsVerticalScrollIndicator={false}
         snapToInterval={windowHeight}
         scrollEventThrottle={16}
-        maxToRenderPerBatch={1}
-        windowSize={3}
-        initialNumToRender={1}
+        maxToRenderPerBatch={3}
+        windowSize={5}
+        initialNumToRender={2}
         removeClippedSubviews={true}
         bounces={false}
         contentContainerStyle={styles.flatListContent}
@@ -1094,7 +1448,7 @@ const HomeScreen = () => {
         ref={flatListRef}
       />
       
-      {renderOptionsOverlay()}
+      {renderShareAdOverlay()}
     </Animated.View>
   );
 };
@@ -1158,11 +1512,11 @@ const styles = StyleSheet.create({
     marginRight: -2,
   },
   actionButton: {
-    marginLeft: 18,
+    marginLeft: 13,
   },
   actionIcon: {
-    width: 24,
-    height: 24,
+    width: 29,
+    height: 29,
     tintColor: 'white',
     marginTop: 0,
   },
@@ -1272,20 +1626,22 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   menuIconContainer: {
-    width: 24,
-    height: 24,
+    width: 32, // Increased from 24 to 32
+    height: 32, // Increased from 24 to 32
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.3)', // Added subtle background for more professional look
+    borderRadius: 16, // Half of width/height
   },
   menuIconImage: {
-    width: 20,
-    height: 20,
+    width: 22, // Adjusted from 20 to 22
+    height: 22, // Adjusted from 20 to 22
     tintColor: 'white',
   },
   debateCardContainer: {
     width: Dimensions.get('window').width,
     backgroundColor: '#3F51B5',
-    paddingBottom: 12,
+    paddingBottom: 19, // Increased from 12 to 19 (adding 7px height)
     borderBottomWidth: 2,
     borderBottomColor: '#5C6BC0',
     borderRadius: 0,
@@ -1424,39 +1780,41 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   engagementRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#3F51B5',
+    paddingBottom: 12,
+    marginTop: 5, // Added for more spacing below vote cards
   },
   joinButton: {
-    borderRadius: 24,
+    flex: 1,
+    height: 46, // Increased from 40 to 46
+    borderRadius: 23, // Adjusted for new height
     overflow: 'hidden',
-    width: '80%',
-    alignSelf: 'center',
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 3,
+    elevation: 3, // Increased from 2 to 3 for better shadow
+    marginHorizontal: 4,
+  },
+  joinStreamButton: {
+    marginLeft: 8,
   },
   joinButtonGradient: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    alignItems: 'center',
+    flex: 1,
     justifyContent: 'center',
-    width: '100%',
+    alignItems: 'center',
   },
   joinButtonText: {
-    color: '#212121',
-    fontSize: 16,
+    color: 'white',
+    fontSize: 15, // Increased from 14 to 15
     fontWeight: 'bold',
+    letterSpacing: 0.3, // Added for more professional look
   },
   rightSidebar: {
     position: 'absolute',
+    bottom: 127, // Increased from 120 to 127 to match the 7px card extension
     right: 16,
-    bottom: 100,
     alignItems: 'center',
-    zIndex: 10,
+    zIndex: 100,
   },
   sidebarIconButton: {
     alignItems: 'center',
@@ -1504,7 +1862,7 @@ const styles = StyleSheet.create({
   },
   interactionSidebar: {
     position: 'absolute',
-    bottom: 120,
+    bottom: 127, // Increased from 120 to 127 to match the 7px card extension
     right: 16,
     alignItems: 'center',
     zIndex: 100,
@@ -1595,6 +1953,280 @@ const styles = StyleSheet.create({
   settingsOptionDescription: {
     color: 'rgba(255,255,255,0.6)',
     fontSize: 12,
+    fontWeight: '400',
+  },
+  adImage: {
+    width: '100%',
+    height: '100%',
+    position: 'absolute',
+  },
+  adFullGradient: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  adOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+  },
+  adTopSection: {
+    position: 'absolute',
+    top: 90,
+    left: 16,
+    right: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  adBrandSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  adLogo: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.9)',
+  },
+  adBrandInfo: {
+    marginLeft: 10,
+  },
+  adRatingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 2,
+  },
+  adRatingText: {
+    color: 'white',
+    fontSize: 11,
+    fontWeight: '500',
+    marginLeft: 3,
+  },
+  adDownloadsText: {
+    color: 'white',
+    fontSize: 11,
+    marginTop: 2,
+  },
+  adTagContainer: {
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+  },
+  adTagText: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  adCenterContent: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  adDiscountBadge: {
+    backgroundColor: '#FF3D00',
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    borderRadius: 25,
+    transform: [{ rotate: '-15deg' }],
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  adDiscountText: {
+    color: 'white',
+    fontSize: 22,
+    fontWeight: 'bold',
+  },
+  adBottomSection: {
+    position: 'absolute',
+    bottom: 100,
+    left: 16,
+    right: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  adInfo: {
+    flex: 1,
+    marginRight: 16,
+  },
+  adAdvertiserName: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  adAdvertiserTagline: {
+    color: 'white',
+    fontSize: 18,
+    fontWeight: 'bold',
+    textShadowColor: 'rgba(0, 0, 0, 0.75)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
+  },
+  adCtaButton: {
+    borderRadius: 24,
+    overflow: 'hidden',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.3,
+    shadowRadius: 2,
+  },
+  adCtaButtonGradient: {
+    elevation: 5,
+    shadowOpacity: 0.4,
+  },
+  adCtaButtonOverlay: {
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.3)',
+  },
+  adCtaGradient: {
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  adCtaText: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#000000',
+  },
+  adCtaTextGradient: {
+    color: '#000000',
+  },
+  adCtaTextOverlay: {
+    color: '#000000',
+  },
+  // Share ad overlay styles
+  shareAdOverlayContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.8)',
+  },
+  shareAdCard: {
+    width: Dimensions.get('window').width * 0.9,
+    height: 450, // 450px height as requested
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: '#202020',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    position: 'relative',
+  },
+  closeAdButton: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    zIndex: 100,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  adCardImage: {
+    width: '100%',
+    height: '100%',
+    position: 'absolute',
+  },
+  adCardGradient: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '70%',
+    justifyContent: 'flex-end',
+  },
+  adCardContent: {
+    padding: 20,
+  },
+  adCardBadge: {
+    backgroundColor: 'rgba(255, 193, 7, 0.9)',
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 4,
+    alignSelf: 'flex-start',
+    marginBottom: 12,
+  },
+  adCardBadgeText: {
+    color: '#000',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  adCardTitle: {
+    color: 'white',
+    fontSize: 22,
+    fontWeight: 'bold',
+    marginBottom: 8,
+    textShadowColor: 'rgba(0,0,0,0.7)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
+  },
+  adCardDescription: {
+    color: 'rgba(255,255,255,0.9)',
+    fontSize: 16,
+    lineHeight: 22,
+    marginBottom: 16,
+    textShadowColor: 'rgba(0,0,0,0.5)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 2,
+  },
+  adCardRatingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  adCardRatingStars: {
+    flexDirection: 'row',
+    marginRight: 8,
+  },
+  adCardRatingText: {
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: 14,
+  },
+  adCardButtonsContainer: {
+    width: '100%',
+    marginTop: 8,
+  },
+  adCardActionButton: {
+    borderRadius: 8,
+    overflow: 'hidden',
+    marginBottom: 12,
+  },
+  adCardActionGradient: {
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  adCardActionText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  adCardSecondaryButton: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.3)',
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  adCardSecondaryText: {
+    color: 'white',
+    fontSize: 16,
     fontWeight: '400',
   },
 });

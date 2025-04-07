@@ -12,12 +12,16 @@ import {
   Platform,
   ActivityIndicator,
   FlatList,
-  ScrollView
+  ScrollView,
+  Share
 } from 'react-native';
 import Video from 'react-native-video';
 import { colors, typography, spacing } from '../utils/theme';
 import { useNavigation } from '@react-navigation/native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import LinearGradient from 'react-native-linear-gradient';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { RootStackParamList } from '../navigation/AppNavigator';
 
 const { width, height } = Dimensions.get('window');
 
@@ -52,10 +56,11 @@ export interface ReelItemProps {
   };
   isActive: boolean;
   onError?: (error: any) => void;
+  onShare?: (item: any) => void;
 }
 
-const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, onError }) => {
-  const navigation = useNavigation();
+const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, onError, onShare }) => {
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   
   // Use any type for video ref since TypeScript definitions might be missing
   const videoRef = useRef<any>(null);
@@ -240,24 +245,68 @@ const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, onError }) => {
     ]).start();
   };
   
-  const handleCommentPress = () => {
-    // Log that we're trying to open comments
-    console.log('Opening comments for item', item.id);
+  const handleCommentPress = useCallback(() => {
+    // Log the action for debugging
+    console.log('[ReelItem] Comment button pressed for item:', item.id);
     
     // If video is playing, pause it when comments are shown
-    if (!isPaused) {
+    if (item.type === 'video' && isActive) {
       setIsPaused(true);
     }
     
-    // Navigate to CommentsScreen
-    // @ts-ignore
-    navigation.navigate('CommentsScreen', {
-      commentCount: item.comments,
-      postOwnerUsername: item.user.username,
-      postOwnerAvatar: item.user.profilePic,
-      isPostOwnerVerified: item.user.isVerified,
-      postCaption: item.description
-    });
+    // Make sure navigation is defined before using it
+    if (navigation) {
+      try {
+        // Navigate to comments screen with proper parameters
+        navigation.navigate('CommentsScreen', {
+          commentCount: item.comments || 0,
+          postOwnerUsername: item.user?.username || 'Unknown',
+          postOwnerAvatar: item.user?.profilePic || '',
+          isPostOwnerVerified: item.user?.isVerified || false,
+          postCaption: item.description || ''
+        });
+      } catch (error) {
+        console.error('[ReelItem] Navigation error:', error);
+      }
+    } else {
+      console.error('[ReelItem] Navigation is not available');
+    }
+  }, [navigation, item, isActive]);
+  
+  const handleSharePress = async () => {
+    if (onShare) {
+      // Use the parent component's share handler if available
+      onShare(item);
+    } else {
+      // Fallback to direct Share API if onShare is not provided
+      try {
+        const shareOptions = {
+          title: 'Share this content',
+          message: item.description,
+          url: item.type === 'video' ? item.videoUri : 
+               item.type === 'image' ? item.imageUri : 
+               item.type === 'carousel' ? item.carouselImages[0] : 
+               'https://socialhook.app'
+        };
+        
+        const result = await Share.share(shareOptions);
+        
+        if (result.action === Share.sharedAction) {
+          if (result.activityType) {
+            // shared with activity type of result.activityType
+            console.log(`Shared with ${result.activityType}`);
+          } else {
+            // shared
+            console.log('Content shared successfully');
+          }
+        } else if (result.action === Share.dismissedAction) {
+          // dismissed
+          console.log('Share dismissed');
+        }
+      } catch (error) {
+        console.error('Error sharing content:', error);
+      }
+    }
   };
   
   const formatCount = (count: number): string => {
@@ -596,7 +645,10 @@ const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, onError }) => {
               <Text style={styles.actionCount}>{formatCount(item.comments)}</Text>
             </TouchableOpacity>
             
-            <TouchableOpacity style={styles.actionButton}>
+            <TouchableOpacity 
+              style={styles.actionButton}
+              onPress={handleSharePress}
+            >
               <Image source={sendIcon} style={styles.actionIconImage} />
               <Text style={styles.actionCount}>{formatCount(item.shares)}</Text>
             </TouchableOpacity>

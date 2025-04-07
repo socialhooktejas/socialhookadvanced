@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -21,6 +21,8 @@ import { colors } from '../utils/theme';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import LinearGradient from 'react-native-linear-gradient';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { RootStackParamList } from '../App';
 
 // Enable LayoutAnimation for Android
 if (Platform.OS === 'android') {
@@ -263,60 +265,129 @@ const EARLIER_NOTIFICATIONS = NOTIFICATIONS.filter(item =>
 );
 
 const NotificationScreen = () => {
-  const navigation = useNavigation();
-  const [activeFilter, setActiveFilter] = useState('all');
-  const [filteredNotifications, setFilteredNotifications] = useState([...AI_NOTIFICATIONS, ...TODAY_NOTIFICATIONS]);
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const shineAnim = useRef(new Animated.Value(-100)).current;
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
+  const [selectedFilter, setSelectedFilter] = useState('all');
+  const [filteredNotifications, setFilteredNotifications] = useState<typeof AI_NOTIFICATIONS | typeof TODAY_NOTIFICATIONS | any[]>([]);
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
-  const entranceAnimRefs = useRef<{[key: string]: Animated.Value}>({}).current;
+  const [entranceAnimRefs] = useState<{[key: string]: Animated.Value}>({});
   
-  // Animation configs
-  const configureEntranceAnimation = (itemId: string) => {
-    if (!entranceAnimRefs[itemId]) {
-      entranceAnimRefs[itemId] = new Animated.Value(0);
-      // Start entrance animation
-      Animated.spring(entranceAnimRefs[itemId], {
-        toValue: 1,
-        friction: 6,
-        tension: 40,
-        useNativeDriver: true
-      }).start();
-    }
-    return entranceAnimRefs[itemId];
-  };
+  // Create a single panResponder instance outside of the render loop
+  const panResponderRef = useRef(null);
   
+  // Create pulse animation for live indicators
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+  
+  // Setup pulse animation
   useEffect(() => {
     Animated.loop(
       Animated.sequence([
         Animated.timing(pulseAnim, {
-          toValue: 1.08,
-          duration: 1000,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true
+          toValue: 1.2,
+          duration: 800,
+          useNativeDriver: true,
         }),
         Animated.timing(pulseAnim, {
           toValue: 1,
-          duration: 1000,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true
+          duration: 800,
+          useNativeDriver: true,
         })
       ])
     ).start();
-    
-    Animated.loop(
-      Animated.timing(shineAnim, {
-        toValue: 250,
-        duration: 1500,
-        useNativeDriver: true
-      })
-    ).start();
-  }, []);
+  }, [pulseAnim]);
   
-  // Update filtered notifications when filter changes
+  // Configure entrance animations for all notifications on mount
   useEffect(() => {
-    filterNotifications(activeFilter);
-  }, [activeFilter, dismissedIds]);
+    [...AI_NOTIFICATIONS, ...TODAY_NOTIFICATIONS, ...EARLIER_NOTIFICATIONS].forEach(item => {
+      configureEntranceAnimation(item.id);
+    });
+    
+    // Filter notifications initially
+    filterNotifications(selectedFilter);
+  }, [selectedFilter, dismissedIds]);
+  
+  // Function to create or retrieve entrance animation for a notification
+  const configureEntranceAnimation = (itemId: string) => {
+    if (!entranceAnimRefs[itemId]) {
+      entranceAnimRefs[itemId] = new Animated.Value(0);
+      
+      // Start the entrance animation
+      Animated.spring(entranceAnimRefs[itemId], {
+        toValue: 1,
+        friction: 7,
+        tension: 40,
+        useNativeDriver: true
+      }).start();
+    }
+    
+    return entranceAnimRefs[itemId];
+  };
+  
+  // Fix the createPanResponder function to avoid hooks violation
+  const createPanResponder = useCallback((itemId: string) => {
+    if (!panResponderRef.current) {
+      panResponderRef.current = {};
+    }
+    
+    if (!panResponderRef.current[itemId]) {
+      panResponderRef.current[itemId] = PanResponder.create({
+        onMoveShouldSetPanResponder: (_, gestureState) => {
+          // Only respond to vertical swipes
+          return Math.abs(gestureState.dy) > Math.abs(gestureState.dx) && Math.abs(gestureState.dy) > 10;
+        },
+        onPanResponderMove: (_, gestureState) => {
+          // If swiping up, set the translateY based on gesture
+          if (gestureState.dy < 0) {
+            Animated.event(
+              [null, { dy: { y: gestureState.dy } }],
+              { useNativeDriver: false }
+            );
+          }
+        },
+        onPanResponderRelease: (_, gestureState) => {
+          // If swiped up fast enough or far enough, dismiss the notification
+          if (gestureState.dy < -80 || gestureState.vy < -0.5) {
+            Animated.timing(entranceAnimRefs[itemId], {
+              toValue: -1,
+              duration: 200,
+              useNativeDriver: true
+            }).start(() => {
+              dismissNotification(itemId);
+            });
+          } else {
+            // Spring back to original position
+            Animated.spring(entranceAnimRefs[itemId], {
+              toValue: 1,
+              friction: 5,
+              tension: 40,
+              useNativeDriver: true
+            }).start();
+          }
+        }
+      });
+    }
+    
+    return panResponderRef.current[itemId];
+  }, [entranceAnimRefs, dismissedIds]);
+  
+  // Move getIconColor outside of render to avoid hooks violation
+  const getIconColor = useCallback((type: string) => {
+    switch(type) {
+      case 'like': return '#E91E63';
+      case 'follow': return '#2196F3';
+      case 'comment': return '#FF9800';
+      case 'mention': return '#9C27B0';
+      case 'coin': return '#FFCA28';
+      case 'system': return '#607D8B';
+      case 'live': return '#F44336';
+      case 'trending': return '#00BCD4';
+      case 'dynamic_group': return '#4CAF50';
+      case 'party': return '#E040FB';
+      case 'challenge': return '#FFC107';
+      case 'exclusive': return '#AA00FF';
+      case 'ai_insight': return '#4A00E0'; // Purple for AI insights
+      default: return '#9E9E9E';
+    }
+  }, []);
   
   // Filter notifications based on active filter and dismissed IDs
   const filterNotifications = (filter: string) => {
@@ -352,49 +423,6 @@ const NotificationScreen = () => {
     setDismissedIds([...dismissedIds, id]);
   };
   
-  // Create a panResponder for swipe gestures
-  const createPanResponder = (itemId: string) => {
-    const panResponder = useRef(
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_, gestureState) => {
-          // Only respond to vertical swipes
-          return Math.abs(gestureState.dy) > Math.abs(gestureState.dx) && Math.abs(gestureState.dy) > 10;
-        },
-        onPanResponderMove: (_, gestureState) => {
-          // If swiping up, set the translateY based on gesture
-          if (gestureState.dy < 0) {
-            Animated.event(
-              [null, { dy: { y: gestureState.dy } }],
-              { useNativeDriver: false }
-            );
-          }
-        },
-        onPanResponderRelease: (_, gestureState) => {
-          // If swiped up fast enough or far enough, dismiss the notification
-          if (gestureState.dy < -80 || gestureState.vy < -0.5) {
-            Animated.timing(entranceAnimRefs[itemId], {
-              toValue: -1,
-              duration: 200,
-              useNativeDriver: true
-            }).start(() => {
-              dismissNotification(itemId);
-            });
-          } else {
-            // Spring back to original position
-            Animated.spring(entranceAnimRefs[itemId], {
-              toValue: 1,
-              friction: 5,
-              tension: 40,
-              useNativeDriver: true
-            }).start();
-          }
-        }
-      })
-    ).current;
-    
-    return panResponder;
-  };
-  
   const getIconName = (type: string) => {
     switch(type) {
       case 'like': return 'heart';
@@ -411,25 +439,6 @@ const NotificationScreen = () => {
       case 'exclusive': return 'star';
       case 'ai_insight': return 'brain'; // Use 'brain' icon for AI insights
       default: return 'bell';
-    }
-  };
-  
-  const getIconColor = (type: string) => {
-    switch(type) {
-      case 'like': return '#E91E63';
-      case 'follow': return '#2196F3';
-      case 'comment': return '#FF9800';
-      case 'mention': return '#9C27B0';
-      case 'coin': return '#FFCA28';
-      case 'system': return '#607D8B';
-      case 'live': return '#F44336';
-      case 'trending': return '#00BCD4';
-      case 'dynamic_group': return '#4CAF50';
-      case 'party': return '#E040FB';
-      case 'challenge': return '#FFC107';
-      case 'exclusive': return '#AA00FF';
-      case 'ai_insight': return '#4A00E0'; // Purple for AI insights
-      default: return '#9E9E9E';
     }
   };
   
@@ -681,20 +690,20 @@ const NotificationScreen = () => {
         {/* Filter tabs */}
         <View style={styles.filterContainer}>
           <TouchableOpacity 
-            style={[styles.filterTab, activeFilter === 'all' && styles.activeFilterTab]}
-            onPress={() => setActiveFilter('all')}
+            style={[styles.filterTab, selectedFilter === 'all' && styles.activeFilterTab]}
+            onPress={() => setSelectedFilter('all')}
           >
-            <Text style={[styles.filterText, activeFilter === 'all' && styles.activeFilterText]}>
+            <Text style={[styles.filterText, selectedFilter === 'all' && styles.activeFilterText]}>
               All
             </Text>
           </TouchableOpacity>
           
           <TouchableOpacity 
-            style={[styles.filterTab, activeFilter === 'ai_insights' && styles.activeFilterTab]}
-            onPress={() => setActiveFilter('ai_insights')}
+            style={[styles.filterTab, selectedFilter === 'ai_insights' && styles.activeFilterTab]}
+            onPress={() => setSelectedFilter('ai_insights')}
           >
             <View style={styles.filterTabContent}>
-              <Text style={[styles.filterText, activeFilter === 'ai_insights' && styles.activeFilterText]}>
+              <Text style={[styles.filterText, selectedFilter === 'ai_insights' && styles.activeFilterText]}>
                 AI Insights
               </Text>
               <View style={styles.newItemBadge} />
@@ -702,19 +711,19 @@ const NotificationScreen = () => {
           </TouchableOpacity>
           
           <TouchableOpacity 
-            style={[styles.filterTab, activeFilter === 'likes' && styles.activeFilterTab]}
-            onPress={() => setActiveFilter('likes')}
+            style={[styles.filterTab, selectedFilter === 'likes' && styles.activeFilterTab]}
+            onPress={() => setSelectedFilter('likes')}
           >
-            <Text style={[styles.filterText, activeFilter === 'likes' && styles.activeFilterText]}>
+            <Text style={[styles.filterText, selectedFilter === 'likes' && styles.activeFilterText]}>
               Likes
             </Text>
           </TouchableOpacity>
           
           <TouchableOpacity 
-            style={[styles.filterTab, activeFilter === 'comments' && styles.activeFilterTab]}
-            onPress={() => setActiveFilter('comments')}
+            style={[styles.filterTab, selectedFilter === 'comments' && styles.activeFilterTab]}
+            onPress={() => setSelectedFilter('comments')}
           >
-            <Text style={[styles.filterText, activeFilter === 'comments' && styles.activeFilterText]}>
+            <Text style={[styles.filterText, selectedFilter === 'comments' && styles.activeFilterText]}>
               Comments
             </Text>
           </TouchableOpacity>
@@ -728,7 +737,7 @@ const NotificationScreen = () => {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.notificationsList}
           ListFooterComponent={() => (
-            activeFilter === 'all' || activeFilter === 'earlier' ? (
+            selectedFilter === 'all' || selectedFilter === 'earlier' ? (
               <>
                 {renderSectionHeader('EARLIER')}
                 {EARLIER_NOTIFICATIONS.filter(item => !dismissedIds.includes(item.id)).map(item => (
