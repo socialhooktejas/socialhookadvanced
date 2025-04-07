@@ -176,7 +176,7 @@ const VoiceRoomQuickPreview: React.FC<VoiceRoomQuickPreviewProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     position: 'absolute',
-    bottom: 110,
+    bottom: 80,
     left: 0,
     right: 0,
     alignItems: 'flex-start',
@@ -185,8 +185,8 @@ const styles = StyleSheet.create({
   },
   container: {
     marginLeft: 16,
-    width: width * 0.5 + 30,
-    maxWidth: 250,
+    width: width * 0.5 + 60,
+    maxWidth: 280,
     backgroundColor: 'rgba(18, 18, 18, 0.7)',
     borderRadius: 16,
     overflow: 'hidden',

@@ -16,6 +16,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import GlassmorphicCard from '../components/GlassmorphicCard';
 import Icon from 'react-native-vector-icons/MaterialIcons';
+import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 
 // Loading icons
 const backIcon = require('../assets/icons/back.png');
@@ -427,7 +428,7 @@ const MORE_DUMMY_COMMENTS: CommentData[] = [
 const DynamicGroupScreen = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const route = useRoute();
-  
+
   // State
   const [debateData, setDebateData] = useState(SAMPLE_DEBATE_DATA);
   const [comments, setComments] = useState<CommentData[]>(SAMPLE_COMMENTS);
@@ -436,37 +437,37 @@ const DynamicGroupScreen = () => {
   const [showOptions, setShowOptions] = useState(false);
   const [userVote, setUserVote] = useState<string | null>(null);
   const [liveUsers] = useState(LIVE_USERS);
-  
+
   // Refs
   const scrollRef = useRef<ScrollView>(null);
   const commentInputRef = useRef<TextInput>(null);
-  
+
   // Add animation values
   const [animateViratScore] = useState(new Animated.Value(0));
   const [animateDhoniScore] = useState(new Animated.Value(0));
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(10)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
-  
+
   // Add filter state
   const [activeFilter, setActiveFilter] = useState('most_upvoted');
-  
+
   // Add states for dropdown
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
   const [filteredComments, setFilteredComments] = useState<CommentData[]>(comments);
-  
+
   // Add state for loading and extra comments
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMoreComments, setHasMoreComments] = useState(true);
-  
+
   // Add state for scroll loading
   const [isLoadingMoreScroll, setIsLoadingMoreScroll] = useState(false);
-  
+
   // Add dot animations
   const [dot1Anim] = useState(new Animated.Value(0));
   const [dot2Anim] = useState(new Animated.Value(0));
   const [dot3Anim] = useState(new Animated.Value(0));
-  
+
   // Run fade-in animation
   useEffect(() => {
     Animated.parallel([
@@ -482,7 +483,7 @@ const DynamicGroupScreen = () => {
       })
     ]).start();
   }, [fadeAnim, translateY]);
-  
+
   // Run pulsing animation
   useEffect(() => {
     Animated.loop(
@@ -500,7 +501,7 @@ const DynamicGroupScreen = () => {
       ])
     ).start();
   }, [pulseAnim]);
-  
+
   // Timer countdown effect
   useEffect(() => {
     const timer = setInterval(() => {
@@ -508,21 +509,21 @@ const DynamicGroupScreen = () => {
       setTimeLeft(prev => {
         const [hours, minutes, seconds] = prev.split(':').map(Number);
         let totalSeconds = hours * 3600 + minutes * 60 + seconds;
-        
+
         if (totalSeconds <= 0) {
           clearInterval(timer);
           return '00:00:00';
         }
-        
+
         totalSeconds -= 1;
         const h = Math.floor(totalSeconds / 3600).toString().padStart(2, '0');
         const m = Math.floor((totalSeconds % 3600) / 60).toString().padStart(2, '0');
         const s = (totalSeconds % 60).toString().padStart(2, '0');
-        
+
         return `${h}:${m}:${s}`;
       });
     }, 1000);
-    
+
     return () => clearInterval(timer);
   }, []);
 
@@ -568,7 +569,7 @@ const DynamicGroupScreen = () => {
     }
 
     setUserVote(participantId);
-    
+
     // Update vote count (a simple implementation for demo)
     setDebateData(prev => {
       const updatedParticipants = prev.participants.map(p => {
@@ -577,7 +578,7 @@ const DynamicGroupScreen = () => {
         }
         return p;
       });
-      
+
       return { ...prev, participants: updatedParticipants };
     });
   };
@@ -592,7 +593,7 @@ const DynamicGroupScreen = () => {
   // Handle comment submission
   const handleCommentSubmit = () => {
     if (!comment.trim()) return;
-    
+
     // Create a new comment object
     const newComment: CommentData = {
       id: `comment-${Date.now()}`,
@@ -608,10 +609,10 @@ const DynamicGroupScreen = () => {
       downvotes: '0',
       replies: [],
     };
-    
+
     // Add the new comment to the comments list
     setComments([newComment, ...comments]);
-    
+
     // Clear the comment input
     setComment('');
   };
@@ -620,10 +621,10 @@ const DynamicGroupScreen = () => {
   const handleFilterChange = (filter: string) => {
     setActiveFilter(filter);
     setShowFilterDropdown(false);
-    
+
     // Actually filter the comments based on selection
     let sortedComments = [...comments];
-    
+
     switch(filter) {
       case 'most_upvoted':
         sortedComments.sort((a, b) => parseInt(b.upvotes.replace(/[^\d]/g, '')) - parseInt(a.upvotes.replace(/[^\d]/g, '')));
@@ -647,7 +648,7 @@ const DynamicGroupScreen = () => {
       default:
         break;
     }
-    
+
     setFilteredComments(sortedComments);
   };
 
@@ -675,22 +676,22 @@ const DynamicGroupScreen = () => {
   // Header component
   const renderHeader = () => (
     <Animated.View style={styles.header}>
-      <TouchableOpacity 
-        style={styles.backButton} 
+      <TouchableOpacity
+        style={styles.backButton}
         onPress={handleBackPress}
         activeOpacity={0.7}
       >
         <Image source={backIcon} style={styles.backIcon} />
       </TouchableOpacity>
-      
+
       <View style={styles.headerTitleContainer}>
         <Text style={styles.headerTitle} numberOfLines={1} ellipsizeMode="tail">
           {debateData.groupName}
         </Text>
       </View>
-      
-      <TouchableOpacity 
-        style={styles.optionsButton} 
+
+      <TouchableOpacity
+        style={styles.optionsButton}
         onPress={handleOptionsPress}
         activeOpacity={0.7}
       >
@@ -721,9 +722,12 @@ const DynamicGroupScreen = () => {
   // Debate title section
   const renderDebateTitle = () => (
     <View style={styles.debateTitleContainer}>
-      <Text style={styles.debateTitle} numberOfLines={1} ellipsizeMode="tail">
-        {debateData.title}
-      </Text>
+      <View style={styles.titleWithIconContainer}>
+        <FontAwesome5 name="crown" size={24} color="#FFD700" style={styles.crownIcon} />
+        <Text style={styles.debateTitle} numberOfLines={1} ellipsizeMode="tail">
+          {debateData.title} <Text style={styles.goatEmoji}>🐐</Text>
+        </Text>
+      </View>
     </View>
   );
 
@@ -732,12 +736,12 @@ const DynamicGroupScreen = () => {
     <View style={styles.debatePollContainer}>
       <View style={styles.vsCardContainer}>
         {/* Full width background image */}
-        <Image 
-          source={require('../assets/images/viratvsmsdhoni.webp')} 
-          style={styles.vsCardBackground} 
+        <Image
+          source={require('../assets/images/viratvsmsdhoni.webp')}
+          style={styles.vsCardBackground}
           resizeMode="cover"
         />
-        
+
         {/* Empty content container with timer and earnings overlay */}
         <View style={styles.vsCardContent}>
           {/* Timer on top right */}
@@ -745,7 +749,7 @@ const DynamicGroupScreen = () => {
             <Text style={styles.tagIcon}>⏱️</Text>
             <Text style={styles.timerValue}>{timeLeft}</Text>
           </View>
-          
+
           {/* Earnings on top left */}
           <View style={styles.imageEarningsContainer}>
             <Text style={styles.tagIcon}>💰</Text>
@@ -753,7 +757,7 @@ const DynamicGroupScreen = () => {
           </View>
         </View>
       </View>
-      
+
       {/* Voting buttons */}
       <View style={styles.votingButtonsContainer}>
         {debateData.participants.map(participant => (
@@ -790,32 +794,32 @@ const DynamicGroupScreen = () => {
     const topComment = comments[0];
     const isViratFan = topComment.user.team === 'virat';
     const isDhoniFan = topComment.user.team === 'dhoni';
-    
+
     return (
       <View style={styles.topCommentWrapper}>
         <View style={styles.topCommentCard}>
           <View style={styles.topCommentLabelContainer}>
             <Text style={styles.topCommentLabelText}>Top Comment</Text>
           </View>
-          
+
           <View style={styles.commentHeader}>
             <View style={styles.avatarContainer}>
-              <Image 
+              <Image
                 source={{ uri: topComment.user.avatar }}
                 style={styles.commentUserAvatar}
               />
               <View style={[
                 styles.teamIndicatorDot,
-                isViratFan ? styles.viratTeamDot : 
-                isDhoniFan ? styles.dhoniTeamDot : 
+                isViratFan ? styles.viratTeamDot :
+                isDhoniFan ? styles.dhoniTeamDot :
                 styles.neutralTeamDot
               ]} />
             </View>
-            
+
             <View style={styles.commentUserInfo}>
               <Text style={[
                 styles.commentUserName,
-                isViratFan ? styles.viratUserName : 
+                isViratFan ? styles.viratUserName :
                 isDhoniFan ? styles.dhoniUserName : null
               ]}>
                 {topComment.user.name}
@@ -823,25 +827,25 @@ const DynamicGroupScreen = () => {
               <Text style={styles.commentTimeAgo}>{topComment.timeAgo}</Text>
             </View>
           </View>
-          
+
           <Text style={styles.topCommentContent}>{topComment.content}</Text>
-          
+
           <View style={styles.commentActions}>
             <TouchableOpacity style={styles.actionButton}>
               <Icon name="arrow-upward" size={18} color="#878A8C" style={styles.actionIcon} />
               <Text style={styles.actionButtonText}>{topComment.upvotes}</Text>
             </TouchableOpacity>
-            
+
             <TouchableOpacity style={styles.actionButton}>
               <Icon name="arrow-downward" size={18} color="#878A8C" style={styles.actionIcon} />
               <Text style={styles.actionButtonText}>{topComment.downvotes}</Text>
             </TouchableOpacity>
-            
+
             <TouchableOpacity style={styles.actionButton}>
               <Icon name="mode-comment" size={18} color="#878A8C" style={styles.actionIcon} />
               <Text style={styles.actionButtonText}>Reply</Text>
             </TouchableOpacity>
-            
+
             <TouchableOpacity style={styles.actionButton}>
               <Icon name="share" size={18} color="#878A8C" style={styles.actionIcon} />
               <Text style={styles.actionButtonText}>Share</Text>
@@ -871,17 +875,17 @@ const DynamicGroupScreen = () => {
         )}
       </View>
     );
-    
+
     // Create participants section to pass as children
     const participantsSection = (
       <View style={styles.debateParticipantsContainer}>
         <View style={styles.avatarGroup}>
           {liveUsers.map((user, index) => (
-            <Image 
+            <Image
               key={user.id}
               source={{ uri: user.avatar }}
               style={[
-                styles.participantAvatar, 
+                styles.participantAvatar,
                 { zIndex: liveUsers.length - index }
               ]}
             />
@@ -890,7 +894,7 @@ const DynamicGroupScreen = () => {
         <Text style={styles.debateParticipantsCount}>+9.9k</Text>
       </View>
     );
-    
+
     return (
       <GlassmorphicCard
         title="GOAT Debate"
@@ -912,7 +916,7 @@ const DynamicGroupScreen = () => {
   const renderCommentItem = (comment: CommentData | CommentReply, depth = 0) => {
     const isViratFan = comment.user.team === 'virat';
     const isDhoniFan = comment.user.team === 'dhoni';
-    
+
     // Simple reply handler
     const handleReplyPress = () => {
       // Focus the comment input and update it to mention the user
@@ -920,10 +924,10 @@ const DynamicGroupScreen = () => {
       // Optionally, you could add a @username prefix to the comment input
       setComment(`@${comment.user.name} `);
     };
-    
+
     return (
-      <Animated.View 
-        key={comment.id} 
+      <Animated.View
+        key={comment.id}
         style={[
           styles.commentContainer,
           depth > 0 && styles.replyContainer,
@@ -933,22 +937,22 @@ const DynamicGroupScreen = () => {
         {/* User info section with avatar and team indicator */}
         <View style={styles.commentHeader}>
           <View style={styles.avatarContainer}>
-            <Image 
-              source={{ uri: comment.user.avatar }} 
-              style={styles.commentUserAvatar} 
+            <Image
+              source={{ uri: comment.user.avatar }}
+              style={styles.commentUserAvatar}
             />
             <View style={[
               styles.teamIndicatorDot,
-              isViratFan ? styles.viratTeamDot : 
-              isDhoniFan ? styles.dhoniTeamDot : 
+              isViratFan ? styles.viratTeamDot :
+              isDhoniFan ? styles.dhoniTeamDot :
               styles.neutralTeamDot
             ]} />
           </View>
-          
+
           <View style={styles.commentUserInfo}>
             <Text style={[
               styles.commentUserName,
-              isViratFan ? styles.viratUserName : 
+              isViratFan ? styles.viratUserName :
               isDhoniFan ? styles.dhoniUserName : null
             ]}>
               {comment.user.name}
@@ -956,10 +960,10 @@ const DynamicGroupScreen = () => {
             <Text style={styles.commentTimeAgo}>{comment.timeAgo}</Text>
           </View>
         </View>
-        
+
         {/* Comment content */}
         <Text style={styles.commentContent}>{comment.content}</Text>
-        
+
         {/* Comment actions */}
         <View style={styles.commentActions}>
           {/* Voting UI */}
@@ -967,24 +971,24 @@ const DynamicGroupScreen = () => {
             <Icon name="arrow-upward" size={18} color="#878A8C" style={styles.actionIcon} />
             <Text style={styles.actionButtonText}>{comment.upvotes}</Text>
           </TouchableOpacity>
-          
+
           <TouchableOpacity style={styles.actionButton}>
             <Icon name="arrow-downward" size={18} color="#878A8C" style={styles.actionIcon} />
             <Text style={styles.actionButtonText}>{comment.downvotes}</Text>
           </TouchableOpacity>
-          
+
           {/* Reply button */}
-          <TouchableOpacity 
-            style={styles.actionButton} 
+          <TouchableOpacity
+            style={styles.actionButton}
             onPress={handleReplyPress}
             activeOpacity={0.7}
           >
             <Icon name="mode-comment" size={18} color="#878A8C" style={styles.actionIcon} />
             <Text style={styles.actionButtonText}>Reply</Text>
           </TouchableOpacity>
-          
+
           {/* Share button */}
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.actionButton}
             activeOpacity={0.7}
           >
@@ -992,18 +996,18 @@ const DynamicGroupScreen = () => {
             <Text style={styles.actionButtonText}>Share</Text>
           </TouchableOpacity>
         </View>
-        
+
         {'replies' in comment && comment.replies && comment.replies.length > 0 && (
           <View style={styles.repliesContainer}>
             {depth === 0 && (
               <View style={[
                 styles.replyConnector,
-                isViratFan ? styles.viratReplyConnector : 
-                isDhoniFan ? styles.dhoniReplyConnector : 
+                isViratFan ? styles.viratReplyConnector :
+                isDhoniFan ? styles.dhoniReplyConnector :
                 styles.neutralReplyConnector
               ]} />
             )}
-            
+
             {comment.replies.map(reply => (
               <React.Fragment key={reply.id}>
                 {renderCommentItem(reply, depth + 1)}
@@ -1018,9 +1022,9 @@ const DynamicGroupScreen = () => {
   // Function to handle loading more comments on scroll
   const handleLoadMoreOnScroll = () => {
     if (isLoadingMoreScroll || !hasMoreComments) return;
-    
+
     setIsLoadingMoreScroll(true);
-    
+
     // Simulate API call with timeout
     setTimeout(() => {
       setFilteredComments(prevComments => [...prevComments, ...MORE_DUMMY_COMMENTS]);
@@ -1035,7 +1039,7 @@ const DynamicGroupScreen = () => {
     const offsetY = event.nativeEvent.contentOffset.y;
     const contentHeight = event.nativeEvent.contentSize.height;
     const scrollViewHeight = event.nativeEvent.layoutMeasurement.height;
-    
+
     // When user scrolls to bottom (with some threshold), load more comments
     if (offsetY + scrollViewHeight >= contentHeight - 200) {
       if (!isLoadingMoreScroll && hasMoreComments) {
@@ -1051,52 +1055,57 @@ const DynamicGroupScreen = () => {
       <View style={styles.debateHeader}>
         <View style={styles.debateHeaderContent}>
           <Text style={styles.debateHeaderTitle}>Debate</Text>
-          
+
           {/* Filter dropdown button */}
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.filterDropdownButton}
             onPress={toggleFilterDropdown}
+            activeOpacity={0.7}
           >
             <Icon name="sort" size={16} color="#333333" style={styles.filterIcon} />
             <Text style={styles.filterDropdownText}>{getFilterDisplayName()}</Text>
-            <Icon 
-              name={showFilterDropdown ? "arrow-drop-up" : "arrow-drop-down"} 
-              size={18} 
-              color="#333333" 
+            <Icon
+              name={showFilterDropdown ? "arrow-drop-up" : "arrow-drop-down"}
+              size={18}
+              color="#333333"
             />
           </TouchableOpacity>
         </View>
-        
+
         {/* Filter dropdown menu */}
         {showFilterDropdown && (
           <View style={styles.filterDropdownMenu}>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={[styles.filterOption, activeFilter === 'most_upvoted' && styles.activeFilterOption]}
               onPress={() => handleFilterChange('most_upvoted')}
+              activeOpacity={0.7}
             >
               <Icon name="arrow-upward" size={16} color={activeFilter === 'most_upvoted' ? "#2979FF" : "#666666"} style={styles.filterOptionIcon} />
               <Text style={[styles.filterOptionText, activeFilter === 'most_upvoted' && styles.activeFilterText]}>Most Upvoted</Text>
             </TouchableOpacity>
-            
-            <TouchableOpacity 
+
+            <TouchableOpacity
               style={[styles.filterOption, activeFilter === 'most_downvoted' && styles.activeFilterOption]}
               onPress={() => handleFilterChange('most_downvoted')}
+              activeOpacity={0.7}
             >
               <Icon name="arrow-downward" size={16} color={activeFilter === 'most_downvoted' ? "#2979FF" : "#666666"} style={styles.filterOptionIcon} />
               <Text style={[styles.filterOptionText, activeFilter === 'most_downvoted' && styles.activeFilterText]}>Most Downvoted</Text>
             </TouchableOpacity>
-            
-            <TouchableOpacity 
+
+            <TouchableOpacity
               style={[styles.filterOption, activeFilter === 'trending' && styles.activeFilterOption]}
               onPress={() => handleFilterChange('trending')}
+              activeOpacity={0.7}
             >
               <Icon name="trending-up" size={16} color={activeFilter === 'trending' ? "#2979FF" : "#666666"} style={styles.filterOptionIcon} />
               <Text style={[styles.filterOptionText, activeFilter === 'trending' && styles.activeFilterText]}>Trending</Text>
             </TouchableOpacity>
-            
-            <TouchableOpacity 
+
+            <TouchableOpacity
               style={[styles.filterOption, activeFilter === 'newest' && styles.activeFilterOption]}
               onPress={() => handleFilterChange('newest')}
+              activeOpacity={0.7}
             >
               <Icon name="access-time" size={16} color={activeFilter === 'newest' ? "#2979FF" : "#666666"} style={styles.filterOptionIcon} />
               <Text style={[styles.filterOptionText, activeFilter === 'newest' && styles.activeFilterText]}>Newest</Text>
@@ -1104,7 +1113,7 @@ const DynamicGroupScreen = () => {
           </View>
         )}
       </View>
-      
+
       {/* Comments list - use filteredComments instead of comments */}
       {filteredComments.map(comment => (
         <React.Fragment key={comment.id}>
@@ -1118,7 +1127,7 @@ const DynamicGroupScreen = () => {
   useEffect(() => {
     // When comments change, apply the current filter
     let sortedComments = [...comments];
-    
+
     switch(activeFilter) {
       case 'most_upvoted':
         sortedComments.sort((a, b) => parseInt(b.upvotes.replace(/[^\d]/g, '')) - parseInt(a.upvotes.replace(/[^\d]/g, '')));
@@ -1137,7 +1146,7 @@ const DynamicGroupScreen = () => {
         sortedComments.reverse();
         break;
     }
-    
+
     setFilteredComments(sortedComments);
   }, [comments, activeFilter]);
 
@@ -1191,10 +1200,10 @@ const DynamicGroupScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#1B1464" />
-      
+
       {renderHeader()}
       {renderOptionsMenu()}
-      
+
       <ScrollView
         ref={scrollRef}
         style={styles.scrollContainer}
@@ -1204,24 +1213,24 @@ const DynamicGroupScreen = () => {
       >
         {renderDebateTitle()}
         {renderDebatePoll()}
-        
+
         {/* Top comment section shown first */}
         {renderTopComment()}
-        
+
         {/* Live debate section below top comment */}
         {renderLiveDebate()}
-        
+
         {/* Comments section */}
         {renderComments()}
-        
+
         {/* Show loading indicator at bottom when loading more */}
         {isLoadingMoreScroll && (
           <View style={styles.loadingIndicator}>
             <Text style={styles.loadingText}>Loading more comments...</Text>
             <View style={styles.loadingDots}>
-              <Animated.View 
+              <Animated.View
                 style={[
-                  styles.loadingDot, 
+                  styles.loadingDot,
                   styles.loadingDot1,
                   {
                     opacity: dot1Anim.interpolate({
@@ -1235,11 +1244,11 @@ const DynamicGroupScreen = () => {
                       })
                     }]
                   }
-                ]} 
+                ]}
               />
-              <Animated.View 
+              <Animated.View
                 style={[
-                  styles.loadingDot, 
+                  styles.loadingDot,
                   styles.loadingDot2,
                   {
                     opacity: dot2Anim.interpolate({
@@ -1253,11 +1262,11 @@ const DynamicGroupScreen = () => {
                       })
                     }]
                   }
-                ]} 
+                ]}
               />
-              <Animated.View 
+              <Animated.View
                 style={[
-                  styles.loadingDot, 
+                  styles.loadingDot,
                   styles.loadingDot3,
                   {
                     opacity: dot3Anim.interpolate({
@@ -1271,16 +1280,16 @@ const DynamicGroupScreen = () => {
                       })
                     }]
                   }
-                ]} 
+                ]}
               />
             </View>
           </View>
         )}
-        
+
         {/* Add some spacing at the bottom */}
         <View style={styles.bottomSpacer} />
       </ScrollView>
-      
+
       {/* Bottom section - Comment input & LIVE button */}
       <View style={styles.commentInputContainer}>
         <TextInput
@@ -1292,9 +1301,9 @@ const DynamicGroupScreen = () => {
           onChangeText={setComment}
           multiline
         />
-        
+
         <View style={styles.commentInputActions}>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={[
               styles.commentSubmitButton,
               !comment.trim() && styles.commentSubmitButtonDisabled
@@ -1304,8 +1313,8 @@ const DynamicGroupScreen = () => {
           >
             <Image source={sendIcon} style={styles.commentSubmitIcon} />
           </TouchableOpacity>
-          
-          <TouchableOpacity 
+
+          <TouchableOpacity
             style={styles.liveCommentButton}
             onPress={handleJoinStream}
           >
@@ -1318,6 +1327,80 @@ const DynamicGroupScreen = () => {
 };
 
 const styles = StyleSheet.create({
+  titleWithIconContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  crownIcon: {
+    marginRight: 8,
+    transform: [{ rotateZ: '-15deg' }],
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 3,
+  },
+  goatEmoji: {
+    fontSize: 24,
+    marginLeft: 8,
+  },
+  filterDropdownButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F5F5F5',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#EEEEEE',
+  },
+  filterIcon: {
+    marginRight: 4,
+  },
+  filterDropdownText: {
+    fontSize: 14,
+    color: '#333333',
+    marginRight: 4,
+    fontWeight: '500',
+  },
+  filterDropdownMenu: {
+    position: 'absolute',
+    top: 50,
+    right: 16,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    padding: 8,
+    width: 180,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 5,
+    zIndex: 1000,
+    borderWidth: 1,
+    borderColor: '#EEEEEE',
+  },
+  filterOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 4,
+  },
+  activeFilterOption: {
+    backgroundColor: '#E3F2FD',
+  },
+  filterOptionIcon: {
+    marginRight: 8,
+  },
+  filterOptionText: {
+    fontSize: 14,
+    color: '#666666',
+  },
+  activeFilterText: {
+    color: '#2979FF',
+    fontWeight: '600',
+  },
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
@@ -1436,7 +1519,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   vsCardBackground: {
-    width: '100%', 
+    width: '100%',
     height: '100%',
     position: 'absolute',
   },
@@ -2299,4 +2382,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default DynamicGroupScreen; 
+export default DynamicGroupScreen;

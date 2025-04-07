@@ -1,24 +1,25 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
+  StyleSheet,
   View,
   Text,
-  Image,
-  StyleSheet,
   TouchableOpacity,
-  TextInput,
-  ScrollView,
-  FlatList,
-  SafeAreaView,
-  StatusBar,
+  Image,
   Dimensions,
-  Animated,
+  TextInput,
+  Animated as RNAnimated,
   Platform,
+  ScrollView,
+  StatusBar,
+  SafeAreaView,
+  FlatList,
+  KeyboardTypeOptions,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
-import VoiceRoomScreen from './VoiceRoomScreen';
 import VoiceRoomQuickPreview from './VoiceRoomQuickPreview';
+import VoiceRoomScreen from './VoiceRoomScreen';
 
 // Screen dimensions
 const { width, height } = Dimensions.get('window');
@@ -33,8 +34,23 @@ const userAvatars = [
   'https://randomuser.me/api/portraits/women/26.jpg',
 ];
 
+// Define message interface for typing
+interface MessageUser {
+  id: string;
+  name: string;
+  avatar: string;
+  isVerified: boolean;
+}
+
+interface Message {
+  id: string;
+  user: MessageUser;
+  message: string;
+  timestamp: number;
+}
+
 // Sample messages for the chat
-const SAMPLE_MESSAGES = [
+const SAMPLE_MESSAGES: Message[] = [
   {
     id: '1',
     user: {
@@ -192,7 +208,7 @@ const UnifiedReelsStream = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   
   // States
-  const [messages, setMessages] = useState(SAMPLE_MESSAGES);
+  const [messages, setMessages] = useState<Message[]>(SAMPLE_MESSAGES);
   const [newMessage, setNewMessage] = useState('');
   const [likes, setLikes] = useState(87400);
   const [isLiked, setIsLiked] = useState(false);
@@ -203,28 +219,36 @@ const UnifiedReelsStream = () => {
   const [currentRoomId, setCurrentRoomId] = useState<string | null>(null);
   const [showSongInfo, setShowSongInfo] = useState(true);
   const [isMusicEnabled, setIsMusicEnabled] = useState(true);
-  const [randomEmoji, setRandomEmoji] = useState(null);
+  const [randomEmoji, setRandomEmoji] = useState<string | null>(null);
   const [showFireworks, setShowFireworks] = useState(false);
   const [expandDescription, setExpandDescription] = useState(false);
   const [currentReelIndex, setCurrentReelIndex] = useState(0);
+  const [keyboardType, setKeyboardType] = useState<KeyboardTypeOptions>('default');
   
   // Refs
-  const scrollViewRef = useRef<ScrollView>(null);
-  const flatListRef = useRef<FlatList>(null);
+  const chatScrollViewRef = useRef<ScrollView>(null);
   const lastTapRef = useRef(0);
   const textInputRef = useRef<TextInput>(null);
+  const flatListRef = useRef<FlatList>(null);
   
   // Animations
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(1)).current;
-  const micButtonAnim = useRef(new Animated.Value(1)).current;
-  const songTextPosition = useRef(new Animated.Value(0)).current;
-  const randomEmojiAnim = useRef(new Animated.Value(0)).current;
-  const fireworksAnim = useRef(new Animated.Value(0)).current;
+  const fadeAnim = useRef(new RNAnimated.Value(0)).current;
+  const scaleAnim = useRef(new RNAnimated.Value(1)).current;
+  const micButtonAnim = useRef(new RNAnimated.Value(1)).current;
+  const songTextPosition = useRef(new RNAnimated.Value(0)).current;
+  const randomEmojiAnim = useRef(new RNAnimated.Value(0)).current;
+  const fireworksAnim = useRef(new RNAnimated.Value(0)).current;
   
+  // Auto-scroll function for chat
+  const scrollToEnd = () => {
+    if (chatScrollViewRef.current) {
+      chatScrollViewRef.current.scrollToEnd({ animated: true });
+    }
+  };
+
   useEffect(() => {
     // Fade in animation
-    Animated.timing(fadeAnim, {
+    RNAnimated.timing(fadeAnim, {
       toValue: 1,
       duration: 500,
       useNativeDriver: true,
@@ -248,83 +272,82 @@ const UnifiedReelsStream = () => {
       clearTimeout(songInfoTimer);
     };
   }, []);
-  
+
+  // Effect to scroll to end when new messages are added
+  useEffect(() => {
+    if (messages.length > 0) {
+      scrollToEnd();
+    }
+  }, [messages]);
+
+  // Effect for initial fade animation and song animation
+  useEffect(() => {
+    // Fade in animation
+    RNAnimated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 500,
+      useNativeDriver: true,
+    }).start();
+
+    // Start song text animation if song info is showing
+    if (showSongInfo) {
+      startSongTextAnimation();
+    }
+  }, [showSongInfo, fadeAnim, startSongTextAnimation]);
+
   // Song text scrolling animation
-  const startSongTextAnimation = () => {
+  const startSongTextAnimation = useCallback(() => {
     // Calculate the distance to scroll based on song text length
-    const songTitle = "Love me like you do - Ellie Goulding";
+    const songTitle = 'Love me like you do - Ellie Goulding';
     const estimatedTextWidth = songTitle.length * 8; // Rough estimate of text width
     const scrollDistance = -estimatedTextWidth;
     
-    Animated.sequence([
+    RNAnimated.sequence([
       // Give a short delay before starting
-      Animated.delay(1000),
+      RNAnimated.delay(1000),
       // Scroll the text to the left
-      Animated.timing(songTextPosition, {
+      RNAnimated.timing(songTextPosition, {
         toValue: scrollDistance,
         duration: 8000,
         useNativeDriver: true,
       }),
       // Quickly reset to start position without animation
-      Animated.timing(songTextPosition, {
+      RNAnimated.timing(songTextPosition, {
         toValue: width / 3,
         duration: 0,
         useNativeDriver: true,
       }),
       // Scroll back to initial position
-      Animated.timing(songTextPosition, {
+      RNAnimated.timing(songTextPosition, {
         toValue: 0,
         duration: 8000,
         useNativeDriver: true,
       }),
     ]).start(() => {
-      // Restart animation
-      if (showSongInfo) {
-        startSongTextAnimation();
-      }
+      // Repeat animation after completion
+      startSongTextAnimation();
     });
-  };
-  
-  // Handle emoji button click
-  const handleEmojiButtonClick = () => {
-    // Check for double tap
-    const now = Date.now();
-    const DOUBLE_TAP_DELAY = 300;
-    
-    if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
-      // Double tap detected - show fireworks
-      handleEmojiDoubleTap();
-    } else {
-      // Single tap - focus on text input and show emoji keyboard
-      if (textInputRef.current) {
-        textInputRef.current.focus();
-        // This is a workaround to show the emoji keyboard
-        // On Android, we need to implement platform-specific code
-        if (Platform.OS === 'android') {
-          // For Android, we need to send a specific keycode to open emoji keyboard
-          // This requires native module implementation
-          console.log('Opening emoji keyboard');
-        } else {
-          // For iOS
-          console.log('Opening emoji keyboard');
-        }
-      }
+  }, [songTextPosition]);
+
+  useEffect(() => {
+    // Fade in animation
+    RNAnimated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 500,
+      useNativeDriver: true,
+    }).start();
+
+    // Start song text animation if song info is showing
+    if (showSongInfo) {
+      startSongTextAnimation();
     }
     
-    lastTapRef.current = now;
-  };
-  
-  // Toggle music functionality
-  const handleToggleMusic = () => {
-    setIsMusicEnabled(!isMusicEnabled);
-    // Show song info when toggled (regardless of state)
-    setShowSongInfo(true);
-    // Hide after 7 seconds
-    setTimeout(() => {
-      setShowSongInfo(false);
-    }, 7000);
-  };
-  
+    // Cleanup function
+    return () => {
+      // Any cleanup needed
+    };
+  }, [fadeAnim, showSongInfo, startSongTextAnimation]);
+
   // Add auto-scroll simulation for live chat
   useEffect(() => {
     // Auto-scroll to bottom when component mounts
@@ -334,7 +357,7 @@ const UnifiedReelsStream = () => {
     
     // Simulate new messages coming in every few seconds
     const liveChatInterval = setInterval(() => {
-      const newLiveMessage = {
+      const newLiveMessage: Message = {
         id: String(Date.now()),
         user: {
           name: `User_${Math.floor(Math.random() * 1000)}`,
@@ -362,7 +385,7 @@ const UnifiedReelsStream = () => {
     
     return () => clearInterval(liveChatInterval);
   }, []);
-  
+
   // Generate random live messages
   const getLiveMessage = () => {
     const liveMessages = [
@@ -387,12 +410,12 @@ const UnifiedReelsStream = () => {
     
     return liveMessages[Math.floor(Math.random() * liveMessages.length)];
   };
-  
+
   // Handle back button press
   const handleBackPress = () => {
     navigation.goBack();
   };
-  
+
   // Handle like button press
   const handleLikePress = () => {
     const newLiked = !isLiked;
@@ -400,25 +423,27 @@ const UnifiedReelsStream = () => {
     setLikes(prevLikes => newLiked ? prevLikes + 1 : prevLikes - 1);
     
     // Animate the heart button
-    Animated.sequence([
-      Animated.timing(scaleAnim, {
+    RNAnimated.sequence([
+      RNAnimated.timing(scaleAnim, {
         toValue: 1.3,
         duration: 150,
         useNativeDriver: true,
       }),
-      Animated.timing(scaleAnim, {
+      RNAnimated.timing(scaleAnim, {
         toValue: 1,
         duration: 150,
         useNativeDriver: true,
       }),
     ]).start();
   };
-  
+
   // Handle message submission
   const handleSendMessage = () => {
-    if (!newMessage.trim()) return;
+    if (!newMessage.trim()) {
+      return;
+    }
     
-    const newMsg = {
+    const newMsg: Message = {
       id: String(Date.now()),
       user: {
         name: 'You',
@@ -440,13 +465,13 @@ const UnifiedReelsStream = () => {
   // Handle voice room button press
   const handleVoiceRoomToggle = () => {
     // Animate the mic button
-    Animated.sequence([
-      Animated.timing(micButtonAnim, {
+    RNAnimated.sequence([
+      RNAnimated.timing(micButtonAnim, {
         toValue: 1.2,
         duration: 150,
         useNativeDriver: true,
       }),
-      Animated.timing(micButtonAnim, {
+      RNAnimated.timing(micButtonAnim, {
         toValue: 1,
         duration: 150,
         useNativeDriver: true,
@@ -461,19 +486,68 @@ const UnifiedReelsStream = () => {
       setVoiceRoomVisible(false);
     }
   };
-  
+
   // Handle long press on mic button to open full voice room
   const handleVoiceRoomLongPress = () => {
     setQuickPreviewVisible(false);
     setVoiceRoomVisible(true);
   };
-  
+
   // Handle room selection in quick preview
   const handleRoomPress = (roomId: string) => {
+    // Set current room ID
     setCurrentRoomId(roomId);
-    console.log('Selected room:', roomId);
+    // Navigate to the selected room (using any to bypass TypeScript error for now)
+    // In a real app, you would properly type the navigation routes
+    (navigation as any).navigate('VoiceRoom', { roomId });
   };
-  
+
+  // Handle emoji button click
+  const handleEmojiButtonClick = () => {
+    // Check for double tap
+    const now = Date.now();
+    const DOUBLE_TAP_DELAY = 300;
+    
+    if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
+      // Double tap detected - show fireworks
+      handleEmojiDoubleTap();
+    } else {
+      // Single tap - focus on text input
+      if (textInputRef.current) {
+        textInputRef.current.focus();
+        
+        // On iOS, we can use the keyboard type 'twitter' which shows emoji keyboard by default
+        // On Android, we need to use a different approach
+        if (Platform.OS === 'ios') {
+          setKeyboardType('twitter');
+        } else {
+          // For Android, we'll use the default keyboard but can add a custom emoji picker component
+          setKeyboardType('default');
+          // Here you could trigger showing a custom emoji picker component
+        }
+      }
+    }
+    
+    lastTapRef.current = now;
+  };
+
+  // Handle text input focus
+  const handleTextInputFocus = () => {
+    // When user manually focuses, always use default keyboard
+    setKeyboardType('default');
+  };
+
+  // Toggle music functionality
+  const handleToggleMusic = () => {
+    setIsMusicEnabled(!isMusicEnabled);
+    // Show song info when toggled (regardless of state)
+    setShowSongInfo(true);
+    // Hide after 7 seconds
+    setTimeout(() => {
+      setShowSongInfo(false);
+    }, 7000);
+  };
+
   // Handle emoji button long press
   const handleEmojiLongPress = () => {
     // Generate a random emoji with variable reward effect
@@ -483,40 +557,40 @@ const UnifiedReelsStream = () => {
     
     // Animate the random emoji with enhanced visual impact
     randomEmojiAnim.setValue(0);
-    Animated.sequence([
-      Animated.timing(randomEmojiAnim, {
+    RNAnimated.sequence([
+      RNAnimated.timing(randomEmojiAnim, {
         toValue: 1,
         duration: 300,
         useNativeDriver: true,
       }),
-      Animated.timing(randomEmojiAnim, {
+      RNAnimated.timing(randomEmojiAnim, {
         toValue: 0.8,
         duration: 1000,
         useNativeDriver: true,
       }),
-      Animated.timing(randomEmojiAnim, {
+      RNAnimated.timing(randomEmojiAnim, {
         toValue: 0,
         duration: 500,
         useNativeDriver: true,
       }),
     ]).start(() => setRandomEmoji(null));
   };
-  
+
   // Handle emoji double tap
   const handleEmojiDoubleTap = () => {
     setShowFireworks(true);
     
     // Animate the fireworks with enhanced visual impact
     fireworksAnim.setValue(0);
-    Animated.timing(fireworksAnim, {
+    RNAnimated.timing(fireworksAnim, {
       toValue: 1,
       duration: 2000, // Longer duration for better effect
       useNativeDriver: true,
     }).start(() => setShowFireworks(false));
   };
-  
+
   // Render a chat message
-  const renderMessage = ({ item }) => (
+  const renderMessage = ({ item }: { item: Message }) => (
     <View style={styles.messageContainer}>
       <View style={styles.messageAvatarGroup}>
         <Image source={{ uri: item.user.avatar }} style={styles.messageAvatar} />
@@ -527,7 +601,7 @@ const UnifiedReelsStream = () => {
       </View>
     </View>
   );
-  
+
   // Render the user avatars in the chat
   const renderUserAvatars = () => (
     <View style={styles.userAvatarsContainer}>
@@ -543,12 +617,35 @@ const UnifiedReelsStream = () => {
       ))}
     </View>
   );
-  
-  // Function to toggle description expansion
+
+  // Toggle post description expansion
   const toggleDescriptionExpand = () => {
     setExpandDescription(!expandDescription);
   };
-  
+
+  // Render post description with opacity control
+  const renderDescription = () => {
+    const opacity = expandDescription ? 1 : 0.7; // Use lower opacity when not expanded
+    
+    return (
+      <TouchableOpacity
+        style={[styles.postDescriptionContainer, { opacity }]} 
+        onPress={toggleDescriptionExpand}
+        activeOpacity={0.9}
+      >
+        <Text 
+          style={styles.postDescription} 
+          numberOfLines={expandDescription ? undefined : 1}
+        >
+          {currentReelIndex < SAMPLE_REELS.length ? SAMPLE_REELS[currentReelIndex].description : ''}
+          {!expandDescription && SAMPLE_REELS[currentReelIndex].description.length > 40 && (
+            <Text style={styles.dots}>...</Text>
+          )}
+        </Text>
+      </TouchableOpacity>
+    );
+  };
+
   // Add sample reels data
   const SAMPLE_REELS = [
     {
@@ -600,7 +697,18 @@ const UnifiedReelsStream = () => {
       setExpandDescription(false); // Reset description expansion when scrolling
     }
   };
-  
+
+  // Function to auto-scroll chat to top when new messages arrive
+  useEffect(() => {
+    // Scroll to top whenever messages change
+    if (chatScrollViewRef.current) {
+      // Small timeout to ensure component is rendered before scrolling
+      setTimeout(() => {
+        chatScrollViewRef.current.scrollToEnd({ animated: true });
+      }, 100);
+    }
+  }, [messages]);
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
@@ -641,7 +749,7 @@ const UnifiedReelsStream = () => {
         {/* Song info in the center - animated */}
         {showSongInfo && (
           <View style={styles.songInfoWrapper}>
-            <Animated.View 
+            <RNAnimated.View 
               style={[
                 styles.songInfoContainer,
                 { transform: [{ translateX: songTextPosition }] }
@@ -658,7 +766,7 @@ const UnifiedReelsStream = () => {
               <Text style={styles.songText} numberOfLines={1}>
                 Love me like you do - Ellie Goulding
               </Text>
-            </Animated.View>
+            </RNAnimated.View>
           </View>
         )}
         
@@ -685,12 +793,12 @@ const UnifiedReelsStream = () => {
           onPress={handleLikePress}
           activeOpacity={0.8}
         >
-          <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+          <RNAnimated.View style={{ transform: [{ scale: scaleAnim }] }}>
             <Image 
               source={require('../assets/icons/heart.png')} 
               style={[styles.sideBarIcon, {tintColor: isLiked ? '#FF3B30' : '#FFFFFF'}]} 
             />
-          </Animated.View>
+          </RNAnimated.View>
           <Text style={styles.interactionCount}>{(likes / 1000).toFixed(1)}k</Text>
         </TouchableOpacity>
         
@@ -726,41 +834,39 @@ const UnifiedReelsStream = () => {
           </View>
         )}
         
-        {/* Use ScrollView instead of FlatList to avoid nested VirtualizedLists */}
+        {/* Use ScrollView with ref for auto-scrolling */}
         <ScrollView
+          ref={chatScrollViewRef}
           contentContainerStyle={styles.chatMessagesContainer}
           showsVerticalScrollIndicator={false}
           scrollEventThrottle={16}
         >
           {messages.map(item => (
-            <View key={`message-${item.id}`}>
+            <RNAnimated.View 
+              key={`message-${item.id}`}
+              style={{
+                opacity: fadeAnim,
+                transform: [
+                  { translateY: fadeAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [20, 0]
+                  })}
+                ]
+              }}
+            >
               {renderMessage({item})}
-            </View>
+            </RNAnimated.View>
           ))}
         </ScrollView>
       </View>
       
       {/* Post Description - Below live chat */}
-      <TouchableOpacity 
-        style={styles.postDescriptionContainer}
-        onPress={toggleDescriptionExpand}
-        activeOpacity={0.9}
-      >
-        <Text 
-          style={styles.postDescription} 
-          numberOfLines={expandDescription ? undefined : 1}
-        >
-          {currentReelIndex < SAMPLE_REELS.length ? SAMPLE_REELS[currentReelIndex].description : ''}
-          {!expandDescription && SAMPLE_REELS[currentReelIndex].description.length > 40 && (
-            <Text style={styles.dots}>...</Text>
-          )}
-        </Text>
-      </TouchableOpacity>
+      {renderDescription()}
       
       {/* Message input bar with updated icons */}
       <View style={styles.messageInputContainer}>
         <View style={styles.leftIconsContainer}>
-          <Animated.View style={{ transform: [{ scale: micButtonAnim }] }}>
+          <RNAnimated.View style={{ transform: [{ scale: micButtonAnim }] }}>
             <TouchableOpacity 
               style={[styles.micButton, (voiceRoomVisible || quickPreviewVisible) && styles.micButtonActive]}
               onPress={handleVoiceRoomToggle}
@@ -772,7 +878,7 @@ const UnifiedReelsStream = () => {
                 style={styles.inputIcon} 
               />
             </TouchableOpacity>
-          </Animated.View>
+          </RNAnimated.View>
           
           <TouchableOpacity style={styles.spotifyButton} onPress={handleToggleMusic}>
             <Image 
@@ -803,12 +909,13 @@ const UnifiedReelsStream = () => {
         </View>
         
         <TextInput
+          ref={textInputRef}
           style={styles.messageInput}
-          placeholder="Message here..."
-          placeholderTextColor="#AAAAAA"
+          placeholder="Type a message..."
           value={newMessage}
           onChangeText={setNewMessage}
-          ref={textInputRef}
+          keyboardType={keyboardType}
+          onFocus={handleTextInputFocus}
         />
         
         <TouchableOpacity 
@@ -841,7 +948,7 @@ const UnifiedReelsStream = () => {
 
       {/* Random Emoji Animation - Enhanced */}
       {randomEmoji && (
-        <Animated.View 
+        <RNAnimated.View 
           style={[
             styles.randomEmojiContainer,
             {
@@ -864,7 +971,7 @@ const UnifiedReelsStream = () => {
           ]}
         >
           <Text style={styles.randomEmojiText}>{randomEmoji}</Text>
-          <Animated.View
+          <RNAnimated.View
             style={{
               position: 'absolute',
               width: '100%',
@@ -876,13 +983,13 @@ const UnifiedReelsStream = () => {
             }}
           >
             <Text style={[styles.randomEmojiText, {fontSize: 55, opacity: 0.5}]}>{randomEmoji}</Text>
-          </Animated.View>
-        </Animated.View>
+          </RNAnimated.View>
+        </RNAnimated.View>
       )}
       
       {/* Fireworks Animation - Enhanced visual impact */}
       {showFireworks && (
-        <Animated.View 
+        <RNAnimated.View 
           style={[
             styles.fireworksContainer,
             {
@@ -895,7 +1002,7 @@ const UnifiedReelsStream = () => {
         >
           <View style={styles.fireworksInner}>
             {['🎉', '✨', '💫', '⭐', '🔥', '💥', '🎊', '🎈', '🏆', '❤️'].map((emoji, index) => (
-              <Animated.Text 
+              <RNAnimated.Text 
                 key={index}
                 style={[
                   styles.fireworksEmoji,
@@ -924,10 +1031,10 @@ const UnifiedReelsStream = () => {
                 ]}
               >
                 {emoji}
-              </Animated.Text>
+              </RNAnimated.Text>
             ))}
           </View>
-        </Animated.View>
+        </RNAnimated.View>
       )}
     </SafeAreaView>
   );

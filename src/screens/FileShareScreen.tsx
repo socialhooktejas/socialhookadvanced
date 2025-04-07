@@ -2,34 +2,32 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   Image,
+  StyleSheet,
   TouchableOpacity,
   ScrollView,
+  TextInput,
+  ActivityIndicator,
   Dimensions,
+  FlatList,
   StatusBar,
   SafeAreaView,
-  TextInput,
-  FlatList,
-  Modal,
-  ActivityIndicator,
+  Animated,
   useColorScheme,
-  Platform,
 } from 'react-native';
+
+// Type declarations for vector icon libraries
+declare module 'react-native-vector-icons/MaterialIcons';
+declare module 'react-native-vector-icons/FontAwesome';
+declare module 'react-native-vector-icons/FontAwesome5';
 import { useNavigation } from '@react-navigation/native';
 import LinearGradient from 'react-native-linear-gradient';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
-import Animated, { 
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  withSequence,
-  withTiming,
-  Easing
-} from 'react-native-reanimated';
+import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 
-const { width, height } = Dimensions.get('window');
+// Get screen dimensions for responsive layouts
+const SCREEN_WIDTH = Dimensions.get('window').width;
 
 // Sample data for the file sharing screen
 const FILE_DATA = {
@@ -119,40 +117,51 @@ const AdBanner: React.FC<AdBannerProps> = ({ position }) => {
   return (
     <View style={[styles.adBanner, position === 'top' ? styles.adBannerTop : styles.adBannerMiddle]}>
       <Text style={styles.adBannerText}>Advertisement</Text>
+      {position === 'top' ? (
+        <Text style={{color: '#666', marginTop: 8, fontSize: 12}}>Premium content available</Text>
+      ) : (
+        <View style={{flexDirection: 'row', marginTop: 10}}>
+          <TouchableOpacity style={{backgroundColor: '#4A00E0', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4, marginRight: 10}}>
+            <Text style={{color: '#fff', fontSize: 12}}>UPGRADE NOW</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={{borderColor: '#4A00E0', borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4}}>
+            <Text style={{color: '#4A00E0', fontSize: 12}}>LEARN MORE</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 };
 
 const FileShareScreen = () => {
+  // Hooks
   const navigation = useNavigation();
   const colorScheme = useColorScheme();
   const isDarkMode = colorScheme === 'dark';
+  const statusBarHeight = StatusBar.currentHeight || 0;
   
   // State variables
   const [isLoading, setIsLoading] = useState(true);
-  const [fileData, setFileData] = useState<FileData>(FILE_DATA);
+  const [comments, setComments] = useState<FileComment[]>([]);
   const [relatedFiles, setRelatedFiles] = useState<RelatedFile[]>(RELATED_FILES);
-  const [comment, setComment] = useState('');
+  const [fileData, setFileData] = useState<FileData>(FILE_DATA);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [comment, setComment] = useState('');
   
-  // Animated values
-  const downloadButtonScale = useSharedValue(1);
-  const floatingButtonY = useSharedValue(0);
+  // Use regular React Native Animated API instead of Reanimated
+  const downloadButtonScale = useRef(new Animated.Value(1)).current;
+  const floatingButtonY = useRef(new Animated.Value(0)).current;
   
-  // Animated styles
-  const downloadButtonAnimStyle = useAnimatedStyle(() => {
-    return {
-      transform: [{ scale: downloadButtonScale.value }]
-    };
-  });
+  // Regular React Native Animated styles
+  const downloadButtonAnimStyle = {
+    transform: [{ scale: downloadButtonScale }]
+  };
   
-  const floatingButtonAnimStyle = useAnimatedStyle(() => {
-    return {
-      transform: [{ translateY: floatingButtonY.value }]
-    };
-  });
+  const floatingButtonAnimStyle = {
+    transform: [{ translateY: floatingButtonY }]
+  };
   
   // Simulate loading effect
   useEffect(() => {
@@ -164,34 +173,66 @@ const FileShareScreen = () => {
     return () => clearTimeout(timer);
   }, []);
   
-  // Add download animation effect
+  // Use standard React Native Animated API for pulsing
   useEffect(() => {
-    const interval = setInterval(() => {
-      downloadButtonScale.value = withSequence(
-        withTiming(1.05, { duration: 300, easing: Easing.bezier(0.25, 0.1, 0.25, 1) }),
-        withTiming(1, { duration: 300, easing: Easing.bezier(0.25, 0.1, 0.25, 1) })
-      );
-    }, 3000);
+    // Create a repeating pulse animation
+    const pulseAnimation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(downloadButtonScale, {
+          toValue: 1.05,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+        Animated.timing(downloadButtonScale, {
+          toValue: 1,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+      ])
+    );
     
-    return () => clearInterval(interval);
-  }, []);
+    // Start the animation
+    pulseAnimation.start();
+    
+    // Cleanup on unmount
+    return () => {
+      pulseAnimation.stop();
+    };
+  }, [downloadButtonScale]);
   
-  // Hide/show floating button on scroll
+  // Simple scroll handler using standard Animated API
   const handleScroll = (event: { nativeEvent: { contentOffset: { y: number } } }) => {
     const scrollY = event.nativeEvent.contentOffset.y;
     if (scrollY > 100) {
-      floatingButtonY.value = withTiming(80, { duration: 300 });
+      Animated.timing(floatingButtonY, {
+        toValue: 80,
+        duration: 150,
+        useNativeDriver: true
+      }).start();
     } else {
-      floatingButtonY.value = withTiming(0, { duration: 300 });
+      Animated.timing(floatingButtonY, {
+        toValue: 0,
+        duration: 150,
+        useNativeDriver: true
+      }).start();
     }
   };
   
-  // Handler functions
+  // Download handler with standard Animated API
   const handleDownload = () => {
-    downloadButtonScale.value = withSequence(
-      withTiming(0.9, { duration: 100 }),
-      withSpring(1)
-    );
+    // Simple press animation
+    Animated.sequence([
+      Animated.timing(downloadButtonScale, {
+        toValue: 0.9,
+        duration: 100,
+        useNativeDriver: true
+      }),
+      Animated.timing(downloadButtonScale, {
+        toValue: 1,
+        duration: 100,
+        useNativeDriver: true
+      })
+    ]).start();
     
     // Simulate download logic
     console.log('Downloading file:', fileData.fileName);
@@ -238,6 +279,26 @@ const FileShareScreen = () => {
     // For demonstration, we'll just show a timeout
     setTimeout(() => {
       setIsUploading(false);
+    }, 2000);
+  };
+  
+  // Function to toggle PDF preview
+  const togglePdfPreview = () => {
+    setIsPdfPreviewOpen(!isPdfPreviewOpen);
+  };
+
+  // Function to toggle video playback
+  const toggleVideoPlayback = () => {
+    setIsVideoPlaying(!isVideoPlaying);
+  };
+
+  // Function to simulate file upload
+  const handleUpload = () => {
+    setIsUploading(true);
+    // Simulate upload process
+    setTimeout(() => {
+      setIsUploading(false);
+      // Handle upload completion
     }, 2000);
   };
   
@@ -329,29 +390,43 @@ const FileShareScreen = () => {
   };
   
   return (
-    <SafeAreaView style={[styles.container, isDarkMode && styles.containerDark]}>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} backgroundColor={isDarkMode ? '#121212' : '#fff'} />
+    <SafeAreaView style={[styles.container, isDarkMode ? styles.containerDark : {}]}>
+      <StatusBar
+        backgroundColor="transparent"
+        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
+        translucent
+      />
       
-      {/* Header */}
-      <View style={[styles.header, isDarkMode && styles.headerDark]}>
+      {/* Modern Header with gradient background */}
+      <LinearGradient
+        colors={isDarkMode ? ['#1a1a2e', '#16213e'] : ['#f0f2f5', '#e6e9f0']}
+        style={[styles.header, { marginTop: statusBarHeight }]}
+      >
         <TouchableOpacity 
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <MaterialIcons name="arrow-back" size={24} color={isDarkMode ? '#fff' : '#000'} />
+          <MaterialIcons name="arrow-back" size={24} color={isDarkMode ? '#fff' : '#333'} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, isDarkMode && styles.headerTitleDark]}>
-          Shared Content from {fileData.uploadedBy}
-        </Text>
-        <View style={styles.headerActions}>
+        
+        <View style={styles.titleContainer}>
+          <Text style={[styles.headerTitle, isDarkMode && styles.headerTitleDark]} numberOfLines={1} ellipsizeMode="tail">
+            {fileData.fileName}
+          </Text>
+          <Text style={[styles.fileTypeText, isDarkMode && styles.fileTypeTextDark]}>
+            {fileData.fileSize} • {fileData.uploadDate}
+          </Text>
+        </View>
+        
+        <View style={styles.headerButtons}>
           <TouchableOpacity style={styles.headerButton}>
-            <MaterialIcons name="search" size={24} color={isDarkMode ? '#fff' : '#000'} />
+            <MaterialIcons name="search" size={22} color={isDarkMode ? '#e0e0e0' : '#555'} />
           </TouchableOpacity>
           <TouchableOpacity style={styles.headerButton}>
-            <MaterialIcons name="more-vert" size={24} color={isDarkMode ? '#fff' : '#000'} />
+            <MaterialIcons name="more-vert" size={22} color={isDarkMode ? '#e0e0e0' : '#555'} />
           </TouchableOpacity>
         </View>
-      </View>
+      </LinearGradient>
       
       <ScrollView 
         style={styles.scrollView} 
@@ -359,64 +434,92 @@ const FileShareScreen = () => {
         onScroll={handleScroll}
         scrollEventThrottle={16}
       >
-        {/* Advertisement Banner 1 */}
-        <AdBanner position="top" />
+        {/* Premium Subscription Banner */}
+        <View style={styles.premiumBanner}>
+          <View style={styles.premiumBannerContent}>
+            <FontAwesome5 name="crown" size={16} color="#FFD700" />
+            <Text style={styles.premiumBannerText}>Premium gets you 5x faster downloads</Text>
+          </View>
+          <TouchableOpacity style={styles.premiumButton}>
+            <Text style={styles.premiumButtonText}>Try Free</Text>
+          </TouchableOpacity>
+        </View>
         
         {/* Main Content Section */}
         <View style={[styles.mainContent, isDarkMode && styles.mainContentDark]}>
-          {/* File Preview */}
-          {renderFilePreview()}
-          
-          {/* File Details */}
-          <View style={styles.fileDetails}>
-            <Text style={[styles.fileName, isDarkMode && styles.fileNameDark]}>{fileData.fileName}</Text>
-            <View style={styles.fileMetaRow}>
-              <Text style={[styles.fileMeta, isDarkMode && styles.fileMetaDark]}>
-                {fileData.fileSize} • {fileData.fileType.toUpperCase()} • Uploaded: {fileData.uploadDate}
-              </Text>
-            </View>
-            <View style={styles.uploaderRow}>
-              <Text style={[styles.uploaderText, isDarkMode && styles.uploaderTextDark]}>
-                Uploaded by: <Text style={styles.uploaderName}>{fileData.uploadedBy}</Text>
-              </Text>
-            </View>
-            {fileData.expiryDate && (
-              <View style={styles.expiryContainer}>
-                <MaterialIcons name="timer" size={16} color="#FF5722" />
-                <Text style={styles.expiryText}>
-                  Expires on {fileData.expiryDate}
-                </Text>
-              </View>
-            )}
+          {/* Modern File Preview Card */}
+          <View style={styles.filePreviewWrapper}>
+            {renderFilePreview()}
           </View>
           
-          {/* Engagement Section */}
-          <View style={styles.engagementSection}>
+          {/* Enhanced File Details */}
+          <View style={styles.fileDetailsCard}>
+            <View style={styles.fileHeaderSection}>
+              <Text style={[styles.fileName, isDarkMode && styles.fileNameDark]} numberOfLines={2}>
+                {fileData.fileName}
+              </Text>
+              
+              <View style={styles.fileStatsContainer}>
+                <View style={styles.fileStatItem}>
+                  <MaterialIcons name="insert-drive-file" size={16} color="#666" />
+                  <Text style={styles.fileStatText}>{fileData.fileSize}</Text>
+                </View>
+                
+                <View style={styles.fileStatItem}>
+                  <MaterialIcons name="access-time" size={16} color="#666" />
+                  <Text style={styles.fileStatText}>{fileData.uploadDate}</Text>
+                </View>
+                
+                <View style={styles.fileStatItem}>
+                  <MaterialIcons name="person" size={16} color="#666" />
+                  <Text style={styles.fileStatText}>{fileData.uploadedBy}</Text>
+                </View>
+              </View>
+              
+              {fileData.expiryDate && (
+                <View style={styles.expiryContainer}>
+                  <MaterialIcons name="timer" size={16} color="#FF5722" />
+                  <Text style={styles.expiryText}>Expires on {fileData.expiryDate}</Text>
+                </View>
+              )}
+            </View>
+          </View>
+          
+          {/* Enhanced Download Section */}
+          <View style={styles.downloadSection}>
             <View style={styles.viewsContainer}>
-              <MaterialIcons name="visibility" size={20} color={isDarkMode ? '#ccc' : '#555'} />
+              <MaterialIcons name="visibility" size={20} color={isDarkMode ? '#aaa' : '#666'} />
               <Text style={[styles.viewsText, isDarkMode && styles.viewsTextDark]}>
-                {fileData.views} Views
+                {fileData.views} views
               </Text>
             </View>
             
-            <Animated.View style={[styles.downloadButtonContainer, downloadButtonAnimStyle]}>
-              <TouchableOpacity 
-                style={styles.downloadButton}
-                onPress={handleDownload}
-                activeOpacity={0.8}
-              >
-                <LinearGradient
-                  colors={['#4A00E0', '#8E2DE2']}
-                  start={{x: 0, y: 0}}
-                  end={{x: 1, y: 0}}
-                  style={styles.downloadGradient}
+            {/* High-Contrast Download Button */}
+            <View style={styles.downloadButtonContainer}>
+              <Animated.View style={downloadButtonAnimStyle}>
+                <TouchableOpacity 
+                  style={styles.downloadButton} 
+                  onPress={handleDownload} 
+                  activeOpacity={0.85}
                 >
-                  <MaterialIcons name="file-download" size={22} color="#fff" />
-                  <Text style={styles.downloadText}>Download Now</Text>
-                </LinearGradient>
-              </TouchableOpacity>
-            </Animated.View>
+                  <LinearGradient
+                    colors={['#4A00E0', '#8E2DE2']}
+                    start={{x: 0, y: 0}}
+                    end={{x: 1, y: 0}}
+                    style={styles.downloadGradient}
+                  >
+                    <MaterialIcons name="file-download" size={24} color="#fff" />
+                    <Text style={styles.downloadText}>Download Now</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </Animated.View>
+            </View>
             
+            {/* Download Speed Notice */}
+            <View style={styles.downloadSpeedNotice}>
+              <MaterialIcons name="info-outline" size={16} color="#666" />
+              <Text style={styles.downloadSpeedText}>Regular download speed: ~3.2 MB/s</Text>
+            </View>
             <View style={styles.shareContainer}>
               <Text style={[styles.shareTitle, isDarkMode && styles.shareTitleDark]}>Share via:</Text>
               <View style={styles.shareButtons}>
@@ -571,8 +674,9 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 11,
     borderBottomWidth: 1,
     borderBottomColor: '#f0f0f0',
     backgroundColor: '#fff',
@@ -583,32 +687,49 @@ const styles = StyleSheet.create({
     borderBottomColor: '#333',
   },
   backButton: {
-    padding: 4,
+    padding: 8,
+    borderRadius: 20,
+  },
+  titleContainer: {
+    flex: 1,
+    marginHorizontal: 16,
   },
   headerTitle: {
-    flex: 1,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: 'bold',
-    color: '#333',
-    marginLeft: 16,
+    color: '#000',
+    marginBottom: 2,
   },
   headerTitleDark: {
     color: '#fff',
   },
-  headerActions: {
+  fileTypeText: {
+    fontSize: 12,
+    color: '#666',
+  },
+  fileTypeTextDark: {
+    color: '#aaa',
+  },
+  headerButtons: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   headerButton: {
     padding: 8,
     marginLeft: 8,
+    borderRadius: 20,
+  },
+  menuButton: {
+    padding: 8,
+    borderRadius: 20,
   },
   scrollView: {
     flex: 1,
+    backgroundColor: 'transparent',
   },
   adBanner: {
     width: '100%',
-    height: 60,
+    height: 90,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#f5f5f5',
@@ -618,17 +739,62 @@ const styles = StyleSheet.create({
   },
   adBannerMiddle: {
     marginVertical: 16,
+    height: 120,
   },
   adBannerText: {
     color: '#999',
     fontSize: 14,
   },
   mainContent: {
-    padding: 16,
     backgroundColor: '#fff',
+    margin: 16,
+    borderRadius: 16,
+    overflow: 'hidden',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
   },
   mainContentDark: {
     backgroundColor: '#1E1E1E',
+  },
+  filePreviewWrapper: {
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    overflow: 'hidden',
+  },
+  premiumBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#f0f8ff',
+    padding: 12,
+    marginHorizontal: 16,
+    marginTop: 16,
+    borderRadius: 12,
+    borderLeftWidth: 4,
+    borderLeftColor: '#4A00E0',
+  },
+  premiumBannerContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  premiumBannerText: {
+    fontSize: 14,
+    color: '#333',
+    marginLeft: 8,
+  },
+  premiumButton: {
+    backgroundColor: '#4A00E0',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 6,
+  },
+  premiumButtonText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: 'bold',
   },
   filePreviewLoading: {
     height: 250,
@@ -703,43 +869,58 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: '600',
   },
-  fileDetails: {
+  fileDetailsCard: {
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  fileHeaderSection: {
     marginBottom: 16,
   },
   fileName: {
     fontSize: 20,
     fontWeight: 'bold',
     color: '#333',
-    marginBottom: 8,
+    marginBottom: 12,
+    lineHeight: 26,
   },
   fileNameDark: {
     color: '#fff',
   },
-  fileMetaRow: {
+  fileStatsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginBottom: 12,
+  },
+  fileStatItem: {
     flexDirection: 'row',
     alignItems: 'center',
+    marginRight: 16,
     marginBottom: 8,
   },
-  fileMeta: {
+  fileStatText: {
     fontSize: 14,
-    color: '#777',
-  },
-  fileMetaDark: {
-    color: '#aaa',
-  },
-  uploaderRow: {
-    marginBottom: 8,
-  },
-  uploaderText: {
-    fontSize: 14,
-    color: '#555',
-  },
-  uploaderTextDark: {
-    color: '#bbb',
+    color: '#666',
+    marginLeft: 6,
   },
   uploaderName: {
     fontWeight: '600',
     color: '#4A00E0',
+  },
+  downloadSection: {
+    padding: 16,
+    backgroundColor: '#f9f9fa',
+  },
+  downloadSpeedNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 12,
+  },
+  downloadSpeedText: {
+    fontSize: 13,
+    color: '#666',
+    marginLeft: 6,
   },
   expiryContainer: {
     flexDirection: 'row',
@@ -815,7 +996,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
   },
   shareButton: {
-    width: 40,
+    width: SCREEN_WIDTH * 0.2,
     height: 40,
     borderRadius: 20,
     justifyContent: 'center',
@@ -999,9 +1180,9 @@ const styles = StyleSheet.create({
   uploadingContainer: {
     backgroundColor: '#fff',
     borderRadius: 12,
+    width: SCREEN_WIDTH * 0.9,
     padding: 24,
     alignItems: 'center',
-    width: '80%',
   },
   uploadingText: {
     marginTop: 16,
