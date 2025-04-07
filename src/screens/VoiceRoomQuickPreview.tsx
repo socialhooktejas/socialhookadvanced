@@ -185,8 +185,8 @@ const styles = StyleSheet.create({
   },
   container: {
     marginLeft: 16,
-    width: width * 0.5,
-    maxWidth: 220,
+    width: width * 0.5 + 30,
+    maxWidth: 250,
     backgroundColor: 'rgba(18, 18, 18, 0.7)',
     borderRadius: 16,
     overflow: 'hidden',
@@ -243,6 +243,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     backgroundColor: 'rgba(26, 26, 26, 0.8)',
     borderLeftWidth: 3,
+    width: '100%',
   },
   activeRoomItem: {
     backgroundColor: 'rgba(50, 50, 50, 0.8)',
