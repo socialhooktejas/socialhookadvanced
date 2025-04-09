@@ -1,5 +1,5 @@
 {
-  "name": "MyNewApp",
+  "name": "SocialHook",
   "version": "0.0.1",
   "private": true,
   "scripts": {
@@ -23,6 +23,7 @@
     "@react-navigation/native": "^7.1.5",
     "@react-navigation/stack": "^7.2.9",
     "expo-media-library": "^17.0.6",
+    "lottie-react-native": "^7.2.2",
     "react": "19.0.0",
     "react-native": "0.78.2",
     "react-native-animatable": "^1.4.0",

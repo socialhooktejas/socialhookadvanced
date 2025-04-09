@@ -386,66 +386,8 @@ const ProfileScreen = () => {
           <Image source={followIcon} style={styles.followIcon} />
         </TouchableOpacity>
       </View>
-      
-      {/* Creator Earnings Button */}
-      <TouchableOpacity 
-        style={styles.earningsButtonContainer}
-        onPress={handleEarningsPress}
-        activeOpacity={0.75}
-      >
-        <LinearGradient
-          colors={['#4A00E0', '#8E2DE2']}
-          start={{x: 0, y: 0}}
-          end={{x: 1, y: 0}}
-          style={styles.earningsButton}
-        >
-          <View style={styles.earningsIconContainer}>
-            <MaterialIcons name="monetization-on" size={20} color="white" />
-          </View>
-          <Text style={styles.earningsButtonText}>Creator Earnings</Text>
-          <MaterialIcons name="chevron-right" size={22} color="white" style={styles.earningsArrow} />
-        </LinearGradient>
-      </TouchableOpacity>
-      
-      {/* File Sharing Button */}
-      <TouchableOpacity 
-        style={styles.earningsButtonContainer}
-        onPress={handleFileSharePress}
-        activeOpacity={0.75}
-      >
-        <LinearGradient
-          colors={['#3F51B5', '#5C6BC0']}
-          start={{x: 0, y: 0}}
-          end={{x: 1, y: 0}}
-          style={styles.earningsButton}
-        >
-          <View style={styles.earningsIconContainer}>
-            <MaterialIcons name="folder-shared" size={20} color="white" />
-          </View>
-          <Text style={styles.earningsButtonText}>File Sharing</Text>
-          <MaterialIcons name="chevron-right" size={22} color="white" style={styles.earningsArrow} />
-        </LinearGradient>
-      </TouchableOpacity>
-      
-      {/* Blog Button */}
-      <TouchableOpacity 
-        style={styles.earningsButtonContainer}
-        onPress={handleBlogPress}
-        activeOpacity={0.75}
-      >
-        <LinearGradient
-          colors={['#7B1FA2', '#9C27B0']}
-          start={{x: 0, y: 0}}
-          end={{x: 1, y: 0}}
-          style={styles.earningsButton}
-        >
-          <View style={styles.earningsIconContainer}>
-            <MaterialIcons name="article" size={20} color="white" />
-          </View>
-          <Text style={styles.earningsButtonText}>SocialHook Blog</Text>
-          <MaterialIcons name="chevron-right" size={22} color="white" style={styles.earningsArrow} />
-        </LinearGradient>
-      </TouchableOpacity>
+
+      {renderCircularButtons()}
 
       <View style={styles.highlightsWrapper}>
         <ScrollView 
@@ -474,6 +416,54 @@ const ProfileScreen = () => {
           ))}
         </ScrollView>
       </View>
+    </View>
+  );
+
+  const renderCircularButtons = () => (
+    <View style={styles.circularButtonsContainer}>
+      <TouchableOpacity style={styles.circularButton} onPress={handleEarningsPress}>
+        <LinearGradient
+          colors={['#2196F3', '#4FC3F7']}
+          start={{x: 0, y: 0}}
+          end={{x: 1, y: 1}}
+          style={styles.circularButtonInner}
+        >
+          <MaterialIcons name="account-balance-wallet" size={30} color="#FFFFFF" />
+        </LinearGradient>
+        <Text style={styles.circularButtonText}>Earnings</Text>
+      </TouchableOpacity>
+      
+      <TouchableOpacity style={styles.circularButton} onPress={handleFileSharePress}>
+        <LinearGradient
+          colors={['#FF5722', '#FF8A65']}
+          start={{x: 0, y: 0}}
+          end={{x: 1, y: 1}}
+          style={styles.circularButtonInner}
+        >
+          <MaterialIcons name="folder-shared" size={30} color="#FFFFFF" />
+        </LinearGradient>
+        <Text style={styles.circularButtonText}>Files</Text>
+      </TouchableOpacity>
+      
+      <TouchableOpacity style={styles.circularButton} onPress={handleBlogPress}>
+        <LinearGradient
+          colors={['#673AB7', '#9575CD']}
+          start={{x: 0, y: 0}}
+          end={{x: 1, y: 1}}
+          style={styles.circularButtonInner}
+        >
+          <MaterialIcons name="article" size={30} color="#FFFFFF" />
+        </LinearGradient>
+        <Text style={styles.circularButtonText}>Blog</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  const renderProfileContent = () => (
+    <View style={styles.profileContent}>
+      {renderProfileInfo()}
+      {renderTabs()}
+      {renderTabContent()}
     </View>
   );
 
@@ -604,9 +594,7 @@ const ProfileScreen = () => {
         )}
         scrollEventThrottle={16}
       >
-        {renderProfileInfo()}
-        {renderTabs()}
-        {renderTabContent()}
+        {renderProfileContent()}
       </Animated.ScrollView>
     </SafeAreaView>
   );
@@ -1025,42 +1013,41 @@ const styles = StyleSheet.create({
     height: 20,
     tintColor: '#333',
   },
-  earningsButtonContainer: {
-    paddingHorizontal: 0,
-    marginVertical: 12,
-    marginHorizontal: 16,
-  },
-  earningsButton: {
+  circularButtonsContainer: {
     flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
+    justifyContent: 'space-around',
+    paddingVertical: 20,
     paddingHorizontal: 16,
-    borderRadius: 12,
-    elevation: 4,
-    shadowColor: '#4A00E0',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
-    position: 'relative',
+    marginBottom: 16,
+    marginTop: 12,
   },
-  earningsIconContainer: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    justifyContent: 'center',
+  circularButton: {
+    width: '33%',
     alignItems: 'center',
-    marginRight: 12,
+    justifyContent: 'center',
   },
-  earningsButtonText: {
-    color: 'white',
-    fontSize: 15,
-    fontWeight: '700',
-    letterSpacing: 0.3,
-    flex: 1,
+  circularButtonInner: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
   },
-  earningsArrow: {
-    opacity: 0.8,
+  circularButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333333',
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  profileContent: {
+    paddingBottom: 20,
   },
 });
 

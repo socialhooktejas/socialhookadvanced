@@ -13,7 +13,8 @@ import {
   Animated,
   ActivityIndicator,
   Share,
-  Modal
+  Modal,
+  ScrollView
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -22,6 +23,7 @@ import ReelItem from '../components/ReelItem';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import LinearGradient from 'react-native-linear-gradient';
 import { colors } from '../utils/theme';
+import LottieView from 'lottie-react-native';
 
 // Helper function to format numbers
 const formatCount = (count: number): string => {
@@ -61,6 +63,51 @@ const SAMPLE_REELS = [
     comments: 89,
     shares: 45,
     music: 'Original Sound - Travel Diary'
+  },
+  {
+    id: 'quiz1',
+    type: 'quiz',
+    imageUri: 'https://images.unsplash.com/photo-1544511916-0148ccdeb877',
+    user: {
+      id: 'quiz101',
+      username: 'CodeQuizMaster',
+      profilePic: 'https://randomuser.me/api/portraits/men/35.jpg',
+      isVerified: true
+    },
+    description: 'Test your programming knowledge! 🧠 #quiz #coding #programming',
+    likes: 4576,
+    comments: 367,
+    shares: 289,
+    music: null,
+    quizDetails: {
+      question: 'Which of the following is NOT a JavaScript framework?',
+      imageUri: 'https://images.unsplash.com/photo-1555099962-4199c345e5dd',
+      timeAgo: '30m ago',
+      participants: 8432,
+      options: [
+        {
+          id: 'A',
+          text: 'Angular',
+          color: '#4CAF50'
+        },
+        {
+          id: 'B',
+          text: 'React',
+          color: '#2196F3'
+        },
+        {
+          id: 'C',
+          text: 'Django',
+          color: '#FF5722'
+        },
+        {
+          id: 'D',
+          text: 'Vue',
+          color: '#9C27B0'
+        }
+      ],
+      correctAnswer: 'C'
+    }
   },
   {
     id: '2',
@@ -380,6 +427,51 @@ const SAMPLE_REELS = [
     music: 'Italian Kitchen - Cooking Vibes',
   },
   {
+    id: 'quiz2',
+    type: 'quiz',
+    imageUri: 'https://images.unsplash.com/photo-1531297484001-80022131f5a1',
+    user: {
+      id: 'quiz102',
+      username: 'TechTrivia',
+      profilePic: 'https://randomuser.me/api/portraits/women/42.jpg',
+      isVerified: true
+    },
+    description: 'Test your knowledge about tech history! 💻 #quiz #technology #history',
+    likes: 7892,
+    comments: 523,
+    shares: 345,
+    music: null,
+    quizDetails: {
+      question: 'When was the first iPhone released?',
+      imageUri: 'https://images.unsplash.com/photo-1556656793-08538906a9f8',
+      timeAgo: '2h ago',
+      participants: 12345,
+      options: [
+        {
+          id: 'A',
+          text: '2005',
+          color: '#E91E63'
+        },
+        {
+          id: 'B',
+          text: '2007',
+          color: '#2196F3'
+        },
+        {
+          id: 'C',
+          text: '2009',
+          color: '#4CAF50'
+        },
+        {
+          id: 'D',
+          text: '2010',
+          color: '#FF9800'
+        }
+      ],
+      correctAnswer: 'B'
+    }
+  },
+  {
     id: '16',
     type: 'carousel',
     carouselImages: [
@@ -602,6 +694,70 @@ const SAMPLE_REELS = [
     shares: 1843,
     music: 'Tech Review - Background Music',
   },
+  {
+    id: '104',
+    type: 'quiz',
+    user: {
+      id: '6',
+      username: 'GK_Master',
+      profilePic: 'https://i.ibb.co/CJnDnVJ/user1.jpg',
+      isVerified: true
+    },
+    description: 'Test your knowledge with this multi-question quiz!',
+    likes: 12650,
+    comments: 678,
+    shares: 342,
+    music: null,
+    videoUri: null,
+    imageUri: 'https://i.ibb.co/4NhdyNp/quiz-bg.jpg',
+    quizDetails: {
+      question: "Which country hosted the 2016 Summer Olympics?",
+      options: [
+        { id: 'A', text: 'China' },
+        { id: 'B', text: 'Brazil' },
+        { id: 'C', text: 'United Kingdom' },
+        { id: 'D', text: 'Russia' }
+      ],
+      correctAnswer: 'B',
+      participants: 12300,
+      timeAgo: '2 days ago',
+      multiQuestions: [
+        {
+          question: "Which country hosted the 2016 Summer Olympics?",
+          options: [
+            { id: 'A', text: 'China' },
+            { id: 'B', text: 'Brazil' },
+            { id: 'C', text: 'United Kingdom' },
+            { id: 'D', text: 'Russia' }
+          ],
+          correctAnswer: 'B',
+          imageUri: 'https://i.ibb.co/4NhdyNp/quiz-bg.jpg'
+        },
+        {
+          question: "Which planet is known as the Red Planet?",
+          options: [
+            { id: 'A', text: 'Venus' },
+            { id: 'B', text: 'Jupiter' },
+            { id: 'C', text: 'Mars' },
+            { id: 'D', text: 'Saturn' }
+          ],
+          correctAnswer: 'C',
+          imageUri: 'https://i.ibb.co/QDXTvnq/mars-planet.jpg'
+        },
+        {
+          question: "Who painted the Mona Lisa?",
+          options: [
+            { id: 'A', text: 'Michelangelo' },
+            { id: 'B', text: 'Leonardo da Vinci' },
+            { id: 'C', text: 'Pablo Picasso' },
+            { id: 'D', text: 'Vincent van Gogh' }
+          ],
+          correctAnswer: 'B',
+          imageUri: 'https://i.ibb.co/PtLBJGF/mona-lisa.jpg'
+        }
+      ]
+    },
+  },
 ];
 
 // Sample interstitial ad data
@@ -683,6 +839,19 @@ const HomeScreen = () => {
   const flatListRef = useRef<FlatList>(null);
   const fadeAnim = useRef(new Animated.Value(1)).current;
   const windowHeight = Dimensions.get('window').height;
+  
+  // First, add state for managing multi-quiz questions near the existing state declarations
+  const [currentQuizIndex, setCurrentQuizIndex] = useState(0);
+  const [quizAnswers, setQuizAnswers] = useState({});
+  const [quizComplete, setQuizComplete] = useState(false);
+  
+  // Add state for showing the ad between questions
+  const [showAdScreen, setShowAdScreen] = useState(false);
+  const [adIndex, setAdIndex] = useState(0);
+  
+  // Add timer states
+  const [questionTimer, setQuestionTimer] = useState(15);
+  const [quizCloseTime, setQuizCloseTime] = useState('23:45:12');
   
   // Function to handle navigation to NotificationScreen
   const handleNotificationPress = () => {
@@ -1026,6 +1195,481 @@ const HomeScreen = () => {
     // If it's an interstitial ad, render the ad component
     if (item.type === 'interstitialAd') {
       return renderInterstitialAd(item);
+    }
+    
+    // If it's a quiz post, render the quiz card
+    if (item.type === 'quiz') {
+      const renderRightSidebar = (item) => (
+        <View style={styles.interactionSidebar}>
+          <View style={styles.interactionButton}>
+            <Image source={heartIcon} style={styles.actionIconImage} />
+            <Text style={styles.actionCount}>{formatCount(item.likes)}</Text>
+          </View>
+          
+          <TouchableOpacity 
+            style={styles.interactionButton}
+            onPress={() => {
+              console.log('[HomeScreen] Opening comment modal from sidebar for item:', item?.id);
+              
+              try {
+                // Navigate to CommentsScreen with proper params
+                navigation.navigate('CommentsScreen', {
+                  commentCount: item?.comments || 0,
+                  postOwnerUsername: item?.user?.username || 'Unknown',
+                  postOwnerAvatar: item?.user?.profilePic || '',
+                  isPostOwnerVerified: item?.user?.isVerified || false,
+                  postCaption: item?.description || ''
+                });
+              } catch (error) {
+                console.error('[HomeScreen] Error navigating to CommentsScreen from sidebar:', error);
+              }
+            }}
+          >
+            <Image source={chatIcon} style={styles.actionIconImage} />
+            <Text style={styles.actionCount}>{formatCount(item.comments)}</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={styles.interactionButton}
+            onPress={() => handleShare(item)}
+          >
+            <Image source={sendIcon} style={styles.actionIconImage} />
+            <Text style={styles.actionCount}>{formatCount(item.shares)}</Text>
+          </TouchableOpacity>
+          
+          <View style={styles.interactionButton}>
+            <Image source={moreIcon} style={styles.actionIconImage} />
+          </View>
+        </View>
+      );
+      
+      return (
+        <View style={styles.reelContainer}>
+          {/* Quiz Card */}
+          <View style={styles.hotDebateContainer}>
+            <View style={styles.modernQuizContainer}>
+              {/* Quiz Badge Header */}
+              <LinearGradient
+                colors={['#4776E6', '#8E54E9']}
+                start={{x: 0, y: 0}}
+                end={{x: 1, y: 0}}
+                style={styles.quizHeaderGradient}
+              >
+                <View style={styles.quizHeaderContent}>
+                  <View style={styles.quizBadgeRow}>
+                    <MaterialIcons name="quiz" size={18} color="#FFFFFF" />
+                    <Text style={styles.modernQuizBadgeText}>QUIZ</Text>
+                  </View>
+                  <View style={styles.quizProgressContainer}>
+                    <Text style={styles.quizProgressText}>
+                      {currentQuizIndex + 1}/3
+                    </Text>
+                    <View style={styles.quizProgressBar}>
+                      <View 
+                        style={[
+                          styles.quizProgressFill, 
+                          { width: `${((currentQuizIndex + 1) / 3) * 100}%` }
+                        ]} 
+                      />
+                    </View>
+                  </View>
+                  <View style={styles.quizPlayersBadge}>
+                    <MaterialIcons name="people" size={14} color="#FFFFFF" />
+                    <Text style={styles.quizPlayersText}>{formatCount(item.quizDetails?.participants || 12300)}</Text>
+                  </View>
+                </View>
+              </LinearGradient>
+              
+              {!quizComplete && !showAdScreen ? (
+                <>
+                  {/* Current Question */}
+                  {currentQuizIndex === 0 && (
+                    <>
+                      <View style={styles.modernImageContainer}>
+                        <Image 
+                          source={{ uri: currentQuizIndex === 0 
+                            ? "https://images.pexels.com/photos/3120386/pexels-photo-3120386.jpeg"
+                            : currentQuizIndex === 1 
+                              ? "https://images.pexels.com/photos/39896/space-station-moon-landing-apollo-15-james-irwin-39896.jpeg"
+                              : "https://images.pexels.com/photos/69903/pexels-photo-69903.jpeg"
+                          }}
+                          style={styles.modernQuizImage}
+                          resizeMode="cover"
+                        />
+                        <LinearGradient
+                          colors={['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.7)']}
+                          style={styles.imageOverlayGradient}
+                        >
+                          {/* Question timer */}
+                          <View style={styles.questionTimerContainer}>
+                            <View style={styles.questionTimerBadge}>
+                              <MaterialIcons name="timer" size={14} color="#FFFFFF" />
+                              <Text style={styles.questionTimerText}>{questionTimer}s</Text>
+                            </View>
+                          </View>
+                          
+                          {/* Quiz closes timer */}
+                          <View style={styles.quizClosesContainer}>
+                            <Text style={styles.quizClosesLabel}>Closes in:</Text>
+                            <Text style={styles.quizClosesTime}>{quizCloseTime}</Text>
+                          </View>
+                          
+                          {/* Winning prize badge - NEW */}
+                          <View style={styles.winningPrizeContainer}>
+                            <View style={styles.winningPrizeBadge}>
+                              <MaterialIcons name="monetization-on" size={16} color="#FFD700" />
+                              <Text style={styles.winningPrizeText}>₹5,000 Prize</Text>
+                            </View>
+                          </View>
+                          
+                          <View style={styles.imageTimeBadge}>
+                            <MaterialIcons name="access-time" size={12} color="#FFFFFF" />
+                            <Text style={styles.imageTimeText}>2 days ago</Text>
+                          </View>
+                        </LinearGradient>
+                      </View>
+                      
+                      <View style={styles.modernQuestionContainer}>
+                        <Text style={styles.modernQuestionText}>
+                          Which country hosted the 2016 Summer Olympics?
+                        </Text>
+                      </View>
+                      
+                      <View style={styles.modernOptionsContainer}>
+                        {[
+                          { id: 'A', text: 'China' },
+                          { id: 'B', text: 'Brazil' },
+                          { id: 'C', text: 'United Kingdom' },
+                          { id: 'D', text: 'Russia' }
+                        ].map((option, index) => (
+                          <TouchableOpacity 
+                            key={option.id}
+                            style={styles.modernQuizOption}
+                            onPress={() => handleQuizAnswer(item, option.id)}
+                          >
+                            <LinearGradient
+                              colors={index === 0 ? ['#4568DC', '#B06AB3'] : 
+                                    index === 1 ? ['#009FFF', '#0084FF'] : 
+                                    index === 2 ? ['#FF416C', '#FF4B2B'] : 
+                                    ['#834D9B', '#D04ED6']}
+                              start={{x: 0, y: 0}}
+                              end={{x: 1, y: 0}}
+                              style={styles.modernOptionGradient}
+                            >
+                              <View style={styles.modernOptionContent}>
+                                <View style={styles.modernOptionBadge}>
+                                  <Text style={styles.modernOptionBadgeText}>{option.id}</Text>
+                                </View>
+                                <Text style={styles.modernOptionText}>{option.text}</Text>
+                              </View>
+                            </LinearGradient>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    </>
+                  )}
+                  
+                  {currentQuizIndex === 1 && (
+                    <>
+                      <View style={styles.modernImageContainer}>
+                        <Image 
+                          source={{ uri: currentQuizIndex === 0 
+                            ? "https://images.pexels.com/photos/3120386/pexels-photo-3120386.jpeg"
+                            : currentQuizIndex === 1 
+                              ? "https://images.pexels.com/photos/39896/space-station-moon-landing-apollo-15-james-irwin-39896.jpeg"
+                              : "https://images.pexels.com/photos/69903/pexels-photo-69903.jpeg"
+                          }}
+                          style={styles.modernQuizImage}
+                          resizeMode="cover"
+                        />
+                        <LinearGradient
+                          colors={['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.7)']}
+                          style={styles.imageOverlayGradient}
+                        >
+                          {/* Question timer */}
+                          <View style={styles.questionTimerContainer}>
+                            <View style={styles.questionTimerBadge}>
+                              <MaterialIcons name="timer" size={14} color="#FFFFFF" />
+                              <Text style={styles.questionTimerText}>{questionTimer}s</Text>
+                            </View>
+                          </View>
+                          
+                          {/* Quiz closes timer */}
+                          <View style={styles.quizClosesContainer}>
+                            <Text style={styles.quizClosesLabel}>Closes in:</Text>
+                            <Text style={styles.quizClosesTime}>{quizCloseTime}</Text>
+                          </View>
+                          
+                          {/* Winning prize badge - NEW */}
+                          <View style={styles.winningPrizeContainer}>
+                            <View style={styles.winningPrizeBadge}>
+                              <MaterialIcons name="monetization-on" size={16} color="#FFD700" />
+                              <Text style={styles.winningPrizeText}>₹5,000 Prize</Text>
+                            </View>
+                          </View>
+                          
+                          <View style={styles.imageTimeBadge}>
+                            <MaterialIcons name="access-time" size={12} color="#FFFFFF" />
+                            <Text style={styles.imageTimeText}>2 days ago</Text>
+                          </View>
+                        </LinearGradient>
+                      </View>
+                      
+                      <View style={styles.modernQuestionContainer}>
+                        <Text style={styles.modernQuestionText}>
+                          Which planet is known as the Red Planet?
+                        </Text>
+                      </View>
+                      
+                      <View style={styles.modernOptionsContainer}>
+                        {[
+                          { id: 'A', text: 'Venus' },
+                          { id: 'B', text: 'Jupiter' },
+                          { id: 'C', text: 'Mars' },
+                          { id: 'D', text: 'Saturn' }
+                        ].map((option, index) => (
+                          <TouchableOpacity 
+                            key={option.id}
+                            style={styles.modernQuizOption}
+                            onPress={() => handleQuizAnswer(item, option.id)}
+                          >
+                            <LinearGradient
+                              colors={index === 0 ? ['#4568DC', '#B06AB3'] : 
+                                    index === 1 ? ['#009FFF', '#0084FF'] : 
+                                    index === 2 ? ['#FF416C', '#FF4B2B'] : 
+                                    ['#834D9B', '#D04ED6']}
+                              start={{x: 0, y: 0}}
+                              end={{x: 1, y: 0}}
+                              style={styles.modernOptionGradient}
+                            >
+                              <View style={styles.modernOptionContent}>
+                                <View style={styles.modernOptionBadge}>
+                                  <Text style={styles.modernOptionBadgeText}>{option.id}</Text>
+                                </View>
+                                <Text style={styles.modernOptionText}>{option.text}</Text>
+                              </View>
+                            </LinearGradient>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    </>
+                  )}
+                  
+                  {currentQuizIndex === 2 && (
+                    <>
+                      <View style={styles.modernImageContainer}>
+                        <Image 
+                          source={{ uri: currentQuizIndex === 0 
+                            ? "https://images.pexels.com/photos/3120386/pexels-photo-3120386.jpeg"
+                            : currentQuizIndex === 1 
+                              ? "https://images.pexels.com/photos/39896/space-station-moon-landing-apollo-15-james-irwin-39896.jpeg"
+                              : "https://images.pexels.com/photos/69903/pexels-photo-69903.jpeg"
+                          }}
+                          style={styles.modernQuizImage}
+                          resizeMode="cover"
+                        />
+                        <LinearGradient
+                          colors={['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.7)']}
+                          style={styles.imageOverlayGradient}
+                        >
+                          {/* Question timer */}
+                          <View style={styles.questionTimerContainer}>
+                            <View style={styles.questionTimerBadge}>
+                              <MaterialIcons name="timer" size={14} color="#FFFFFF" />
+                              <Text style={styles.questionTimerText}>{questionTimer}s</Text>
+                            </View>
+                          </View>
+                          
+                          {/* Quiz closes timer */}
+                          <View style={styles.quizClosesContainer}>
+                            <Text style={styles.quizClosesLabel}>Closes in:</Text>
+                            <Text style={styles.quizClosesTime}>{quizCloseTime}</Text>
+                          </View>
+                          
+                          {/* Winning prize badge - NEW */}
+                          <View style={styles.winningPrizeContainer}>
+                            <View style={styles.winningPrizeBadge}>
+                              <MaterialIcons name="monetization-on" size={16} color="#FFD700" />
+                              <Text style={styles.winningPrizeText}>₹5,000 Prize</Text>
+                            </View>
+                          </View>
+                          
+                          <View style={styles.imageTimeBadge}>
+                            <MaterialIcons name="access-time" size={12} color="#FFFFFF" />
+                            <Text style={styles.imageTimeText}>2 days ago</Text>
+                          </View>
+                        </LinearGradient>
+                      </View>
+                      
+                      <View style={styles.modernQuestionContainer}>
+                        <Text style={styles.modernQuestionText}>
+                          Who painted the Mona Lisa?
+                        </Text>
+                      </View>
+                      
+                      <View style={styles.modernOptionsContainer}>
+                        {[
+                          { id: 'A', text: 'Michelangelo' },
+                          { id: 'B', text: 'Leonardo da Vinci' },
+                          { id: 'C', text: 'Pablo Picasso' },
+                          { id: 'D', text: 'Vincent van Gogh' }
+                        ].map((option, index) => (
+                          <TouchableOpacity 
+                            key={option.id}
+                            style={styles.modernQuizOption}
+                            onPress={() => handleQuizAnswer(item, option.id)}
+                          >
+                            <LinearGradient
+                              colors={index === 0 ? ['#4568DC', '#B06AB3'] : 
+                                    index === 1 ? ['#009FFF', '#0084FF'] : 
+                                    index === 2 ? ['#FF416C', '#FF4B2B'] : 
+                                    ['#834D9B', '#D04ED6']}
+                              start={{x: 0, y: 0}}
+                              end={{x: 1, y: 0}}
+                              style={styles.modernOptionGradient}
+                            >
+                              <View style={styles.modernOptionContent}>
+                                <View style={styles.modernOptionBadge}>
+                                  <Text style={styles.modernOptionBadgeText}>{option.id}</Text>
+                                </View>
+                                <Text style={styles.modernOptionText}>{option.text}</Text>
+                              </View>
+                            </LinearGradient>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    </>
+                  )}
+                </>
+              ) : showAdScreen ? (
+                // Full Screen Ad with Continue Button
+                <View style={styles.fullScreenAdContainer}>
+                  <View style={styles.fullScreenAdHeader}>
+                    <View style={styles.adBadge}>
+                      <Text style={styles.adBadgeText}>AD</Text>
+                    </View>
+                  </View>
+                  
+                  <Image 
+                    source={{ uri: adIndex === 0 
+                      ? "https://images.pexels.com/photos/5797908/pexels-photo-5797908.jpeg"
+                      : "https://images.pexels.com/photos/6956926/pexels-photo-6956926.jpeg"
+                    }}
+                    style={styles.fullScreenAdImage}
+                    resizeMode="cover"
+                  />
+                  
+                  <View style={styles.fullScreenAdContent}>
+                    <Text style={styles.fullScreenAdTitle}>
+                      {adIndex === 0 ? 'Premium Membership Offer!' : 'Stream Exclusive Content!'}
+                    </Text>
+                    <Text style={styles.fullScreenAdDescription}>
+                      {adIndex === 0 
+                        ? 'Get 50% off annual subscription. Limited time offer.' 
+                        : 'Watch thousands of movies and shows. Start your free trial today.'}
+                    </Text>
+                    
+                    <View style={styles.fullScreenAdActions}>
+                      <TouchableOpacity style={styles.fullScreenAdCTA}>
+                        <LinearGradient
+                          colors={adIndex === 0 ? ['#FF9800', '#F57C00'] : ['#2196F3', '#1976D2']}
+                          start={{x: 0, y: 0}}
+                          end={{x: 1, y: 0}}
+                          style={styles.fullScreenAdCTAGradient}
+                        >
+                          <Text style={styles.fullScreenAdCTAText}>
+                            {adIndex === 0 ? 'Get Premium' : 'Start Free Trial'}
+                          </Text>
+                        </LinearGradient>
+                      </TouchableOpacity>
+                      
+                      <TouchableOpacity 
+                        style={styles.continueButton}
+                        onPress={handleContinueFromAd}
+                      >
+                        <Text style={styles.continueButtonText}>Continue to next question</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </View>
+              ) : (
+                // Enhanced Results Screen
+                <View style={styles.resultsContainer}>
+                  {isAllCorrect() ? (
+                    // Winner View - Enhanced for big tech look
+                    <View style={styles.winnerContainer}>
+                      <LottieView
+                        source={require('../assets/animations/confetti.json')}
+                        autoPlay
+                        loop
+                        style={styles.confettiAnimation}
+                      />
+                      
+                      <ScrollView contentContainerStyle={styles.scrollContentContainer}>
+                        <View style={styles.resultContentCard}>
+                          <View style={styles.trophyCircle}>
+                            <MaterialIcons name="emoji-events" size={60} color="#FFD700" />
+                          </View>
+                          
+                          <Text style={styles.winnerHeadline}>Congratulations!</Text>
+                          <Text style={styles.winnerSubheadline}>You answered all 3 questions correctly!</Text>
+                          
+                          <View style={styles.perfectScoreContainer}>
+                            <Text style={styles.perfectScoreText}>Perfect Score</Text>
+                            <Text style={styles.perfectScoreValue}>3/3</Text>
+                          </View>
+                        </View>
+                      </ScrollView>
+                    </View>
+                  ) : (
+                    // Better Luck Next Time View - Enhanced with tech giant design
+                    <View style={styles.betterLuckContainer}>
+                      <ScrollView contentContainerStyle={styles.scrollContentContainer}>
+                        <View style={styles.resultContentCard}>
+                          <View style={styles.loseIconContainer}>
+                            <MaterialIcons name="sentiment-dissatisfied" size={50} color="#607D8B" />
+                          </View>
+                          
+                          <Text style={styles.betterLuckHeadline}>Better Luck Next Time</Text>
+                          <Text style={styles.betterLuckSubheadline}>
+                            You got {3 - getMissedCount()}/3 correct
+                          </Text>
+                          
+                          <View style={styles.resultsSummaryList}>
+                            {Object.keys(quizAnswers).map((questionIndex) => (
+                              renderEnhancedAnswerSummary(parseInt(questionIndex))
+                            ))}
+                          </View>
+                        </View>
+                      </ScrollView>
+                    </View>
+                  )}
+                  
+                  {/* GUARANTEED VISIBLE TRY AGAIN BUTTON */}
+                  <View style={styles.alwaysVisibleButtonContainer}>
+                    <TouchableOpacity 
+                      style={styles.alwaysVisibleButton}
+                      onPress={restartQuiz}
+                    >
+                      <LinearGradient
+                        colors={['#F44336', '#D32F2F']}
+                        start={{x: 0, y: 0}}
+                        end={{x: 1, y: 0}}
+                        style={styles.alwaysVisibleButtonGradient}
+                      >
+                        <MaterialIcons name="replay" size={24} color="#FFFFFF" />
+                        <Text style={styles.alwaysVisibleButtonText}>TRY AGAIN</Text>
+                      </LinearGradient>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              )}
+            </View>
+          </View>
+          
+          {renderRightSidebar(item)}
+        </View>
+      );
     }
     
     // If it's a dynamic group card, render the custom group card
@@ -1418,6 +2062,205 @@ const HomeScreen = () => {
     );
   };
   
+  // Add these handler functions before the renderItem function
+  
+  // Update handleQuizAnswer to safely check for multiQuestions existence
+  const handleQuizAnswer = (item: any, optionId: string) => {
+    // Store the answer
+    setQuizAnswers(prev => ({
+      ...prev,
+      [currentQuizIndex]: optionId
+    }));
+    
+    // If there are more questions, show ad first then next question
+    if (currentQuizIndex < 2) {
+      setShowAdScreen(true);
+      setAdIndex(currentQuizIndex);
+    } else {
+      // Quiz is complete, show results
+      setQuizComplete(true);
+    }
+  };
+  
+  const handleShareQuiz = (item: any) => {
+    // Reuse the existing share function
+    handleShare(item);
+  };
+  
+  const handleSeeResults = (item: any) => {
+    console.log(`Showing results for quiz ${item.id}`);
+    // In a real app, this would navigate to a results screen or show a modal
+    // with statistics about how others answered
+  };
+  
+  // Add helper functions for the quiz result view
+  const isAllCorrect = () => {
+    const correctAnswers = {
+      0: 'B', // Brazil
+      1: 'C', // Mars
+      2: 'B'  // Leonardo da Vinci
+    };
+    
+    return Object.keys(quizAnswers).every(qIndex => 
+      quizAnswers[qIndex] === correctAnswers[qIndex]
+    );
+  };
+  
+  const getMissedCount = () => {
+    const correctAnswers = {
+      0: 'B', // Brazil
+      1: 'C', // Mars
+      2: 'B'  // Leonardo da Vinci
+    };
+    
+    return Object.keys(quizAnswers).filter(qIndex => 
+      quizAnswers[qIndex] !== correctAnswers[qIndex]
+    ).length;
+  };
+  
+  const renderAnswerSummary = (questionIndex) => {
+    const questions = [
+      "Which country hosted the 2016 Summer Olympics?",
+      "Which planet is known as the Red Planet?",
+      "Who painted the Mona Lisa?"
+    ];
+    
+    const correctAnswers = {
+      0: 'B', // Brazil
+      1: 'C', // Mars
+      2: 'B'  // Leonardo da Vinci
+    };
+    
+    const correctTexts = {
+      0: 'Brazil',
+      1: 'Mars',
+      2: 'Leonardo da Vinci'
+    };
+    
+    const userAnswer = quizAnswers[questionIndex];
+    const isCorrect = userAnswer === correctAnswers[questionIndex];
+    
+    return (
+      <View style={styles.answerSummaryItem}>
+        <View style={styles.answerQuestionContainer}>
+          <Text style={styles.answerQuestionNumber}>Q{questionIndex + 1}</Text>
+          <Text style={styles.answerQuestionText} numberOfLines={1}>
+            {questions[questionIndex]}
+          </Text>
+        </View>
+        
+        <View style={[
+          styles.answerResultContainer,
+          {backgroundColor: isCorrect ? 'rgba(76, 175, 80, 0.1)' : 'rgba(244, 67, 54, 0.1)'}
+        ]}>
+          <MaterialIcons 
+            name={isCorrect ? "check-circle" : "cancel"} 
+            size={16} 
+            color={isCorrect ? "#4CAF50" : "#F44336"} 
+          />
+          <Text style={[
+            styles.answerResultText,
+            {color: isCorrect ? "#4CAF50" : "#F44336"}
+          ]}>
+            {isCorrect ? 'Correct' : `Incorrect (Correct: ${correctTexts[questionIndex]})`}
+          </Text>
+        </View>
+      </View>
+    );
+  };
+  
+  // Add enhanced answer summary renderer for the improved results screen
+  const renderEnhancedAnswerSummary = (questionIndex) => {
+    const questions = [
+      "Which country hosted the 2016 Summer Olympics?",
+      "Which planet is known as the Red Planet?",
+      "Who painted the Mona Lisa?"
+    ];
+    
+    const correctAnswers = {
+      0: 'B', // Brazil
+      1: 'C', // Mars
+      2: 'B'  // Leonardo da Vinci
+    };
+    
+    const correctTexts = {
+      0: 'Brazil',
+      1: 'Mars',
+      2: 'Leonardo da Vinci'
+    };
+    
+    const userAnswer = quizAnswers[questionIndex];
+    const isCorrect = userAnswer === correctAnswers[questionIndex];
+    
+    return (
+      <View key={questionIndex} style={styles.enhancedAnswerItem}>
+        <LinearGradient
+          colors={isCorrect ? ['rgba(76, 175, 80, 0.1)', 'rgba(76, 175, 80, 0.05)'] : ['rgba(244, 67, 54, 0.1)', 'rgba(244, 67, 54, 0.05)']}
+          style={styles.enhancedAnswerGradient}
+        >
+          <View style={styles.enhancedAnswerNumberContainer}>
+            <View style={[
+              styles.enhancedAnswerNumber,
+              {backgroundColor: isCorrect ? '#4CAF50' : '#F44336'}
+            ]}>
+              <Text style={styles.enhancedAnswerNumberText}>{questionIndex + 1}</Text>
+            </View>
+          </View>
+          
+          <View style={styles.enhancedAnswerContent}>
+            <Text style={styles.enhancedAnswerQuestion} numberOfLines={1}>
+              {questions[questionIndex]}
+            </Text>
+            
+            <View style={styles.enhancedAnswerResult}>
+              <MaterialIcons 
+                name={isCorrect ? "check-circle" : "cancel"} 
+                size={16} 
+                color={isCorrect ? "#4CAF50" : "#F44336"} 
+              />
+              <Text style={[
+                styles.enhancedAnswerResultText,
+                {color: isCorrect ? "#4CAF50" : "#F44336"}
+              ]}>
+                {userAnswer} - {isCorrect ? correctTexts[questionIndex] : `Correct: ${correctTexts[questionIndex]}`}
+              </Text>
+            </View>
+          </View>
+        </LinearGradient>
+      </View>
+    );
+  };
+  
+  // Add a function to handle continuing past the ad
+  const handleContinueFromAd = () => {
+    setShowAdScreen(false);
+    setCurrentQuizIndex(currentQuizIndex + 1);
+    setQuestionTimer(15); // Reset timer for next question
+  };
+  
+  // Reset timer when starting a new quiz
+  const restartQuiz = () => {
+    setCurrentQuizIndex(0);
+    setQuizAnswers({});
+    setQuizComplete(false);
+    setShowAdScreen(false);
+    setQuestionTimer(15);
+  };
+  
+  // Add useEffect for the question timer
+  useEffect(() => {
+    if (!quizComplete && !showAdScreen && questionTimer > 0) {
+      const timer = setTimeout(() => {
+        setQuestionTimer(prev => prev - 1);
+      }, 1000);
+
+      return () => clearTimeout(timer);
+    } else if (questionTimer === 0 && !showAdScreen && !quizComplete) {
+      // Auto-select first option when time runs out
+      handleQuizAnswer(SAMPLE_REELS.find(item => item.type === 'quiz'), 'A');
+    }
+  }, [questionTimer, showAdScreen, quizComplete]);
+  
   return (
     <Animated.View style={[styles.container, { opacity: fadeAnim }]}>
       {renderHeader()}
@@ -1785,7 +2628,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingBottom: 12,
-    marginTop: 5, // Added for more spacing below vote cards
   },
   joinButton: {
     flex: 1,
@@ -2228,6 +3070,1096 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 16,
     fontWeight: '400',
+  },
+  quizBadgeContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginHorizontal: 12,
+    marginTop: 10,
+  },
+  quizBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FF9800',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  quizBadgeText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 12,
+    marginLeft: 5,
+  },
+  quizPlayerCount: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#FFD700',
+  },
+  quizOptionsContainer: {
+    marginVertical: 10,
+    backgroundColor: '#000E35',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#2C5EF2',
+    marginHorizontal: 12,
+  },
+  quizOptionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  quizOption: {
+    flex: 0.48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 10,
+    borderRadius: 25,
+    marginHorizontal: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.3)',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  quizOptionLabel: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.5)',
+  },
+  quizOptionLabelText: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  quizOptionText: {
+    color: 'white',
+    fontSize: 13,
+    fontWeight: '600',
+    flex: 1,
+  },
+  quizQuestionContainer: {
+    padding: 14,
+    borderRadius: 12,
+    marginHorizontal: 12,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: '#3470FF',
+    shadowColor: '#2C5EF2',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.5,
+    shadowRadius: 3.84,
+    elevation: 6,
+  },
+  quizQuestionText: {
+    color: '#FFFFFF',
+    fontSize: 17,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    lineHeight: 24,
+  },
+  modernQuizContainer: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    elevation: 10,
+    minHeight: 480,
+    maxHeight: Dimensions.get('window').height - 120, // Account for top and bottom navigation
+  },
+  quizHeaderGradient: {
+    width: '100%',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  quizHeaderContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  quizBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  modernQuizBadgeText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 14,
+    marginLeft: 6,
+  },
+  quizProgressContainer: {
+    flex: 1,
+    marginHorizontal: 10,
+    justifyContent: 'center',
+  },
+  quizProgressText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 4,
+  },
+  quizProgressBar: {
+    height: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  quizProgressFill: {
+    height: '100%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 2,
+  },
+  quizResultsContainer: {
+    padding: 16,
+    backgroundColor: '#FFFFFF',
+    minHeight: 400, // Ensure results container has similar size to questions view
+  },
+  quizResultsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  quizResultsTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#212121',
+    marginLeft: 10,
+  },
+  quizResultsList: {
+    marginBottom: 16,
+  },
+  quizResultItem: {
+    marginBottom: 12,
+    borderRadius: 8,
+    backgroundColor: '#F5F5F5',
+    padding: 12,
+  },
+  quizResultQuestion: {
+    flexDirection: 'row',
+    marginBottom: 8,
+  },
+  quizResultQuestionNumber: {
+    fontWeight: 'bold',
+    color: '#212121',
+    marginRight: 6,
+  },
+  quizResultQuestionText: {
+    color: '#212121',
+    flex: 1,
+  },
+  quizResultAnswer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 4,
+  },
+  quizResultAnswerText: {
+    marginLeft: 8,
+    fontWeight: 'bold',
+  },
+  quizScoreContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 12,
+    backgroundColor: '#F5F5F5',
+    borderRadius: 8,
+    marginBottom: 16,
+  },
+  quizScoreLabel: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#212121',
+  },
+  quizScoreValue: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#4568DC',
+  },
+  retryQuizButton: {
+    width: '100%',
+    height: 48,
+    borderRadius: 10,
+    overflow: 'hidden',
+    marginBottom: 16,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+  },
+  retryQuizButtonGradient: {
+    width: '100%',
+    height: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  retryQuizButtonText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 16,
+    marginLeft: 8,
+  },
+  quizPlayersBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  quizPlayersText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    marginLeft: 4,
+  },
+  modernImageContainer: {
+    width: '100%',
+    height: 180, // Fixed height for all images
+    position: 'relative',
+  },
+  modernQuizImage: {
+    width: '100%',
+    height: '100%',
+  },
+  imageOverlayGradient: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'flex-end',
+    alignItems: 'flex-end',
+    padding: 12,
+  },
+  imageTimeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  imageTimeText: {
+    fontSize: 11,
+    color: '#FFFFFF',
+    marginLeft: 4,
+  },
+  modernQuestionContainer: {
+    padding: 16,
+    backgroundColor: '#F8F9FA',
+    height: 80, // Fixed height for all questions
+  },
+  modernQuestionText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#212121',
+    lineHeight: 24,
+  },
+  modernOptionsContainer: {
+    padding: 12,
+    backgroundColor: '#F8F9FA',
+    minHeight: 180, // Fixed height for options section
+  },
+  modernQuizOption: {
+    marginBottom: 10,
+    borderRadius: 12,
+    overflow: 'hidden',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+  },
+  modernOptionGradient: {
+    width: '100%',
+    padding: 0,
+  },
+  modernOptionContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 14,
+  },
+  modernOptionBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  modernOptionBadgeText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  modernOptionText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+  quizResultsScroll: {
+    maxHeight: 240,
+  },
+  adContainer: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    padding: 10,
+    marginBottom: 10,
+  },
+  adBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    zIndex: 10,
+  },
+  adBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: 'bold',
+  },
+  adContent: {
+    padding: 10,
+  },
+  adTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#212121',
+    marginBottom: 4,
+  },
+  adDescription: {
+    fontSize: 14,
+    color: '#616161',
+    marginBottom: 10,
+  },
+  adButton: {
+    backgroundColor: '#2196F3',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 4,
+    alignSelf: 'flex-start',
+  },
+  adButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  winnerContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+    paddingBottom: 80, // Add padding to prevent overlap with navigation
+  },
+  confettiAnimation: {
+    position: 'absolute',
+    width: '100%',
+    height: '100%',
+  },
+  trophyContainer: {
+    backgroundColor: 'rgba(255, 215, 0, 0.1)',
+    borderRadius: 50,
+    width: 100,
+    height: 100,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 215, 0, 0.3)',
+  },
+  winnerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#212121',
+    marginBottom: 8,
+  },
+  winnerSubtitle: {
+    fontSize: 16,
+    color: '#4CAF50',
+    fontWeight: '600',
+    marginBottom: 16,
+  },
+  winnerInfoContainer: {
+    backgroundColor: '#F5F5F5',
+    borderRadius: 8,
+    padding: 16,
+    width: '100%',
+    marginBottom: 16,
+  },
+  winnerInfoText: {
+    fontSize: 14,
+    color: '#212121',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  winnerPrizeText: {
+    fontSize: 14,
+    color: '#FF9800',
+    textAlign: 'center',
+    fontWeight: '600',
+    marginBottom: 12,
+  },
+  countdownContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  countdownLabel: {
+    fontSize: 14,
+    color: '#616161',
+    marginRight: 8,
+  },
+  countdownTime: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#E91E63',
+  },
+  shareResultButton: {
+    width: '100%',
+    borderRadius: 8,
+    overflow: 'hidden',
+    marginTop: 8,
+  },
+  shareResultButtonGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+  },
+  shareResultButtonText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 16,
+    marginLeft: 8,
+  },
+  betterLuckContainer: {
+    alignItems: 'center',
+    justifyContent: 'flex-start', // Align from top
+    width: '100%',
+    paddingTop: 20,
+    paddingBottom: 100, // Extra space at bottom
+    height: '100%',
+  },
+  betterLuckTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#607D8B',
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  betterLuckSubtitle: {
+    fontSize: 16,
+    color: '#9E9E9E',
+    marginBottom: 16,
+  },
+  resultsSummaryContainer: {
+    width: '100%',
+    marginBottom: 16,
+  },
+  answerSummaryItem: {
+    backgroundColor: '#F5F5F5',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 8,
+  },
+  answerQuestionContainer: {
+    flexDirection: 'row',
+    marginBottom: 8,
+  },
+  answerQuestionNumber: {
+    width: 24,
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#212121',
+  },
+  answerQuestionText: {
+    flex: 1,
+    fontSize: 14,
+    color: '#212121',
+  },
+  answerResultContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 4,
+  },
+  answerResultText: {
+    marginLeft: 8,
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  viewOtherQuizzesButton: {
+    marginTop: 12,
+  },
+  viewOtherQuizzesText: {
+    color: '#2196F3',
+    fontSize: 16,
+    textDecorationLine: 'underline',
+  },
+  fullScreenAdContainer: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    minHeight: 460,
+    maxHeight: Dimensions.get('window').height - 120, // Prevent overlap
+    overflow: 'hidden',
+  },
+  fullScreenAdHeader: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    zIndex: 10,
+    padding: 10,
+  },
+  fullScreenAdImage: {
+    width: '100%',
+    height: 240,
+  },
+  fullScreenAdContent: {
+    padding: 16,
+  },
+  fullScreenAdTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#212121',
+    marginBottom: 8,
+  },
+  fullScreenAdDescription: {
+    fontSize: 16,
+    color: '#757575',
+    marginBottom: 16,
+    lineHeight: 22,
+  },
+  fullScreenAdActions: {
+    marginTop: 16,
+  },
+  fullScreenAdCTA: {
+    borderRadius: 8,
+    overflow: 'hidden',
+    marginBottom: 12,
+  },
+  fullScreenAdCTAGradient: {
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  fullScreenAdCTAText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+  continueButton: {
+    paddingVertical: 12,
+    alignItems: 'center',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#BDBDBD',
+    backgroundColor: '#FAFAFA',
+  },
+  continueButtonText: {
+    color: '#616161',
+    fontWeight: '500',
+    fontSize: 14,
+  },
+  resultsContainer: {
+    width: '100%',
+    backgroundColor: '#F5F5F5',
+    height: Dimensions.get('window').height - 180, // Fixed height to prevent overflow
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  resultContentCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 20,
+    margin: 0, // Reduce margin for more width
+    marginTop: 12,
+    width: Dimensions.get('window').width - 24, // Make it almost full width
+    alignSelf: 'center',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.22,
+    shadowRadius: 2.22,
+    maxHeight: Dimensions.get('window').height - 240, // More room for the buttons
+  },
+  trophyCircle: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: 'rgba(255, 215, 0, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginBottom: 16,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 215, 0, 0.3)',
+  },
+  winnerHeadline: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#212121',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  winnerSubheadline: {
+    fontSize: 16,
+    color: '#4CAF50',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  perfectScoreContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: 'rgba(76, 175, 80, 0.1)',
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 16,
+  },
+  perfectScoreText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#4CAF50',
+  },
+  perfectScoreValue: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#4CAF50',
+  },
+  winnerInfoPanel: {
+    backgroundColor: '#F5F5F5',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+  },
+  winnerInfoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  winnerInfoText: {
+    marginLeft: 8,
+    fontSize: 14,
+    color: '#424242',
+  },
+  highlightText: {
+    fontWeight: 'bold',
+    color: '#212121',
+  },
+  winnerActionButtons: {
+    marginTop: 24,
+    width: '100%',
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryActionButton: {
+    borderRadius: 8,
+    overflow: 'hidden',
+    marginBottom: 16, // More space between buttons
+    width: '100%', // Full width button
+    alignSelf: 'center',
+  },
+  primaryActionGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+  },
+  primaryActionText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 16,
+    marginLeft: 8,
+    textAlign: 'center',
+  },
+  secondaryActionButton: {
+    paddingVertical: 14,
+    alignItems: 'center',
+    width: '100%', // Full width button
+    marginBottom: 20, // Extra space at bottom
+  },
+  secondaryActionText: {
+    color: '#2196F3',
+    fontWeight: '500',
+    fontSize: 16,
+    textAlign: 'center',
+  },
+  loseIconContainer: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: 'rgba(96, 125, 139, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginBottom: 16,
+  },
+  betterLuckHeadline: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#607D8B',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  betterLuckSubheadline: {
+    fontSize: 16,
+    color: '#9E9E9E',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  resultsSummaryList: {
+    marginBottom: 16,
+  },
+  enhancedAnswerItem: {
+    marginBottom: 8,
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  enhancedAnswerGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 8,
+    padding: 2,
+  },
+  enhancedAnswerNumberContainer: {
+    padding: 8,
+  },
+  enhancedAnswerNumber: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  enhancedAnswerNumberText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 12,
+  },
+  enhancedAnswerContent: {
+    flex: 1,
+    padding: 8,
+  },
+  enhancedAnswerQuestion: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#212121',
+    marginBottom: 4,
+  },
+  enhancedAnswerResult: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  enhancedAnswerResultText: {
+    fontSize: 13,
+    marginLeft: 6,
+  },
+  betterLuckActionButtons: {
+    marginTop: 24,
+    width: '100%',
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scrollContentContainer: {
+    flexGrow: 1,
+    paddingBottom: 100, // Extra padding at the bottom
+    width: '100%',
+  },
+  questionTimerContainer: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    zIndex: 10,
+  },
+  questionTimerBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(244, 67, 54, 0.8)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  questionTimerText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 14,
+    marginLeft: 4,
+  },
+  quizClosesContainer: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    zIndex: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  quizClosesLabel: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    marginRight: 4,
+  },
+  quizClosesTime: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 12,
+  },
+  tryAgainButton: {
+    width: '100%',
+    height: 48,
+    borderRadius: 10,
+    overflow: 'hidden',
+    marginBottom: 16,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+  },
+  tryAgainButtonGradient: {
+    width: '100%',
+    height: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tryAgainButtonText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 16,
+    marginLeft: 8,
+  },
+  exploreQuizzesButton: {
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#2196F3',
+    alignItems: 'center',
+    width: '100%',
+    marginBottom: 16,
+  },
+  exploreQuizzesText: {
+    color: '#2196F3',
+    fontWeight: '500',
+    fontSize: 16,
+  },
+  forceVisibleTryAgainButton: {
+    position: 'absolute',
+    bottom: 120,
+    left: '10%',
+    right: '10%',
+    width: '80%',
+    height: 56,
+    borderRadius: 28,
+    overflow: 'hidden',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 4},
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+    zIndex: 1000,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  forceVisibleTryAgainGradient: {
+    width: '100%',
+    height: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  forceVisibleTryAgainText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 18,
+    marginLeft: 10,
+    textShadowColor: 'rgba(0, 0, 0, 0.4)',
+    textShadowOffset: {width: 0, height: 1},
+    textShadowRadius: 2,
+  },
+  bigTryAgainContainer: {
+    width: '100%',
+    paddingHorizontal: 20,
+    marginTop: 20,
+    marginBottom: 20,
+  },
+  bigTryAgainButton: {
+    width: '100%',
+    height: 56,
+    borderRadius: 28,
+    overflow: 'hidden',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 4},
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  bigTryAgainGradient: {
+    width: '100%',
+    height: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bigTryAgainText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 18,
+    marginLeft: 10,
+    textShadowColor: 'rgba(0, 0, 0, 0.4)',
+    textShadowOffset: {width: 0, height: 1},
+    textShadowRadius: 2,
+  },
+  winningPrizeContainer: {
+    position: 'absolute',
+    bottom: 10,
+    right: 10,
+    zIndex: 10,
+  },
+  winningPrizeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: '#FFD700',
+  },
+  winningPrizeText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 14,
+    marginLeft: 6,
+  },
+  resultsMainContainer: {
+    width: '100%',
+    backgroundColor: '#F5F5F5',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+  },
+  winnerContainerNew: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+    padding: 16,
+  },
+  betterLuckContainerNew: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+    padding: 16,
+  },
+  standaloneButtonContainer: {
+    width: '100%',
+    paddingHorizontal: 16,
+    marginBottom: 20,
+    zIndex: 100,
+  },
+  standaloneTryAgainButton: {
+    width: '100%',
+    height: 60,
+    borderRadius: 30,
+    overflow: 'hidden',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 4},
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  standaloneTryAgainGradient: {
+    width: '100%',
+    height: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  standaloneTryAgainText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 20,
+    marginLeft: 10,
+    textShadowColor: 'rgba(0, 0, 0, 0.4)',
+    textShadowOffset: {width: 0, height: 1},
+    textShadowRadius: 2,
+  },
+  alwaysVisibleButtonContainer: {
+    position: 'absolute',
+    bottom: 20,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 9999,
+  },
+  alwaysVisibleButton: {
+    width: '80%',
+    height: 56,
+    borderRadius: 28,
+    overflow: 'hidden',
+    elevation: 10,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 5},
+    shadowOpacity: 0.5,
+    shadowRadius: 8,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  alwaysVisibleButtonGradient: {
+    width: '100%',
+    height: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  alwaysVisibleButtonText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 18,
+    marginLeft: 10,
+    textShadowColor: 'rgba(0, 0, 0, 0.4)',
+    textShadowOffset: {width: 0, height: 1},
+    textShadowRadius: 2,
   },
 });
 

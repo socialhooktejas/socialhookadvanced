@@ -531,6 +531,57 @@ const DOWNLOADABLE_FILE_TYPES = [
   {ext: '.apk', type: 'application', icon: 'android', color: '#8BC34A'},
 ];
 
+// Add RSS feed data constant after the MOST_VISITED data
+const RSS_NEWS_FEED = [
+  {
+    id: 'news1',
+    title: 'Global Tech Summit Announces Revolutionary AI Products',
+    source: 'TechCrunch',
+    time: '2 hours ago',
+    imageUrl: 'https://picsum.photos/id/1/200/200'
+  },
+  {
+    id: 'news2',
+    title: 'Latest Smartphone Breaks All Battery Life Records',
+    source: 'The Verge',
+    time: '4 hours ago',
+    imageUrl: 'https://picsum.photos/id/2/200/200'
+  },
+  {
+    id: 'news3',
+    title: 'Digital Privacy Laws Set to Change Next Month',
+    source: 'Wired',
+    time: '5 hours ago',
+    imageUrl: 'https://picsum.photos/id/3/200/200'
+  },
+  {
+    id: 'news4',
+    title: 'Breakthrough in Quantum Computing Announced',
+    source: 'Science Daily',
+    time: '8 hours ago',
+    imageUrl: 'https://picsum.photos/id/4/200/200'
+  },
+  {
+    id: 'news5',
+    title: 'New Social Media Platform Gains 10 Million Users in One Week',
+    source: 'Social Media Today',
+    time: '12 hours ago',
+    imageUrl: 'https://picsum.photos/id/5/200/200'
+  }
+];
+
+// Add the fetchRssNews function after the existing constant definitions
+const fetchRssNews = async () => {
+  try {
+    // In a real implementation, this would use a free RSS feed API
+    // For now, we'll return our sample data
+    return RSS_NEWS_FEED;
+  } catch (error) {
+    console.error('Error fetching RSS news:', error);
+    return RSS_NEWS_FEED; // Fallback to sample data
+  }
+};
+
 const BrowserScreen: React.FC = () => {
   const navigation = useNavigation();
   const route = useRoute();
@@ -618,6 +669,10 @@ const BrowserScreen: React.FC = () => {
     icon: string,
     color: string
   } | null>(null);
+  
+  // Add RSS news state to BrowserScreen component's state variables
+  const [rssNews, setRssNews] = useState<typeof RSS_NEWS_FEED>([]);
+  const [isLoadingNews, setIsLoadingNews] = useState<boolean>(true);
   
   // Handle URL from route params (for navigation from other screens)
   useEffect(() => {
@@ -1929,14 +1984,26 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     backgroundColor: '#FFF',
     zIndex: 1,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E8EAED',
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 46,
+    flex: 1,
+    height: 44,
     backgroundColor: '#F1F3F4',
-    borderRadius: 24,
+    borderRadius: 22,
     paddingHorizontal: 12,
+    position: 'relative',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#E1E3E5',
   },
     searchModeSelector: {
       flexDirection: 'row',
@@ -2006,11 +2073,10 @@ const styles = StyleSheet.create({
   searchEngineButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: 8,
-    paddingRight: 4,
-    height: '100%',
-    borderLeftWidth: 1,
-    borderLeftColor: '#E1E3E5',
+    justifyContent: 'center',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
   },
   searchEngineSelector: {
     position: 'absolute',
@@ -2291,15 +2357,18 @@ const styles = StyleSheet.create({
   headerSearchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 42,
+    height: 44,
     backgroundColor: '#F1F3F4',
     borderRadius: 22,
     paddingHorizontal: 12,
-    elevation: 2,
+    elevation: 1,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 2,
+    borderWidth: 1,
+    borderColor: '#E8EAED',
+    flex: 1,
   },
   searchLabel: {
     fontSize: 14,
@@ -2436,25 +2505,10 @@ const styles = StyleSheet.create({
     searchModeToggle: {
       flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'center',
       paddingHorizontal: 8,
       height: 40,
-    },
-    searchContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      flex: 1,
-      height: 40,
-    },
-    searchBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      flex: 1,
-      height: 40,
-      backgroundColor: '#F1F3F4',
-      borderRadius: 20,
-      paddingHorizontal: 12,
-      position: 'relative',
-      overflow: 'hidden',
+      width: 40,
     },
     searchInput: {
       flex: 1,
@@ -2462,12 +2516,7 @@ const styles = StyleSheet.create({
       fontSize: 16,
       color: '#202124',
       padding: 0,
-    },
-    searchBarText: {
-      flex: 1,
-      fontSize: 14,
-      color: '#5F6368',
-      marginLeft: 8,
+      fontFamily: Platform.OS === 'ios' ? 'System' : 'Roboto',
     },
     scraperModeIndicator: {
       position: 'absolute',
@@ -2833,26 +2882,178 @@ const styles = StyleSheet.create({
   },
   torrentModeIndicator: {
     position: 'absolute',
-      height: '100%',
-      width: 3,
-      right: 42, // Position to the left of the right icon
+    height: '100%',
+    width: 3,
+    right: 42,
     backgroundColor: '#FF5722',
-    },
-    aiModeIndicator: {
-      position: 'absolute',
-      height: '100%',
-      width: 3,
-      right: 42,
-      backgroundColor: '#4A00E0',
-    },
-    scraperModeIndicator: {
-      position: 'absolute',
-      height: '100%',
-      width: 3,
-      right: 42,
-      backgroundColor: '#FF9800',
+  },
+  aiModeIndicator: {
+    position: 'absolute',
+    height: '100%',
+    width: 3,
+    right: 42,
+    backgroundColor: '#4A00E0',
+  },
+  scraperModeIndicator: {
+    position: 'absolute',
+    height: '100%',
+    width: 3,
+    right: 42,
+    backgroundColor: '#FF9800',
+  },
+  newsList: {
+    backgroundColor: '#FFF',
+  },
+  newsListContent: {
+    paddingVertical: 8,
+  },
+  newsItemVertical: {
+    backgroundColor: '#FFF',
+    marginHorizontal: 16,
+    marginBottom: 12,
+    borderRadius: 8,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#E1E3E5',
+  },
+  newsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+  },
+  newsContentVertical: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  newsImageVertical: {
+    width: 70,
+    height: 70,
+    borderRadius: 6,
+    backgroundColor: '#F1F3F4',
+  },
+  newsLoadingContainer: {
+    height: 200,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  newsLoadingText: {
+    fontSize: 14,
+    color: '#5F6368',
+    marginTop: 8,
+  },
+  newsTitle: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#202124',
+    lineHeight: 20,
+  },
+  newsFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  newsSource: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#4A00E0',
+  },
+  newsTime: {
+    fontSize: 12,
+    color: '#5F6368',
+  },
+  searchContent: {
+    flex: 1,
+    backgroundColor: '#F8F9FA',
+  },
+  mainScrollView: {
+    flex: 1,
+    backgroundColor: '#F8F9FA',
+  },
+  mainScrollViewContent: {
+    paddingTop: 16,
+    paddingBottom: 24,
+  },
+  section: {
+    marginBottom: 24,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: '#202124',
+    marginLeft: 16,
+    marginBottom: 12,
+  },
+  toolsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: 8,
+  },
+  sitesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: 8,
+  },
+  newsCards: {
+    paddingHorizontal: 0,
+  },
+  bottomSpacing: {
+    height: 40,
+  },
+  searchBarText: {
+    flex: 1,
+    fontSize: 14,
+    color: '#5F6368',
+    marginLeft: 8,
   },
 });
+  
+  // Add useEffect hook to fetch RSS news when the screen loads
+  useEffect(() => {
+    const loadRssNews = async () => {
+      setIsLoadingNews(true);
+      const news = await fetchRssNews();
+      setRssNews(news);
+      setIsLoadingNews(false);
+    };
+
+    loadRssNews();
+    
+    // Set up a refresh interval (every 30 minutes)
+    const refreshInterval = setInterval(loadRssNews, 30 * 60 * 1000);
+    
+    return () => clearInterval(refreshInterval);
+  }, []);
+  
+  // Add the renderNewsItem function definition after other render functions
+  // For example, add it after the renderBrowserToolItem function
+  const renderNewsItem = ({ item }: { item: typeof RSS_NEWS_FEED[0] }) => {
+    return (
+      <TouchableOpacity 
+        style={styles.newsItemVertical}
+        onPress={() => {
+          setUrl(`https://news.google.com/search?q=${encodeURIComponent(item.title)}`);
+          setCurrentUrl(`https://news.google.com/search?q=${encodeURIComponent(item.title)}`);
+          setIsSearchMode(false);
+        }}
+      >
+        <View style={styles.newsRow}>
+          <View style={styles.newsContentVertical}>
+            <Text style={styles.newsTitle} numberOfLines={2}>{item.title}</Text>
+            <View style={styles.newsFooter}>
+              <Text style={styles.newsSource}>{item.source}</Text>
+              <Text style={styles.newsTime}>{item.time}</Text>
+            </View>
+          </View>
+          <Image 
+            source={{ uri: item.imageUrl }} 
+            style={styles.newsImageVertical}
+            resizeMode="cover"
+          />
+        </View>
+      </TouchableOpacity>
+    );
+  };
   
   return (
     <SafeAreaView style={styles.container}>
@@ -2874,15 +3075,14 @@ const styles = StyleSheet.create({
                 onPress={handleSearchModeToggle}
               >
                 {showAiChat ? (
-                  <MaterialIcons name="psychology" size={20} color="#4A00E0" />
+                  <MaterialIcons name="psychology" size={22} color="#4A00E0" />
                 ) : isTorrentMode ? (
-                  <MaterialCommunityIcons name="magnet" size={20} color="#FF5722" />
+                  <MaterialCommunityIcons name="magnet" size={22} color="#FF5722" />
                 ) : searchMode === 'scraper' ? (
-                  <MaterialCommunityIcons name="database-search" size={20} color="#FF5722" />
+                  <MaterialCommunityIcons name="database-search" size={22} color="#FF5722" />
                 ) : (
-                  <MaterialIcons name="search" size={20} color="#5F6368" />
+                  <MaterialIcons name="search" size={22} color="#4A00E0" />
                 )}
-                <MaterialIcons name="arrow-drop-down" size={18} color="#5F6368" />
               </TouchableOpacity>
               
               <TextInput
@@ -2892,8 +3092,8 @@ const styles = StyleSheet.create({
                 onChangeText={showAiChat ? setAiInputText : handleSearchChange}
                 onFocus={handleSearchFocus}
                 onBlur={handleSearchBlur}
-                placeholder={showAiChat ? `Ask ${selectedAiModel.name}...` : searchMode === 'scraper' ? "Search dark web content..." : "Search or enter URL"}
-                placeholderTextColor="#5F6368"
+                placeholder={showAiChat ? `Ask ${selectedAiModel.name}...` : searchMode === 'scraper' ? "Search dark web content..." : "Search or enter web address"}
+                placeholderTextColor="#9AA0A6"
                 autoCapitalize="none"
                 autoCorrect={showAiChat}
                 returnKeyType={showAiChat ? "send" : "go"}
@@ -2905,7 +3105,7 @@ const styles = StyleSheet.create({
                   style={styles.aiSearchButton}
                   onPress={() => handleAiSearch(searchQuery)}
                 >
-                  <MaterialIcons name="psychology" size={20} color="#4A00E0" />
+                  <MaterialIcons name="psychology" size={22} color="#4A00E0" />
                 </TouchableOpacity>
               )}
               
@@ -2916,33 +3116,33 @@ const styles = StyleSheet.create({
                 {showAiChat ? (
                   <MaterialCommunityIcons 
                     name={selectedAiModel.icon} 
-                    size={20} 
+                    size={22} 
                     color={selectedAiModel.color} 
                   />
                 ) : isTorrentMode ? (
                   <MaterialCommunityIcons 
                     name={selectedTorrentEngine.icon} 
-                    size={20} 
+                    size={22} 
                     color={selectedTorrentEngine.color} 
                   />
                 ) : searchMode === 'scraper' ? (
                   <MaterialCommunityIcons 
                     name="database-search" 
-                    size={20} 
+                    size={22} 
                     color="#FF5722" 
                   />
                 ) : (
                   <MaterialCommunityIcons 
                     name={selectedSearchEngine.icon} 
-                    size={20} 
+                    size={22} 
                     color={selectedSearchEngine.color} 
                   />
                 )}
               </TouchableOpacity>
               
-              {isTorrentMode && <View style={[styles.torrentModeIndicator, { height: '100%', width: 3, right: 42, position: 'absolute' }]} />}
-              {showAiChat && <View style={[styles.aiModeIndicator, { height: '100%', width: 3, right: 42, position: 'absolute' }]} />}
-              {searchMode === 'scraper' && <View style={[styles.scraperModeIndicator, { height: '100%', width: 3, right: 42, position: 'absolute' }]} />}
+              {isTorrentMode && <View style={styles.torrentModeIndicator} />}
+              {showAiChat && <View style={styles.aiModeIndicator} />}
+              {searchMode === 'scraper' && <View style={styles.scraperModeIndicator} />}
             </Animated.View>
           ) : (
             <TouchableOpacity 
@@ -3114,29 +3314,105 @@ const styles = StyleSheet.create({
                 )}
               </>
             ) : (
-              <>
-                <Text style={styles.sectionTitle}>Browser Tools</Text>
-                <FlatList
-                  data={BROWSER_TOOLS}
-                  renderItem={renderBrowserToolItem}
-                  keyExtractor={item => item.id}
-                  numColumns={4}
-                  style={styles.toolsList}
-                  contentContainerStyle={styles.toolsListContent}
-                  keyboardShouldPersistTaps="handled"
-                />
+              <ScrollView 
+                style={styles.mainScrollView}
+                contentContainerStyle={styles.mainScrollViewContent}
+                showsVerticalScrollIndicator={false}
+              >
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle}>Browser Tools</Text>
+                  <View style={styles.toolsGrid}>
+                    {BROWSER_TOOLS.map(item => (
+                      <TouchableOpacity 
+                        key={item.id}
+                        style={styles.toolItem}
+                        onPress={() => handleToolPress(item)}
+                      >
+                        <View style={[styles.toolIconContainer, { 
+                          backgroundColor: item.color + '15', 
+                          borderColor: item.color,  
+                          borderWidth: 2,
+                          shadowColor: item.color
+                        }]}>
+                          <MaterialCommunityIcons 
+                            name={item.icon} 
+                            size={26} 
+                            color={item.color}
+                          />
+                        </View>
+                        <Text style={styles.toolTitle} numberOfLines={1}>{item.title}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
 
-                <Text style={styles.sectionTitle}>Most Visited</Text>
-                <FlatList
-                  data={MOST_VISITED}
-                  renderItem={renderSiteItem}
-                  keyExtractor={item => item.id}
-                  numColumns={4}
-                  style={styles.sitesList}
-                  contentContainerStyle={styles.sitesListContent}
-                  keyboardShouldPersistTaps="handled"
-                />
-              </>
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle}>Most Visited</Text>
+                  <View style={styles.sitesGrid}>
+                    {MOST_VISITED.map(item => (
+                      <TouchableOpacity 
+                        key={item.id}
+                        style={styles.siteItem}
+                        onPress={() => handleSitePress(item)}
+                      >
+                        <View style={[styles.siteIconContainer, { backgroundColor: item.color + '15' }]}>
+                          {item.icon ? (
+                            <Image 
+                              source={{ uri: item.icon }} 
+                              style={styles.siteIcon}
+                              onError={() => {}} // Handle error silently
+                            />
+                          ) : (
+                            <MaterialIcons name="public" size={24} color={item.color} />
+                          )}
+                        </View>
+                        <Text style={styles.siteTitle} numberOfLines={1}>{item.title}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+                
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle}>Today's News</Text>
+                  {isLoadingNews ? (
+                    <View style={styles.newsLoadingContainer}>
+                      <ActivityIndicator size="small" color="#4A00E0" />
+                      <Text style={styles.newsLoadingText}>Loading latest news...</Text>
+                    </View>
+                  ) : (
+                    <View style={styles.newsCards}>
+                      {rssNews.map(item => (
+                        <TouchableOpacity 
+                          key={item.id}
+                          style={styles.newsItemVertical}
+                          onPress={() => {
+                            setUrl(`https://news.google.com/search?q=${encodeURIComponent(item.title)}`);
+                            setCurrentUrl(`https://news.google.com/search?q=${encodeURIComponent(item.title)}`);
+                            setIsSearchMode(false);
+                          }}
+                        >
+                          <View style={styles.newsRow}>
+                            <View style={styles.newsContentVertical}>
+                              <Text style={styles.newsTitle} numberOfLines={2}>{item.title}</Text>
+                              <View style={styles.newsFooter}>
+                                <Text style={styles.newsSource}>{item.source}</Text>
+                                <Text style={styles.newsTime}>{item.time}</Text>
+                              </View>
+                            </View>
+                            <Image 
+                              source={{ uri: item.imageUrl }} 
+                              style={styles.newsImageVertical}
+                              resizeMode="cover"
+                            />
+                          </View>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+                </View>
+                
+                <View style={styles.bottomSpacing} />
+              </ScrollView>
             )}
           </View>
         ) : showAiChat ? (

@@ -41,6 +41,7 @@ import VideoDownloaderScreen from '../screens/VideoDownloaderScreen';
 import SecuritySuiteScreen from '../screens/SecuritySuiteScreen';
 import ScraperScreen from '../screens/ScraperScreen';
 import CallDemoScreen from '../screens/CallDemoScreen';
+import AdvancedAnalyticsScreen from '../screens/AdvancedAnalyticsScreen';
 
 // Import icons
 const homeIcon = require('../assets/icons/homepage.png');
@@ -81,6 +82,7 @@ export type RootStackParamList = {
   ScraperScreen: { searchQuery?: string };
   CallDemoScreen: undefined;
   BlogScreen: undefined;
+  AdvancedAnalyticsScreen: undefined;
 };
 
 export type MainTabParamList = {
@@ -349,6 +351,7 @@ const AppNavigator = () => {
           <Stack.Screen name="SecuritySuiteScreen" component={SecuritySuiteScreen} />
           <Stack.Screen name="ScraperScreen" component={ScraperScreen} />
           <Stack.Screen name="CallDemoScreen" component={CallDemoScreen} options={{ headerShown: false }} />
+          <Stack.Screen name="AdvancedAnalyticsScreen" component={AdvancedAnalyticsScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>

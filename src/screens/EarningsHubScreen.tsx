@@ -283,6 +283,16 @@ const EarningsHubScreen = () => {
   const [seasonalBoostFactor, setSeasonalBoostFactor] = useState('1.2');
   const [platformAlgorithmBoost, setPlatformAlgorithmBoost] = useState('5');
   
+  // New state variables for the advanced options
+  const [contentQualityScore, setContentQualityScore] = useState('8.5');
+  const [audienceRetentionRate, setAudienceRetentionRate] = useState('72');
+  const [selectedTrendingTopic, setSelectedTrendingTopic] = useState('');
+  
+  // New state variables for the compound growth options
+  const [videoConversionRate, setVideoConversionRate] = useState('3.8');
+  const [customerValue, setCustomerValue] = useState('27.5');
+  const [algorithmBoost, setAlgorithmBoost] = useState('15');
+  
   // Handle navigation back
   const handleBackPress = () => {
     navigation.goBack();
@@ -290,16 +300,16 @@ const EarningsHubScreen = () => {
   
   // Placeholder for future functionality
   const handleWithdrawPress = () => {
-    navigation.navigate('WithdrawScreen');
+    navigation.navigate('WithdrawScreen' as never);
   };
   
   // Format large numbers with commas
-  const formatNumber = (num) => {
+  const formatNumber = (num: number): string => {
     return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   };
   
   // Format date string to display in a readable format
-  const formatDate = (dateString) => {
+  const formatDate = (dateString: string): string => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   };
@@ -557,9 +567,12 @@ const EarningsHubScreen = () => {
   };
   
   // Handle quick action navigation
-  const handleQuickAction = (screen) => {
+  const handleQuickAction = (screen: string): void => {
     if (screen === 'WithdrawScreen') {
-      navigation.navigate(screen);
+      navigation.navigate(screen as never);
+    } else if (screen === 'AnalyticsScreen') {
+      // Navigate to the AdvancedAnalyticsScreen instead of AnalyticsScreen
+      navigation.navigate('AdvancedAnalyticsScreen' as never);
     } else {
       // For screens that might not exist yet, show a coming soon message
       alert(`${screen} coming soon!`);
@@ -815,17 +828,43 @@ const EarningsHubScreen = () => {
       <View style={styles.breakdownContainer}>
         <Text style={styles.sectionTitle}>Revenue Breakdown</Text>
         <View style={styles.breakdownContent}>
-          {PERFORMANCE_DATA.contentTypes.map((item, index) => (
+          {[
+            { type: 'Video Content', percentage: 65, color: '#4A00E0', amount: '$843.50' },
+            { type: 'Premium Content', percentage: 20, color: '#FF5722', amount: '$259.20' },
+            { type: 'Brand Deals', percentage: 10, color: '#4CAF50', amount: '$130.00' },
+            { type: 'Affiliate Sales', percentage: 5, color: '#FFC107', amount: '$65.00' }
+          ].map((item, index) => (
             <View key={index} style={styles.breakdownItem}>
               <View style={styles.breakdownVisual}>
                 <View style={[styles.breakdownBar, { width: `${item.percentage}%`, backgroundColor: item.color }]} />
               </View>
               <View style={styles.breakdownInfo}>
+                <View style={styles.breakdownLabelRow}>
                 <Text style={styles.breakdownType}>{item.type}</Text>
+                  <Text style={styles.breakdownAmount}>{item.amount}</Text>
+                </View>
+                <View style={styles.breakdownProgressRow}>
                 <Text style={styles.breakdownPercentage}>{item.percentage}%</Text>
+                  <View style={styles.breakdownDotsContainer}>
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <View 
+                        key={i} 
+                        style={[
+                          styles.breakdownDot, 
+                          { backgroundColor: i < item.percentage / 20 ? item.color : '#e0e0e0' }
+                        ]} 
+                      />
+                    ))}
+                  </View>
+                </View>
               </View>
             </View>
           ))}
+        </View>
+        
+        <View style={styles.breakdownTotalRow}>
+          <Text style={styles.breakdownTotalLabel}>Total Monthly Revenue</Text>
+          <Text style={styles.breakdownTotalAmount}>$1,297.70</Text>
         </View>
       </View>
     );
@@ -1106,37 +1145,26 @@ const EarningsHubScreen = () => {
             </View>
           </View>
           
-          <View style={styles.resultDetails}>
-            <Text style={styles.resultExplanation}>
-              Based on {engagedUsersValue.toLocaleString()} engaged users viewing ads 
-              ({calculatorValues.engagementRate}% of {viewsValue} total views)
-            </Text>
-          </View>
-          
-          <View style={styles.resultMetricsContainer}>
+          <View style={styles.resultMetricsRow}>
             <View style={styles.resultMetric}>
               <View style={styles.resultMetricIconContainer}>
                 <FontAwesome name="eye" size={14} color="#4A00E0" />
               </View>
               <View style={styles.resultMetricTextContainer}>
-                <Text style={styles.resultMetricLabel}>Total Views</Text>
+                <Text style={styles.resultMetricLabel}>Views</Text>
                 <Text style={styles.resultMetricValue}>{viewsValue}</Text>
               </View>
             </View>
-            
-            <View style={styles.resultMetricDivider} />
             
             <View style={styles.resultMetric}>
               <View style={styles.resultMetricIconContainer}>
                 <FontAwesome name="comment" size={14} color="#FF5722" />
               </View>
               <View style={styles.resultMetricTextContainer}>
-                <Text style={styles.resultMetricLabel}>Engaged Users</Text>
+                <Text style={styles.resultMetricLabel}>Engaged</Text>
                 <Text style={styles.resultMetricValue}>{engagedUsersValue.toLocaleString()}</Text>
               </View>
             </View>
-            
-            <View style={styles.resultMetricDivider} />
             
             <View style={styles.resultMetric}>
               <View style={styles.resultMetricIconContainer}>
@@ -1149,16 +1177,10 @@ const EarningsHubScreen = () => {
             </View>
           </View>
           
-          <View style={styles.cpmExplanation}>
-            <Text style={styles.cpmExplanationText}>
-              ${cpmRate} earned per 1,000 ad views from engaged users
+          <Text style={styles.resultRateText}>
+            ${cpmRate} per 1,000 ad views • {calculatorValues.engagementRate}% engagement
             </Text>
-          </View>
         </LinearGradient>
-
-        {/* Show additional context based on calculator mode */}
-        {calculatorMode === 'compound' && renderCompoundGrowth()}
-        {calculatorMode === 'advanced' && renderEarningsBarChart()}
       </View>
     );
   };
@@ -1197,12 +1219,6 @@ const EarningsHubScreen = () => {
         
         {calculatorVisible && (
           <View style={styles.calculatorContent}>
-            {renderCalculatorModeTabs()}
-            
-            <Text style={styles.calculatorDescription}>
-              Estimate your earnings based on content views and user engagement. You earn money when users engage with your content (comment/share) because they see ads during these interactions.
-            </Text>
-            
             {/* Standard fields - always visible */}
             <View style={styles.standardFiltersContainer}>
               <View style={styles.filterSectionDivider}>
@@ -1247,189 +1263,365 @@ const EarningsHubScreen = () => {
                 />
               </View>
               
-              {/* Country CPM selector - always visible */}
-              {renderCountrySelector()}
+              {/* User Type Selector */}
+              <View style={styles.cpmTypeOptions}>
+                <Text style={styles.cpmTypeLabel}>User Type:</Text>
+                <View style={styles.cpmButtonContainer}>
+              <TouchableOpacity
+                    style={[styles.cpmTypeButton, userType === 'free' && styles.cpmTypeButtonActive]}
+                    onPress={() => handleUserTypeChange('free')}
+              >
+                    <FontAwesome name="user" size={14} color={userType === 'free' ? '#4A00E0' : '#666'} style={styles.cpmTypeIcon} />
+                    <Text style={[styles.cpmTypeText, userType === 'free' && styles.cpmTypeTextActive]}>
+                      Free User
+                </Text>
+              </TouchableOpacity>
+            
+              <TouchableOpacity
+                    style={[styles.cpmTypeButton, userType === 'pro' && styles.cpmTypeButtonActive]}
+                    onPress={() => handleUserTypeChange('pro')}
+              >
+                    <FontAwesome name="star" size={14} color={userType === 'pro' ? '#4A00E0' : '#666'} style={styles.cpmTypeIcon} />
+                    <Text style={[styles.cpmTypeText, userType === 'pro' && styles.cpmTypeTextActive]}>
+                      Pro User
+                </Text>
+              </TouchableOpacity>
+                </View>
+              </View>
+              
+              {/* Primary Audience Location */}
+              <View style={styles.audienceLocationContainer}>
+                <Text style={styles.inputLabel}>Primary Audience Location:</Text>
+                <View style={styles.locationTierContainer}>
+                  {[
+                    { tier: 'tier1', label: 'Tier 1', countries: 'US, UK, CA', rate: '1.5x' },
+                    { tier: 'tier2', label: 'Tier 2', countries: 'EU, JP, KR', rate: '1.2x' },
+                    { tier: 'tier3', label: 'Tier 3', countries: 'BR, MX, RU', rate: '0.8x' },
+                    { tier: 'tier4', label: 'Tier 4', countries: 'Other', rate: '0.5x' }
+                  ].map((item) => (
+              <TouchableOpacity
+                      key={item.tier}
+                      style={[
+                        styles.locationTierButton, 
+                        selectedCountry === item.tier && styles.locationTierButtonActive
+                      ]}
+                      onPress={() => setSelectedCountry(item.tier)}
+                    >
+                      <Text style={[
+                        styles.locationTierLabel,
+                        selectedCountry === item.tier && styles.locationTierLabelActive
+                      ]}>
+                        {item.label}
+                </Text>
+                      <Text style={styles.locationTierCountries}>{item.countries}</Text>
+                      <Text style={[
+                        styles.locationTierRate,
+                        selectedCountry === item.tier && styles.locationTierRateActive
+                      ]}>
+                        {item.rate}
+                      </Text>
+              </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+              
+              {/* Custom CPM Rate Slider */}
+              <View style={styles.cpmRateContainer}>
+                <View style={styles.cpmLabelRow}>
+                  <Text style={styles.inputLabel}>Custom CPM Rate: ${parseFloat(cpmRate).toFixed(1)}</Text>
+                  <Text style={styles.cpmRangeLabel}>
+                    {userType === 'free' ? '$0.5 - $1.5' : '$1.0 - $3.0'}
+                  </Text>
+                </View>
+                
+                <View style={styles.cpmSliderContainer}>
+                  <Text style={styles.cpmMinValue}>
+                    {userType === 'free' ? '$0.5' : '$1.0'}
+                </Text>
+                  <View style={styles.cpmSliderTrack}>
+                    {Array.from({length: userType === 'free' ? 6 : 11}).map((_, index) => (
+                      <TouchableOpacity 
+                        key={index} 
+                        style={[
+                          styles.cpmSliderStep,
+                          parseFloat(cpmRate) >= (userType === 'free' ? 0.5 + index * 0.2 : 1.0 + index * 0.2) && 
+                            styles.cpmSliderStepActive
+                        ]}
+                        onPress={() => setCpmRate(
+                          (userType === 'free' ? 
+                            (0.5 + index * 0.2) : 
+                            (1.0 + index * 0.2)).toString()
+                        )}
+                      />
+                    ))}
+                  </View>
+                  <Text style={styles.cpmMaxValue}>
+                    {userType === 'free' ? '$1.5' : '$3.0'}
+                  </Text>
+                </View>
+                
+                <Text style={styles.cpmHelpText}>
+                  Tap on the slider to adjust your CPM rate in increments of $0.2
+                </Text>
+              </View>
             </View>
             
-            {/* Basic CPM slider - always visible */}
-            {renderCPMSlider()}
-            
-            {/* Show advanced options toggle */}
-            {calculatorMode === 'advanced' || calculatorMode === 'compound' ? (
+            {/* Advanced options section */}
               <TouchableOpacity
-                style={styles.advancedOptionsToggle}
-                onPress={() => setAdvancedOptionsVisible(!advancedOptionsVisible)}
+              style={styles.sectionToggleButton}
+              onPress={() => setAdvancedOptionsVisible(!advancedOptionsVisible)}
+            >
+              <LinearGradient
+                colors={['#4A00E0', '#8E2DE2']}
+                start={{x: 0, y: 0}}
+                end={{x: 1, y: 0}}
+                style={styles.sectionToggleGradient}
               >
-                <Text style={styles.advancedOptionsToggleText}>
-                  {advancedOptionsVisible ? 'Hide Advanced Options' : 'Show Advanced Options'}
-                </Text>
+                <Text style={styles.sectionToggleText}>Advanced Options</Text>
                 <FontAwesome 
                   name={advancedOptionsVisible ? 'chevron-up' : 'chevron-down'} 
-                  size={14} 
-                  color="#4A00E0" 
+                  size={16} 
+                  color="#FFFFFF" 
                 />
+              </LinearGradient>
               </TouchableOpacity>
-            ) : null}
             
-            {/* Advanced options */}
-            {(calculatorMode === 'advanced' || calculatorMode === 'compound') && renderAdvancedEngagementOptions()}
-            
-            {/* Extra advanced filters toggle - only in advanced or compound mode */}
-            {(calculatorMode === 'advanced' || calculatorMode === 'compound') && (
-              <TouchableOpacity
-                style={styles.extraFiltersToggle}
-                onPress={() => setExtraFiltersVisible(!extraFiltersVisible)}
-              >
-                <Text style={styles.extraFiltersToggleText}>
-                  {extraFiltersVisible ? 'Hide Extra Filters' : 'Show Extra Filters'}
-                </Text>
-                <FontAwesome 
-                  name={extraFiltersVisible ? 'chevron-up' : 'chevron-down'} 
-                  size={14} 
-                  color="#4A00E0" 
-                />
-              </TouchableOpacity>
+            {/* Advanced options content */}
+            {advancedOptionsVisible && (
+              <>
+                {/* Creator Engagement Score */}
+                <View style={styles.creatorScoreContainer}>
+                  <View style={styles.scoreHeader}>
+                    <Text style={styles.scoreTitle}>Creator Engagement Score</Text>
+                    <Text style={styles.scoreValue}>87/100</Text>
+                  </View>
+                  
+                  <View style={styles.scoreProgressContainer}>
+                    <View style={styles.scoreProgressBar}>
+                      <View style={[styles.scoreProgressFill, { width: '87%' }]} />
+                    </View>
+                  </View>
+                  
+                  <View style={styles.scoreMetricsContainer}>
+                    <View style={styles.scoreMetric}>
+                      <Text style={styles.scoreMetricValue}>92%</Text>
+                      <Text style={styles.scoreMetricLabel}>Response Rate</Text>
+                    </View>
+                    <View style={styles.scoreMetric}>
+                      <Text style={styles.scoreMetricValue}>85%</Text>
+                      <Text style={styles.scoreMetricLabel}>Content Quality</Text>
+                    </View>
+                    <View style={styles.scoreMetric}>
+                      <Text style={styles.scoreMetricValue}>83%</Text>
+                      <Text style={styles.scoreMetricLabel}>Audience Loyalty</Text>
+                    </View>
+                  </View>
+                  
+                  <Text style={styles.scoreBoostText}>
+                    Your engagement score boosts earnings by 32%
+                  </Text>
+                </View>
+                
+                {/* Content Optimization */}
+                <View style={styles.inputContainer}>
+                  <Text style={styles.inputLabel}>Content Quality Score (1-10)</Text>
+                  <TextInput
+                    style={styles.calculatorInput}
+                    keyboardType="numeric"
+                    value={contentQualityScore}
+                    onChangeText={setContentQualityScore}
+                    placeholder="8.5"
+                  />
+                  <Text style={styles.inputHelpText}>Higher quality content gets boosted in the algorithm</Text>
+                </View>
+                
+                <View style={styles.inputContainer}>
+                  <Text style={styles.inputLabel}>Audience Retention Rate (%)</Text>
+                  <TextInput
+                    style={styles.calculatorInput}
+                    keyboardType="numeric"
+                    value={audienceRetentionRate}
+                    onChangeText={setAudienceRetentionRate}
+                    placeholder="72"
+                  />
+                  <Text style={styles.inputHelpText}>Higher retention = higher payout per view</Text>
+                </View>
+                
+                <View style={styles.trendingTopicsContainer}>
+                  <Text style={styles.inputLabel}>Trending Topic Bonus</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.trendingScroll}>
+                    {[
+                      { id: 'ai', name: 'AI', multiplier: 1.8, bonus: '+80%' },
+                      { id: 'nfts', name: 'NFTs', multiplier: 1.3, bonus: '+30%' },
+                      { id: 'finance', name: 'Finance', multiplier: 1.5, bonus: '+50%' },
+                      { id: 'health', name: 'Health', multiplier: 1.2, bonus: '+20%' },
+                      { id: 'gaming', name: 'Gaming', multiplier: 1.6, bonus: '+60%' }
+                    ].map((topic) => (
+                <TouchableOpacity
+                        key={topic.id} 
+                        style={[
+                          styles.trendingTopic,
+                          selectedTrendingTopic === topic.id && styles.trendingTopicSelected
+                        ]}
+                        onPress={() => setSelectedTrendingTopic(topic.id)}
+                      >
+                        <Text style={[
+                          styles.trendingTopicName,
+                          selectedTrendingTopic === topic.id && styles.trendingTopicNameSelected
+                        ]}>
+                          {topic.name}
+                        </Text>
+                        <Text style={[
+                          styles.trendingTopicMultiplier,
+                          selectedTrendingTopic === topic.id && styles.trendingTopicMultiplierSelected
+                        ]}>
+                          {topic.bonus}
+                  </Text>
+                </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              </>
             )}
             
-            {/* Extra advanced filters */}
-            {(calculatorMode === 'advanced' || calculatorMode === 'compound') && renderAdvancedExtraFilters()}
-            
-            {/* Show compound options toggle */}
-            {calculatorMode === 'compound' ? (
-              <TouchableOpacity
-                style={styles.compoundOptionsToggle}
+            {/* Compound options section */}
+            {advancedOptionsVisible && (
+                <TouchableOpacity
+                style={styles.sectionToggleButton}
                 onPress={() => setCompoundOptionsVisible(!compoundOptionsVisible)}
               >
-                <Text style={styles.compoundOptionsToggleText}>
-                  {compoundOptionsVisible ? 'Hide Compound Options' : 'Show Compound Options'}
-                </Text>
-                <FontAwesome 
-                  name={compoundOptionsVisible ? 'chevron-up' : 'chevron-down'} 
-                  size={14} 
-                  color="#4A00E0" 
-                />
-              </TouchableOpacity>
-            ) : null}
-            
-            {/* Compound options */}
-            {calculatorMode === 'compound' && renderReferralEarnings()}
-            
-            {/* Extra compound filters toggle - only in compound mode */}
-            {calculatorMode === 'compound' && (
-              <TouchableOpacity
-                style={styles.extraFiltersToggle}
-                onPress={() => setCompoundExtraFiltersVisible(!compoundExtraFiltersVisible)}
-              >
-                <Text style={styles.extraFiltersToggleText}>
-                  {compoundExtraFiltersVisible ? 'Hide Compound Factors' : 'Show Compound Factors'}
-                </Text>
-                <FontAwesome 
-                  name={compoundExtraFiltersVisible ? 'chevron-up' : 'chevron-down'} 
-                  size={14} 
-                  color="#4A00E0" 
-                />
-              </TouchableOpacity>
+                <LinearGradient
+                  colors={['#FF5722', '#FF8A65']}
+                  start={{x: 0, y: 0}}
+                  end={{x: 1, y: 0}}
+                  style={styles.sectionToggleGradient}
+                >
+                  <Text style={styles.sectionToggleText}>Compound Growth Options</Text>
+                  <FontAwesome 
+                    name={compoundOptionsVisible ? 'chevron-up' : 'chevron-down'} 
+                    size={16} 
+                    color="#FFFFFF" 
+                  />
+                </LinearGradient>
+                </TouchableOpacity>
             )}
             
-            {/* Extra compound filters */}
-            {calculatorMode === 'compound' && renderCompoundExtraFilters()}
+            {/* Compound options content */}
+            {advancedOptionsVisible && compoundOptionsVisible && (
+              <>
+                <View style={styles.compoundContainer}>
+                  <Text style={styles.compoundTitle}>Growth Projections</Text>
+                  
+                  <View style={styles.growthChartPlaceholder}>
+                    <LinearGradient
+                      colors={['rgba(255,87,34,0.8)', 'rgba(255,138,101,0.8)']}
+                      start={{x: 0, y: 0}}
+                      end={{x: 1, y: 1}}
+                      style={styles.growthChart}
+                    >
+                      <Text style={styles.growthChartLabel}>Year-to-Year Revenue Growth</Text>
+                      <Text style={styles.growthChartValue}>+352%</Text>
+                    </LinearGradient>
+              </View>
+                  
+                  {/* Referral Program */}
+                  <View style={styles.referralContainer}>
+                    <Text style={styles.referralTitle}>Referral Program Earnings</Text>
+                    
+                    <View style={styles.referralInfoRow}>
+                      <View style={styles.referralInfoItem}>
+                        <Text style={styles.referralLabel}>Avg. User Earnings</Text>
+                        <Text style={styles.referralValue}>$26.50/mo</Text>
+              </View>
+                      <View style={styles.referralInfoItem}>
+                        <Text style={styles.referralLabel}>Your Commission</Text>
+                        <Text style={styles.referralValue}>5% lifetime</Text>
+                      </View>
+                      <View style={styles.referralInfoItem}>
+                        <Text style={styles.referralLabel}>Per Referral</Text>
+                        <Text style={styles.referralValue}>$1.33/mo</Text>
+              </View>
+            </View>
             
-            {/* Time simulator toggle - only in compound mode */}
-            {calculatorMode === 'compound' && (
-              <TouchableOpacity
-                style={styles.timeSimulatorToggle}
-                onPress={() => setTimeSimulationVisible(!timeSimulationVisible)}
-              >
-                <Text style={styles.timeSimulatorToggleText}>
-                  {timeSimulationVisible ? 'Hide Time Simulator' : 'Show Time Simulator'}
-                </Text>
-                <FontAwesome 
-                  name={timeSimulationVisible ? 'chevron-up' : 'chevron-down'} 
-                  size={14} 
-                  color="#4A00E0" 
-                />
-              </TouchableOpacity>
+                    <View style={styles.inputContainer}>
+                      <Text style={styles.inputLabel}>Number of Referrals</Text>
+                      <TextInput
+                        style={styles.calculatorInput}
+                        keyboardType="numeric"
+                        value={referralCount}
+                        onChangeText={setReferralCount}
+                        placeholder="12"
+                      />
+                      <Text style={styles.inputHelpText}>Monthly referral income: ${(parseInt(referralCount) * 1.33).toFixed(2)}</Text>
+                    </View>
+                    
+                    <View style={styles.referralProgressContainer}>
+                      <View style={styles.referralProgressHeader}>
+                        <Text style={styles.referralProgressTitle}>Referral Tier Progress</Text>
+                        <Text style={styles.referralProgressLevel}>Silver</Text>
+                      </View>
+                      
+                      <View style={styles.referralProgressBar}>
+                        <View style={[styles.referralProgressFill, { width: `${Math.min(100, (parseInt(referralCount) / 30) * 100)}%` }]} />
+                      </View>
+                      
+                      <View style={styles.referralTiersContainer}>
+                        <Text style={styles.referralTierText}>Bronze</Text>
+                        <Text style={styles.referralTierText}>Silver</Text>
+                        <Text style={styles.referralTierText}>Gold</Text>
+                        <Text style={styles.referralTierText}>Platinum</Text>
+                      </View>
+                      
+                      <Text style={styles.referralTierInfo}>
+                        {referralCount}/30 referrals to Gold tier (+7% commission)
+            </Text>
+                    </View>
+                  </View>
+                  
+                  <View style={styles.inputContainer}>
+                    <Text style={styles.inputLabel}>Video Conversion Rate (%)</Text>
+                    <TextInput
+                      style={styles.calculatorInput}
+                      keyboardType="numeric"
+                      value={videoConversionRate}
+                      onChangeText={setVideoConversionRate}
+                      placeholder="3.8"
+                    />
+                    <Text style={styles.inputHelpText}>% of viewers who convert to paying customers</Text>
+                  </View>
+                  
+                  <View style={styles.inputContainer}>
+                    <Text style={styles.inputLabel}>Average Customer Value ($)</Text>
+                    <TextInput
+                      style={styles.calculatorInput}
+                      keyboardType="numeric"
+                      value={customerValue}
+                      onChangeText={setCustomerValue}
+                      placeholder="27.5"
+                    />
+                    <Text style={styles.inputHelpText}>Average $ spent by each customer</Text>
+                  </View>
+                  
+                  <View style={styles.inputContainer}>
+                    <Text style={styles.inputLabel}>Platform Algorithm Boost (%)</Text>
+                    <TextInput
+                      style={styles.calculatorInput}
+                      keyboardType="numeric"
+                      value={algorithmBoost}
+                      onChangeText={setAlgorithmBoost}
+                      placeholder="15"
+                    />
+                    <Text style={styles.inputHelpText}>Boost received from platform algorithm</Text>
+                  </View>
+                </View>
+              </>
             )}
-            
-            {/* Time simulator */}
-            {calculatorMode === 'compound' && renderTimeSimulator()}
             
             {/* Timeframe tabs */}
             {renderTimeframeTabs()}
             
             {/* Display results for selected timeframe */}
             {renderCalculatorResults()}
-            
-            {/* Visualization type toggle when in advanced or compound mode */}
-            {(calculatorMode === 'advanced' || calculatorMode === 'compound') && (
-              <View style={styles.visualizationTypeContainer}>
-                <Text style={styles.visualizationTypeLabel}>Chart Type:</Text>
-                <TouchableOpacity
-                  style={[styles.visualizationTypeButton, visualizationType === 'bar' && styles.visualizationTypeButtonActive]}
-                  onPress={() => setVisualizationType('bar')}
-                >
-                  <FontAwesome name="bar-chart" size={14} color={visualizationType === 'bar' ? '#4A00E0' : '#666'} />
-                  <Text style={[styles.visualizationTypeText, visualizationType === 'bar' && styles.visualizationTypeTextActive]}>
-                    Bar
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.visualizationTypeButton, visualizationType === 'line' && styles.visualizationTypeButtonActive]}
-                  onPress={() => setVisualizationType('line')}
-                >
-                  <FontAwesome name="line-chart" size={14} color={visualizationType === 'line' ? '#4A00E0' : '#666'} />
-                  <Text style={[styles.visualizationTypeText, visualizationType === 'line' && styles.visualizationTypeTextActive]}>
-                    Line
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.visualizationTypeButton, visualizationType === 'pie' && styles.visualizationTypeButtonActive]}
-                  onPress={() => setVisualizationType('pie')}
-                >
-                  <FontAwesome name="pie-chart" size={14} color={visualizationType === 'pie' ? '#4A00E0' : '#666'} />
-                  <Text style={[styles.visualizationTypeText, visualizationType === 'pie' && styles.visualizationTypeTextActive]}>
-                    Pie
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            )}
-            
-            {/* Show dynamic visualization based on calculator mode */}
-            {calculatorMode === 'compound' && renderCompoundGrowth()}
-            {(calculatorMode === 'advanced' || calculatorMode === 'compound') && 
-              (visualizationType === 'bar' ? renderEarningsBarChart() : renderEarningsChart())}
-            
-            <View style={styles.calculatorTips}>
-              <Text style={styles.calculatorTipsTitle}>💡 Earnings Tips</Text>
-              <View style={styles.calculatorTipItem}>
-                <FontAwesome name="check" size={12} color="#4CAF50" style={styles.calculatorTipIcon} />
-                <Text style={styles.calculatorTipText}>Focus on increasing engagement (comments/shares) to boost ad views</Text>
-              </View>
-              <View style={styles.calculatorTipItem}>
-                <FontAwesome name="check" size={12} color="#4CAF50" style={styles.calculatorTipIcon} />
-                <Text style={styles.calculatorTipText}>Upgrade to Pro for higher CPM rates on each ad view</Text>
-              </View>
-              <View style={styles.calculatorTipItem}>
-                <FontAwesome name="check" size={12} color="#4CAF50" style={styles.calculatorTipIcon} />
-                <Text style={styles.calculatorTipText}>Create content that encourages deeper interaction</Text>
-              </View>
-            </View>
-            
-            <TouchableOpacity style={styles.calculatorUpgradeButton}>
-              <LinearGradient
-                colors={['#4A00E0', '#8E2DE2']}
-                start={{x: 0, y: 0}}
-                end={{x: 1, y: 0}}
-                style={styles.calculatorUpgradeGradient}
-              >
-                <Text style={styles.calculatorUpgradeText}>UPGRADE TO PRO FOR 2X EARNINGS</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-            
-            <Text style={styles.calculatorDisclaimer}>
-              * Earnings are calculated based on ad views during user engagement.
-              Higher engagement rates and quality lead to more ad views and increased earnings.
-            </Text>
           </View>
         )}
       </LinearGradient>
@@ -2353,9 +2545,6 @@ const EarningsHubScreen = () => {
         {/* Earnings Calculator */}
         {renderEarningsCalculator()}
         
-        {/* Earnings Analytics */}
-        {renderEarningsChart()}
-        
         {/* Revenue Breakdown */}
         {renderRevenueBreakdown()}
         
@@ -2762,14 +2951,34 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: 5,
   },
+  breakdownInfo: {
+    flex: 1,
+    paddingLeft: 12,
+  },
+  breakdownLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  breakdownProgressRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 2,
+  },
   breakdownType: {
-    fontSize: 12,
-    color: '#666',
+    fontSize: 14,
+    color: '#333',
+    fontWeight: '500',
+  },
+  breakdownAmount: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#333',
   },
   breakdownPercentage: {
     fontSize: 12,
-    fontWeight: 'bold',
-    color: '#333',
+    color: '#666',
   },
   opportunitiesContainer: {
     backgroundColor: 'white',
@@ -4531,7 +4740,430 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#666',
     lineHeight: 16,
-  }
+  },
+  audienceLocationContainer: {
+    marginBottom: 15,
+  },
+  locationTierContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  locationTierButton: {
+    flex: 1,
+    paddingVertical: 10,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+    borderRadius: 8,
+    marginHorizontal: 5,
+  },
+  locationTierButtonActive: {
+    borderColor: '#4A00E0',
+  },
+  locationTierLabel: {
+    fontSize: 14,
+    color: '#333',
+    marginBottom: 4,
+  },
+  locationTierCountries: {
+    fontSize: 12,
+    color: '#666',
+    marginBottom: 4,
+  },
+  locationTierRate: {
+    fontSize: 12,
+    color: '#4A00E0',
+    fontWeight: 'bold',
+  },
+  locationTierRateActive: {
+    color: '#8E2DE2',
+  },
+  sectionToggleButton: {
+    marginVertical: 15,
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  sectionToggleGradient: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  sectionToggleText: {
+    fontSize: 16,
+    color: '#FFFFFF',
+    fontWeight: '600',
+    marginRight: 8,
+  },
+  visualizationButtonContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 10,
+  },
+  visualizationButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 15,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+    borderRadius: 20,
+    marginHorizontal: 5,
+    flex: 1,
+  },
+  visualizationButtonActive: {
+    backgroundColor: '#f0f0ff',
+    borderColor: '#4A00E0',
+  },
+  visualizationText: {
+    fontSize: 14,
+    color: '#666',
+    marginLeft: 5,
+  },
+  visualizationTextActive: {
+    color: '#4A00E0',
+    fontWeight: '600',
+  },
+  locationTierLabelActive: {
+    color: '#4A00E0',
+    fontWeight: '600',
+  },
+  cpmRateContainer: {
+    marginVertical: 15,
+  },
+  cpmLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  cpmRangeLabel: {
+    fontSize: 12,
+    color: '#666',
+  },
+  cpmSliderContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 30,
+  },
+  cpmMinValue: {
+    fontSize: 12,
+    color: '#666',
+    width: 35,
+  },
+  cpmMaxValue: {
+    fontSize: 12,
+    color: '#666',
+    width: 35,
+    textAlign: 'right',
+  },
+  cpmSliderTrack: {
+    flex: 1,
+    height: 4,
+    backgroundColor: '#e0e0e0',
+    borderRadius: 2,
+    marginHorizontal: 8,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  cpmSliderStep: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#e0e0e0',
+    borderWidth: 1,
+    borderColor: '#d0d0d0',
+    marginTop: -6,
+  },
+  cpmSliderStepActive: {
+    backgroundColor: '#4A00E0',
+    borderColor: '#3700A3',
+  },
+  cpmHelpText: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  strategyContainer: {
+    marginVertical: 15,
+  },
+  strategyTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 12,
+  },
+  strategyOptions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  strategyOption: {
+    width: '31%',
+    borderRadius: 10,
+    padding: 12,
+    alignItems: 'center',
+  },
+  strategyName: {
+    fontSize: 13,
+    fontWeight: '500',
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  strategyMultiplier: {
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  inputHelpText: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 4,
+  },
+  trendingTopicsContainer: {
+    marginVertical: 15,
+  },
+  trendingScroll: {
+    marginTop: 10,
+  },
+  trendingTopic: {
+    backgroundColor: '#F0F4FF',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
+    marginRight: 10,
+    borderWidth: 1,
+    borderColor: '#E0E7FF',
+  },
+  trendingTopicName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#4A00E0',
+    marginBottom: 4,
+  },
+  trendingTopicMultiplier: {
+    fontSize: 12,
+    color: '#4CAF50',
+    fontWeight: '500',
+  },
+  trendingTopicSelected: {
+    backgroundColor: '#E0E7FF',
+    borderColor: '#4A00E0',
+  },
+  trendingTopicNameSelected: {
+    color: '#4A00E0',
+    fontWeight: 'bold',
+  },
+  trendingTopicMultiplierSelected: {
+    color: '#4A00E0',
+    fontWeight: 'bold',
+  },
+  compoundContainer: {
+    marginVertical: 15,
+  },
+  compoundTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 12,
+  },
+  growthChartPlaceholder: {
+    height: 120,
+    marginBottom: 15,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  growthChart: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  growthChartLabel: {
+    fontSize: 14,
+    color: 'white',
+    marginBottom: 8,
+  },
+  growthChartValue: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: 'white',
+  },
+  breakdownTotalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  breakdownTotalLabel: {
+    fontSize: 14,
+    color: '#666',
+    fontWeight: '500',
+  },
+  breakdownTotalAmount: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#4A00E0',
+  },
+  breakdownDotsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 5,
+  },
+  breakdownDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  resultMetricsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  resultRateText: {
+    fontSize: 12,
+    color: '#666',
+    fontWeight: '500',
+  },
+  creatorScoreContainer: {
+    marginBottom: 15,
+  },
+  scoreHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 5,
+  },
+  scoreTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
+  },
+  scoreValue: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#4A00E0',
+  },
+  scoreProgressContainer: {
+    height: 10,
+    backgroundColor: '#e0e0e0',
+    borderRadius: 5,
+    overflow: 'hidden',
+    marginBottom: 10,
+  },
+  scoreProgressBar: {
+    height: '100%',
+    width: '100%',
+  },
+  scoreProgressFill: {
+    height: '100%',
+    backgroundColor: '#4A00E0',
+    borderRadius: 5,
+  },
+  scoreMetricsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 5,
+  },
+  scoreMetric: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  scoreMetricValue: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  scoreMetricLabel: {
+    fontSize: 10,
+    color: '#666',
+  },
+  scoreBoostText: {
+    fontSize: 12,
+    color: '#666',
+    fontWeight: '500',
+  },
+  referralContainer: {
+    marginBottom: 15,
+  },
+  referralTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 5,
+  },
+  referralInfoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 5,
+  },
+  referralInfoItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  referralLabel: {
+    fontSize: 12,
+    color: '#666',
+    fontWeight: '500',
+  },
+  referralValue: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  referralProgressContainer: {
+    marginTop: 10,
+    marginBottom: 10,
+  },
+  referralProgressHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  referralProgressTitle: {
+    fontSize: 12,
+    color: '#666',
+    fontWeight: '500',
+  },
+  referralProgressLevel: {
+    fontSize: 12,
+    color: '#FF5722',
+    fontWeight: 'bold',
+  },
+  referralProgressBar: {
+    height: 8,
+    backgroundColor: '#e0e0e0',
+    borderRadius: 4,
+    overflow: 'hidden',
+    marginBottom: 8,
+  },
+  referralProgressFill: {
+    height: '100%',
+    backgroundColor: '#FF5722',
+    borderRadius: 4,
+  },
+  referralTiersContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 5,
+  },
+  referralTierText: {
+    fontSize: 10,
+    color: '#666',
+  },
+  referralTierInfo: {
+    fontSize: 11,
+    color: '#666',
+    textAlign: 'center',
+    marginTop: 5,
+  },
 });
 
 export default EarningsHubScreen; 

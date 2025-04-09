@@ -14,20 +14,24 @@ import {
   SafeAreaView,
   Animated,
   useColorScheme,
+  Platform,
 } from 'react-native';
 
 // Type declarations for vector icon libraries
 declare module 'react-native-vector-icons/MaterialIcons';
 declare module 'react-native-vector-icons/FontAwesome';
 declare module 'react-native-vector-icons/FontAwesome5';
+declare module 'react-native-vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import LinearGradient from 'react-native-linear-gradient';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 
 // Get screen dimensions for responsive layouts
 const SCREEN_WIDTH = Dimensions.get('window').width;
+const SCREEN_HEIGHT = Dimensions.get('window').height;
 
 // Sample data for the file sharing screen
 const FILE_DATA = {
@@ -38,7 +42,7 @@ const FILE_DATA = {
   uploadDate: '2023-10-15',
   uploadedBy: 'John Doe',
   expiryDate: '2023-11-15',
-  url: 'https://i.imgur.com/KQpMuli.jpg',
+  url: 'https://images.pexels.com/photos/3876401/pexels-photo-3876401.jpeg',
   views: 1245,
   downloads: 372,
   comments: [
@@ -55,6 +59,15 @@ const RELATED_FILES = [
   { id: '4', fileName: 'CompressedFiles.zip', fileType: 'zip', thumbnail: '', uploadedBy: 'Sarah Williams' },
   { id: '5', fileName: 'Beach.jpg', fileType: 'image', thumbnail: 'https://i.imgur.com/FQdNGFb.jpg', uploadedBy: 'John Doe' },
   { id: '6', fileName: 'Tutorial.mp4', fileType: 'video', thumbnail: 'https://i.imgur.com/sUpqYG8.jpg', uploadedBy: 'Jane Smith' },
+];
+
+// Add sample creator content for "More from this creator" section
+const CREATOR_CONTENT = [
+  { id: 'c1', title: 'Mountain Sunset', type: 'image', thumbnail: 'https://images.pexels.com/photos/2662116/pexels-photo-2662116.jpeg', likes: 2540 },
+  { id: 'c2', title: 'Urban Photography', type: 'image', thumbnail: 'https://images.pexels.com/photos/1034662/pexels-photo-1034662.jpeg', likes: 1872 },
+  { id: 'c3', title: 'Travel Vlog: Paris', type: 'video', thumbnail: 'https://images.pexels.com/photos/532826/pexels-photo-532826.jpeg', likes: 3215 },
+  { id: 'c4', title: 'Design Portfolio', type: 'pdf', thumbnail: '', likes: 986 },
+  { id: 'c5', title: 'Wildlife Series', type: 'image', thumbnail: 'https://images.pexels.com/photos/247431/pexels-photo-247431.jpeg', likes: 4120 },
 ];
 
 // Define types for file data and comments
@@ -88,9 +101,20 @@ interface RelatedFile {
   uploadedBy: string;
 }
 
+// Add interface for creator content
+interface CreatorContent {
+  id: string;
+  title: string;
+  type: string;
+  thumbnail: string;
+  likes: number;
+}
+
 // Type for component props
 interface FileIconProps {
   fileType: string;
+  size?: number;
+  isPreview?: boolean;
 }
 
 interface AdBannerProps {
@@ -98,37 +122,100 @@ interface AdBannerProps {
 }
 
 // Add FileIcon component for rendering different file type icons
-const FileIcon: React.FC<FileIconProps> = ({ fileType }) => {
+const FileIcon: React.FC<FileIconProps> = ({ fileType, size = 50, isPreview = false }) => {
+  const getIconColor = () => {
   switch(fileType) {
     case 'pdf':
-      return <MaterialIcons name="picture-as-pdf" size={50} color="#FF5722" />;
+        return '#FF5722';
     case 'zip':
     case 'rar':
-      return <MaterialIcons name="folder-zip" size={50} color="#FFC107" />;
+        return '#FFC107';
     case 'video':
-      return <MaterialIcons name="movie" size={50} color="#2196F3" />;
+        return '#2196F3';
+      case 'doc':
+      case 'docx':
+        return '#4285F4';
+      case 'xls':
+      case 'xlsx':
+        return '#0F9D58';
+      case 'ppt':
+      case 'pptx':
+        return '#DB4437';
     case 'image':
     default:
-      return <MaterialIcons name="image" size={50} color="#4CAF50" />;
+        return '#4CAF50';
+    }
+  };
+
+  const getIconName = () => {
+    switch(fileType) {
+      case 'pdf':
+        return 'picture-as-pdf';
+      case 'zip':
+      case 'rar':
+        return 'folder-zip';
+      case 'doc':
+      case 'docx':
+        return 'description';
+      case 'xls':
+      case 'xlsx':
+        return 'table-chart';
+      case 'ppt':
+      case 'pptx':
+        return 'slideshow';
+      case 'video':
+        return 'movie';
+      case 'image':
+      default:
+        return 'image';
+    }
+  };
+
+  if (isPreview) {
+    return (
+      <View style={[styles.fileIconPreview, { backgroundColor: `${getIconColor()}20` }]}>
+        <MaterialIcons name={getIconName()} size={size} color={getIconColor()} />
+      </View>
+    );
   }
+
+  return <MaterialIcons name={getIconName()} size={size} color={getIconColor()} />;
 };
 
 const AdBanner: React.FC<AdBannerProps> = ({ position }) => {
   return (
     <View style={[styles.adBanner, position === 'top' ? styles.adBannerTop : styles.adBannerMiddle]}>
-      <Text style={styles.adBannerText}>Advertisement</Text>
-      {position === 'top' ? (
-        <Text style={{color: '#666', marginTop: 8, fontSize: 12}}>Premium content available</Text>
-      ) : (
-        <View style={{flexDirection: 'row', marginTop: 10}}>
-          <TouchableOpacity style={{backgroundColor: '#4A00E0', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4, marginRight: 10}}>
-            <Text style={{color: '#fff', fontSize: 12}}>UPGRADE NOW</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={{borderColor: '#4A00E0', borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4}}>
-            <Text style={{color: '#4A00E0', fontSize: 12}}>LEARN MORE</Text>
+      <LinearGradient
+        colors={['rgba(33, 150, 243, 0.8)', 'rgba(33, 150, 243, 0.6)']}
+        start={{x: 0, y: 0}}
+        end={{x: 1, y: 0}}
+        style={styles.adGradient}
+      >
+        <View style={styles.adBadge}>
+          <Text style={styles.adBadgeText}>AD</Text>
+        </View>
+        <Image 
+          source={{ uri: position === 'top' 
+            ? 'https://images.pexels.com/photos/5797908/pexels-photo-5797908.jpeg'
+            : 'https://images.pexels.com/photos/6956926/pexels-photo-6956926.jpeg' 
+          }}
+          style={styles.adImage}
+          resizeMode="cover"
+        />
+        <View style={styles.adContent}>
+          <Text style={styles.adTitle}>
+            {position === 'top' ? 'Premium File Sharing' : 'Upgrade Your Experience'}
+          </Text>
+          <Text style={styles.adDescription}>
+            {position === 'top' 
+              ? 'Unlimited cloud storage and faster downloads' 
+              : 'Get more features with our premium plan'}
+          </Text>
+          <TouchableOpacity style={styles.adButton}>
+            <Text style={styles.adButtonText}>LEARN MORE</Text>
           </TouchableOpacity>
         </View>
-      )}
+      </LinearGradient>
     </View>
   );
 };
@@ -149,10 +236,12 @@ const FileShareScreen = () => {
   const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [comment, setComment] = useState('');
+  const [creatorContent, setCreatorContent] = useState<CreatorContent[]>(CREATOR_CONTENT);
   
   // Use regular React Native Animated API instead of Reanimated
   const downloadButtonScale = useRef(new Animated.Value(1)).current;
   const floatingButtonY = useRef(new Animated.Value(0)).current;
+  const headerOpacity = useRef(new Animated.Value(1)).current; // Start with visible header
   
   // Regular React Native Animated styles
   const downloadButtonAnimStyle = {
@@ -161,6 +250,10 @@ const FileShareScreen = () => {
   
   const floatingButtonAnimStyle = {
     transform: [{ translateY: floatingButtonY }]
+  };
+
+  const headerBackgroundStyle = {
+    opacity: headerOpacity
   };
   
   // Simulate loading effect
@@ -209,8 +302,20 @@ const FileShareScreen = () => {
         duration: 150,
         useNativeDriver: true
       }).start();
+
+      Animated.timing(headerOpacity, {
+        toValue: 1,
+        duration: 200,
+        useNativeDriver: true
+      }).start();
     } else {
       Animated.timing(floatingButtonY, {
+        toValue: 0,
+        duration: 150,
+        useNativeDriver: true
+      }).start();
+
+      Animated.timing(headerOpacity, {
         toValue: 0,
         duration: 150,
         useNativeDriver: true
@@ -321,6 +426,15 @@ const FileShareScreen = () => {
               style={styles.imagePreview}
               resizeMode="contain"
             />
+            <View style={styles.imageOverlayControls}>
+              <TouchableOpacity style={styles.imageControlButton}>
+                <Ionicons name="expand-outline" size={24} color="#fff" />
+              </TouchableOpacity>
+              <View style={styles.imageInfoBadge}>
+                <MaterialIcons name="high-quality" size={16} color="#fff" />
+                <Text style={styles.imageInfoText}>HD</Text>
+              </View>
+            </View>
           </View>
         );
       case 'video':
@@ -328,15 +442,24 @@ const FileShareScreen = () => {
           <TouchableOpacity 
             style={styles.videoPreviewContainer}
             onPress={() => setIsVideoPlaying(true)}
+            activeOpacity={0.9}
           >
             <Image 
               source={{ uri: fileData.url }} 
               style={styles.videoPreview}
               resizeMode="cover"
             />
+            <View style={styles.videoOverlay}>
             <View style={styles.playButtonOverlay}>
-              <View style={styles.playButton}>
-                <MaterialIcons name="play-arrow" size={40} color="#fff" />
+                <TouchableOpacity style={styles.playButton} activeOpacity={0.8}>
+                  <Ionicons name="play" size={40} color="#fff" />
+                </TouchableOpacity>
+              </View>
+              <View style={styles.videoDurationBadge}>
+                <Text style={styles.videoDurationText}>03:45</Text>
+              </View>
+              <View style={styles.videoQualityBadge}>
+                <Text style={styles.videoQualityText}>1080p</Text>
               </View>
             </View>
           </TouchableOpacity>
@@ -346,26 +469,41 @@ const FileShareScreen = () => {
           <TouchableOpacity 
             style={styles.documentPreviewContainer}
             onPress={() => setIsPdfPreviewOpen(true)}
+            activeOpacity={0.9}
           >
-            <FileIcon fileType="pdf" />
-            <Text style={styles.previewText}>Preview PDF</Text>
+            <FileIcon fileType="pdf" size={70} isPreview={true} />
+            <Text style={styles.previewText}>{fileData.fileName}</Text>
+            <View style={styles.pdfPreviewActions}>
+              <TouchableOpacity style={styles.pdfActionButton}>
+                <Ionicons name="eye-outline" size={20} color="#FF5722" />
+                <Text style={styles.pdfActionText}>Preview</Text>
+              </TouchableOpacity>
+              <View style={styles.pdfActionSeparator} />
+              <TouchableOpacity style={styles.pdfActionButton}>
+                <Ionicons name="download-outline" size={20} color="#FF5722" />
+                <Text style={styles.pdfActionText}>Download</Text>
+              </TouchableOpacity>
+            </View>
           </TouchableOpacity>
         );
       case 'zip':
       case 'rar':
         return (
           <View style={styles.documentPreviewContainer}>
-            <FileIcon fileType="zip" />
-            <Text style={styles.previewText}>Compressed File</Text>
+            <FileIcon fileType="zip" size={70} isPreview={true} />
+            <Text style={styles.previewText}>{fileData.fileName}</Text>
+            <View style={styles.archiveInfo}>
+              <Text style={styles.archiveInfoText}>Contains 12 files · 5 folders</Text>
+            </View>
             <TouchableOpacity style={styles.extractButton}>
-              <Text style={styles.extractButtonText}>Extract</Text>
+              <Text style={styles.extractButtonText}>Extract Files</Text>
             </TouchableOpacity>
           </View>
         );
       default:
         return (
           <View style={styles.documentPreviewContainer}>
-            <FileIcon fileType={fileData.fileType} />
+            <FileIcon fileType={fileData.fileType} size={70} isPreview={true} />
             <Text style={styles.previewText}>{fileData.fileName}</Text>
           </View>
         );
@@ -389,276 +527,438 @@ const FileShareScreen = () => {
     );
   };
   
+  // Add a renderCreatorContentItem function for the horizontal scroll
+  const renderCreatorContentItem = ({ item }: { item: CreatorContent }) => {
   return (
-    <SafeAreaView style={[styles.container, isDarkMode ? styles.containerDark : {}]}>
-      <StatusBar
-        backgroundColor="transparent"
-        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
-        translucent
-      />
-      
-      {/* Modern Header with gradient background */}
-      <LinearGradient
-        colors={isDarkMode ? ['#1a1a2e', '#16213e'] : ['#f0f2f5', '#e6e9f0']}
-        style={[styles.header, { marginTop: statusBarHeight }]}
+      <TouchableOpacity style={styles.creatorContentItem}>
+        <View style={styles.creatorThumbnailContainer}>
+          {item.thumbnail ? (
+            <Image source={{ uri: item.thumbnail }} style={styles.creatorThumbnail} resizeMode="cover" />
+          ) : (
+            <View style={[styles.creatorThumbnailPlaceholder, { backgroundColor: item.type === 'pdf' ? '#FF5722' : '#4CAF50' }]}>
+              <FileIcon fileType={item.type} size={30} />
+            </View>
+          )}
+          <View style={styles.creatorContentType}>
+            <MaterialIcons 
+              name={item.type === 'video' ? 'videocam' : item.type === 'pdf' ? 'picture-as-pdf' : 'image'} 
+              size={14} 
+              color="#FFFFFF" 
+            />
+          </View>
+        </View>
+        <Text style={styles.creatorContentTitle} numberOfLines={1}>{item.title}</Text>
+        <View style={styles.creatorContentStats}>
+          <MaterialIcons name="favorite" size={12} color="#FF4081" />
+          <Text style={styles.creatorContentLikes}>{item.likes > 999 ? `${(item.likes/1000).toFixed(1)}K` : item.likes}</Text>
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
+  // Inside renderFileContent function, add the buttons section with larger circular buttons
+  const renderCircularButtons = () => (
+    <View style={styles.circularButtonsContainer}>
+      <TouchableOpacity 
+        style={styles.circularButton} 
+        onPress={() => handleShareFile()}
       >
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
+      <LinearGradient
+          colors={['#2196F3', '#4FC3F7']}
+          start={{x: 0, y: 0}}
+          end={{x: 1, y: 1}}
+          style={styles.circularButtonInner}
         >
-          <MaterialIcons name="arrow-back" size={24} color={isDarkMode ? '#fff' : '#333'} />
+          <MaterialIcons name="share" size={30} color="#FFFFFF" />
+        </LinearGradient>
+        <Text style={styles.circularButtonText} numberOfLines={1}>Share</Text>
+      </TouchableOpacity>
+      
+        <TouchableOpacity 
+        style={styles.circularButton} 
+        onPress={() => handleDownloadFile()}
+      >
+        <LinearGradient
+          colors={['#FF5722', '#FF8A65']}
+          start={{x: 0, y: 0}}
+          end={{x: 1, y: 1}}
+          style={styles.circularButtonInner}
+        >
+          <MaterialIcons name="file-download" size={30} color="#FFFFFF" />
+        </LinearGradient>
+        <Text style={styles.circularButtonText} numberOfLines={1}>Download</Text>
         </TouchableOpacity>
         
-        <View style={styles.titleContainer}>
-          <Text style={[styles.headerTitle, isDarkMode && styles.headerTitleDark]} numberOfLines={1} ellipsizeMode="tail">
-            {fileData.fileName}
-          </Text>
-          <Text style={[styles.fileTypeText, isDarkMode && styles.fileTypeTextDark]}>
-            {fileData.fileSize} • {fileData.uploadDate}
-          </Text>
-        </View>
-        
-        <View style={styles.headerButtons}>
-          <TouchableOpacity style={styles.headerButton}>
-            <MaterialIcons name="search" size={22} color={isDarkMode ? '#e0e0e0' : '#555'} />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.headerButton}>
-            <MaterialIcons name="more-vert" size={22} color={isDarkMode ? '#e0e0e0' : '#555'} />
-          </TouchableOpacity>
-        </View>
-      </LinearGradient>
-      
-      <ScrollView 
-        style={styles.scrollView} 
-        showsVerticalScrollIndicator={false}
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
+      <TouchableOpacity 
+        style={styles.circularButton}
+        onPress={() => handleFavoriteFile()}
       >
-        {/* Premium Subscription Banner */}
-        <View style={styles.premiumBanner}>
-          <View style={styles.premiumBannerContent}>
-            <FontAwesome5 name="crown" size={16} color="#FFD700" />
-            <Text style={styles.premiumBannerText}>Premium gets you 5x faster downloads</Text>
-          </View>
-          <TouchableOpacity style={styles.premiumButton}>
-            <Text style={styles.premiumButtonText}>Try Free</Text>
-          </TouchableOpacity>
+        <LinearGradient
+          colors={['#673AB7', '#9575CD']}
+          start={{x: 0, y: 0}}
+          end={{x: 1, y: 1}}
+          style={styles.circularButtonInner}
+        >
+          <MaterialIcons name="favorite" size={30} color="#FFFFFF" />
+        </LinearGradient>
+        <Text style={styles.circularButtonText} numberOfLines={1}>Favorite</Text>
+      </TouchableOpacity>
+        </View>
+  );
+
+  // Add this function to render the file content with the new banner and circular buttons
+  const renderFileContent = () => {
+    return (
+      <View style={styles.fileContentContainer}>
+        {/* Add the ad banner at the top */}
+        <AdBanner position="top" />
+        
+        {/* Main file preview */}
+        <View style={styles.filePreviewContainer}>
+          {fileData.fileType === 'image' ? (
+            <Image 
+              source={{ uri: fileData.url }} 
+              style={styles.filePreviewImage}
+              resizeMode="cover"
+            />
+          ) : (
+            <FileIcon fileType={fileData.fileType} size={80} isPreview={true} />
+          )}
         </View>
         
-        {/* Main Content Section */}
-        <View style={[styles.mainContent, isDarkMode && styles.mainContentDark]}>
-          {/* Modern File Preview Card */}
-          <View style={styles.filePreviewWrapper}>
-            {renderFilePreview()}
+        {/* Add circular buttons below the image */}
+        {renderCircularButtons()}
+        
+        {/* File information card */}
+        <View style={styles.fileInfoCard}>
+          <View style={styles.fileInfoHeader}>
+            <Text style={styles.fileName}>{fileData.fileName}</Text>
+            <View style={styles.fileInfoMeta}>
+              <View style={styles.fileTypeContainer}>
+                <FileIcon fileType={fileData.fileType} size={18} />
+                <Text style={styles.fileType}>{fileData.fileType.toUpperCase()}</Text>
+          </View>
+              <Text style={styles.fileSize}>{fileData.fileSize}</Text>
+            </View>
+        </View>
+        
+          <View style={styles.fileDetailRow}>
+            <Text style={styles.fileDetailLabel}>Uploaded by:</Text>
+            <Text style={styles.fileDetailValue}>{fileData.uploadedBy}</Text>
           </View>
           
-          {/* Enhanced File Details */}
-          <View style={styles.fileDetailsCard}>
-            <View style={styles.fileHeaderSection}>
-              <Text style={[styles.fileName, isDarkMode && styles.fileNameDark]} numberOfLines={2}>
-                {fileData.fileName}
-              </Text>
-              
-              <View style={styles.fileStatsContainer}>
-                <View style={styles.fileStatItem}>
-                  <MaterialIcons name="insert-drive-file" size={16} color="#666" />
-                  <Text style={styles.fileStatText}>{fileData.fileSize}</Text>
+          <View style={styles.fileDetailRow}>
+            <Text style={styles.fileDetailLabel}>Upload date:</Text>
+            <Text style={styles.fileDetailValue}>{fileData.uploadDate}</Text>
+          </View>
+          
+          {fileData.expiryDate && (
+            <View style={styles.fileDetailRow}>
+              <Text style={styles.fileDetailLabel}>Expires on:</Text>
+              <Text style={styles.fileDetailValue}>{fileData.expiryDate}</Text>
+                </View>
+          )}
+          
+          <View style={styles.statsContainer}>
+            <View style={styles.statItem}>
+              <MaterialIcons name="visibility" size={20} color="#666" />
+              <Text style={styles.statValue}>{fileData.views}</Text>
+              <Text style={styles.statLabel}>Views</Text>
                 </View>
                 
-                <View style={styles.fileStatItem}>
-                  <MaterialIcons name="access-time" size={16} color="#666" />
-                  <Text style={styles.fileStatText}>{fileData.uploadDate}</Text>
-                </View>
-                
-                <View style={styles.fileStatItem}>
-                  <MaterialIcons name="person" size={16} color="#666" />
-                  <Text style={styles.fileStatText}>{fileData.uploadedBy}</Text>
+            <View style={styles.statItem}>
+              <MaterialIcons name="file-download" size={20} color="#666" />
+              <Text style={styles.statValue}>{fileData.downloads}</Text>
+              <Text style={styles.statLabel}>Downloads</Text>
+            </View>
+            
+            <View style={styles.statItem}>
+              <MaterialIcons name="comment" size={20} color="#666" />
+              <Text style={styles.statValue}>{fileData.comments.length}</Text>
+              <Text style={styles.statLabel}>Comments</Text>
+            </View>
                 </View>
               </View>
               
-              {fileData.expiryDate && (
-                <View style={styles.expiryContainer}>
-                  <MaterialIcons name="timer" size={16} color="#FF5722" />
-                  <Text style={styles.expiryText}>Expires on {fileData.expiryDate}</Text>
+        {/* Add a middle banner ad */}
+        <AdBanner position="middle" />
+        
+        {/* More from this creator section */}
+        <View style={styles.sectionContainer}>
+          <Text style={styles.sectionTitle}>More from this creator</Text>
+          <ScrollView 
+            horizontal 
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.creatorContentList}
+          >
+            {creatorContent.map((content) => (
+              <TouchableOpacity key={content.id} style={styles.creatorContentItem}>
+                {content.thumbnail ? (
+                  <Image 
+                    source={{ uri: content.thumbnail }} 
+                    style={styles.creatorContentThumbnail}
+                  />
+                ) : (
+                  <View style={styles.creatorContentPlaceholder}>
+                    <FileIcon fileType={content.type} size={32} />
                 </View>
               )}
+                <Text style={styles.creatorContentTitle} numberOfLines={2}>{content.title}</Text>
+                <View style={styles.creatorContentFooter}>
+                  <MaterialIcons name="favorite" size={14} color="#FF5722" />
+                  <Text style={styles.creatorContentLikes}>{content.likes}</Text>
             </View>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
           </View>
           
-          {/* Enhanced Download Section */}
-          <View style={styles.downloadSection}>
-            <View style={styles.viewsContainer}>
-              <MaterialIcons name="visibility" size={20} color={isDarkMode ? '#aaa' : '#666'} />
-              <Text style={[styles.viewsText, isDarkMode && styles.viewsTextDark]}>
-                {fileData.views} views
-              </Text>
+        {/* Related files section */}
+        <View style={styles.sectionContainer}>
+          <Text style={styles.sectionTitle}>Related Files</Text>
+          {relatedFiles.map((file) => (
+            <TouchableOpacity key={file.id} style={styles.relatedFileItem}>
+              <View style={styles.relatedFileIcon}>
+                {file.thumbnail && file.fileType === 'image' ? (
+                  <Image 
+                    source={{ uri: file.thumbnail }}
+                    style={styles.relatedFileThumbnail}
+                  />
+                ) : (
+                  <FileIcon fileType={file.fileType} size={24} />
+                )}
             </View>
-            
-            {/* High-Contrast Download Button */}
-            <View style={styles.downloadButtonContainer}>
-              <Animated.View style={downloadButtonAnimStyle}>
-                <TouchableOpacity 
-                  style={styles.downloadButton} 
-                  onPress={handleDownload} 
-                  activeOpacity={0.85}
-                >
+              <View style={styles.relatedFileInfo}>
+                <Text style={styles.relatedFileName}>{file.fileName}</Text>
+                <Text style={styles.relatedFileUploader}>Uploaded by {file.uploadedBy}</Text>
+              </View>
+              <MaterialIcons name="chevron-right" size={24} color="#999" />
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+    );
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
+      
+      {/* Space for status bar */}
+      <View style={{ height: StatusBar.currentHeight || 0 }} />
+      
+      {/* Premium Header with Gradient Background */}
                   <LinearGradient
                     colors={['#4A00E0', '#8E2DE2']}
                     start={{x: 0, y: 0}}
                     end={{x: 1, y: 0}}
-                    style={styles.downloadGradient}
+        style={styles.premiumHeader}
                   >
-                    <MaterialIcons name="file-download" size={24} color="#fff" />
-                    <Text style={styles.downloadText}>Download Now</Text>
-                  </LinearGradient>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <MaterialIcons name="arrow-back" size={24} color="#FFFFFF" />
                 </TouchableOpacity>
-              </Animated.View>
+        <Text style={styles.headerTitle} numberOfLines={1}>{fileData.fileName}</Text>
+        <TouchableOpacity style={styles.headerActionButton}>
+          <MaterialIcons name="more-vert" size={24} color="#FFFFFF" />
+                </TouchableOpacity>
+      </LinearGradient>
+      
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        style={styles.scrollContainer}
+        contentContainerStyle={styles.contentContainer}
+      >
+        {/* Main image container with premium spacing */}
+        <View style={styles.mainImageWrapper}>
+          <View style={styles.mainImageContainer}>
+            {isLoading ? (
+              <View style={styles.loaderContainer}>
+                <ActivityIndicator size="large" color="#4A00E0" />
+              </View>
+            ) : (
+              fileData.fileType === 'image' ? (
+                <Image 
+                  source={{ uri: fileData.url }} 
+                  style={styles.mainImage}
+                  resizeMode="contain"
+                />
+              ) : (
+                <View style={styles.filePreviewContainer}>
+                  <FileIcon fileType={fileData.fileType} size={80} isPreview />
+                </View>
+              )
+            )}
+          </View>
+        </View>
+        
+        {/* Terabox-inspired premium info card */}
+        <View style={styles.premiumInfoCard}>
+          <View style={styles.premiumInfoHeader}>
+            <View style={styles.modernFileInfo}>
+              <Text style={styles.premiumFileName}>{fileData.fileName}</Text>
+              <View style={styles.fileTypeChipPremium}>
+                <FileIcon fileType={fileData.fileType} size={16} />
+                <Text style={styles.fileTypeTextPremium}>{fileData.fileType.toUpperCase()}</Text>
+              </View>
+              <View style={styles.premiumFileMetaRow}>
+                <Text style={styles.premiumFileSize}>{fileData.fileSize}</Text>
+                <Text style={styles.fileMetaDot}>•</Text>
+                <Text style={styles.premiumFileDate}>Uploaded on {fileData.uploadDate}</Text>
+              </View>
             </View>
-            
-            {/* Download Speed Notice */}
-            <View style={styles.downloadSpeedNotice}>
-              <MaterialIcons name="info-outline" size={16} color="#666" />
-              <Text style={styles.downloadSpeedText}>Regular download speed: ~3.2 MB/s</Text>
-            </View>
-            <View style={styles.shareContainer}>
-              <Text style={[styles.shareTitle, isDarkMode && styles.shareTitleDark]}>Share via:</Text>
-              <View style={styles.shareButtons}>
-                <TouchableOpacity 
-                  style={[styles.shareButton, { backgroundColor: '#25D366' }]}
-                  onPress={() => handleShare('WhatsApp')}
-                >
-                  <FontAwesome name="whatsapp" size={18} color="#fff" />
-                </TouchableOpacity>
-                
-                <TouchableOpacity 
-                  style={[styles.shareButton, { backgroundColor: '#0088cc' }]}
-                  onPress={() => handleShare('Telegram')}
-                >
-                  <FontAwesome name="telegram" size={18} color="#fff" />
-                </TouchableOpacity>
-                
-                <TouchableOpacity 
-                  style={[styles.shareButton, { backgroundColor: '#1DA1F2' }]}
-                  onPress={() => handleShare('Twitter')}
-                >
-                  <FontAwesome name="twitter" size={18} color="#fff" />
-                </TouchableOpacity>
-                
-                <TouchableOpacity 
-                  style={[styles.shareButton, { backgroundColor: '#3b5998' }]}
-                  onPress={() => handleShare('Facebook')}
-                >
-                  <FontAwesome name="facebook" size={18} color="#fff" />
-                </TouchableOpacity>
+          </View>
+          
+          <View style={styles.premiumStatsContainer}>
+            <View style={styles.premiumStatItem}>
+              <View style={styles.premiumStatIconContainer}>
+                <MaterialIcons name="visibility" size={18} color="#FFFFFF" />
+              </View>
+              <View style={styles.premiumStatTextContainer}>
+                <Text style={styles.premiumStatValue} numberOfLines={1}>{fileData.views.toLocaleString()}</Text>
+                <Text style={styles.premiumStatLabel}>Views</Text>
               </View>
             </View>
             
-            <TouchableOpacity 
-              style={styles.reportButton}
-              onPress={handleReport}
-            >
-              <MaterialIcons name="flag" size={16} color="#FF5722" />
-              <Text style={styles.reportText}>Report Content</Text>
-            </TouchableOpacity>
+            <View style={styles.premiumStatDivider} />
+            
+            <View style={styles.premiumStatItem}>
+              <View style={styles.premiumStatIconContainer}>
+                <MaterialIcons name="file-download" size={18} color="#FFFFFF" />
+              </View>
+              <View style={styles.premiumStatTextContainer}>
+                <Text style={styles.premiumStatValue} numberOfLines={1}>{fileData.downloads?.toLocaleString() || 0}</Text>
+                <Text style={styles.premiumStatLabel}>Downloads</Text>
           </View>
         </View>
         
-        {/* Advertisement Banner 2 */}
-        <AdBanner position="middle" />
-        
-        {/* Comments Section */}
-        <View style={[styles.commentsSection, isDarkMode && styles.commentsSectionDark]}>
-          <Text style={[styles.sectionTitle, isDarkMode && styles.sectionTitleDark]}>
-            Comments ({fileData.comments.length})
-          </Text>
-          
-          <View style={styles.commentInputContainer}>
-            <TextInput
-              style={[styles.commentInput, isDarkMode && styles.commentInputDark]}
-              placeholder="Add a comment..."
-              placeholderTextColor={isDarkMode ? '#999' : '#ccc'}
-              value={comment}
-              onChangeText={setComment}
-              multiline
-            />
-            <TouchableOpacity 
-              style={[
-                styles.commentSubmitButton, 
-                comment.trim() === '' && styles.commentSubmitButtonDisabled
-              ]}
-              onPress={handleCommentSubmit}
-              disabled={comment.trim() === ''}
-            >
-              <MaterialIcons 
-                name="send" 
-                size={20} 
-                color={comment.trim() === '' ? '#ccc' : '#4A00E0'} 
-              />
-            </TouchableOpacity>
+            <View style={styles.premiumStatDivider} />
+            
+            <View style={styles.premiumStatItem}>
+              <View style={styles.premiumStatIconContainer}>
+                <MaterialIcons name="person" size={18} color="#FFFFFF" />
+              </View>
+              <View style={styles.premiumStatTextContainer}>
+                <Text style={styles.premiumStatValue} numberOfLines={1}>{fileData.uploadedBy}</Text>
+                <Text style={styles.premiumStatLabel}>Uploader</Text>
+              </View>
+            </View>
           </View>
           
-          {fileData.comments.length > 0 ? (
-            <View style={styles.commentsList}>
-              {fileData.comments.map((commentItem) => (
-                <View key={commentItem.id} style={styles.commentItem}>
-                  <View style={styles.commentHeader}>
-                    <Text style={[styles.commentUsername, isDarkMode && styles.commentUsernameDark]}>
-                      {commentItem.username}
-                    </Text>
-                    <Text style={styles.commentTimestamp}>{commentItem.timestamp}</Text>
+          <View style={styles.premiumActionButtons}>
+            <TouchableOpacity style={styles.premiumPrimaryButton}>
+              <LinearGradient
+                colors={['#4A00E0', '#8E2DE2']}
+                start={{x: 0, y: 0}}
+                end={{x: 1, y: 0}}
+                style={styles.premiumButtonGradient}
+              >
+                <MaterialIcons name="file-download" size={24} color="#FFFFFF" />
+                <Text style={styles.premiumButtonText}>Download Now</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+            
+            <View style={styles.premiumSecondaryButtons}>
+              <TouchableOpacity style={styles.premiumIconButton}>
+                <MaterialIcons name="share" size={22} color="#4A00E0" />
+              </TouchableOpacity>
+              
+              <TouchableOpacity style={styles.premiumIconButton}>
+                <MaterialIcons name="bookmark-border" size={22} color="#4A00E0" />
+              </TouchableOpacity>
+              
+              <TouchableOpacity style={styles.premiumIconButton}>
+                <MaterialIcons name="content-copy" size={22} color="#4A00E0" />
+            </TouchableOpacity>
+            </View>
+          </View>
+          </View>
+          
+        {/* Advertisement with card design */}
+        <View style={styles.premiumAdContainer}>
+          <View style={styles.adBadge}>
+            <Text style={styles.adBadgeText}>ADVERTISEMENT</Text>
                   </View>
-                  <Text style={[styles.commentText, isDarkMode && styles.commentTextDark]}>
-                    {commentItem.text}
+          <Image 
+            source={{ uri: 'https://images.pexels.com/photos/5797908/pexels-photo-5797908.jpeg' }} 
+            style={styles.premiumAdImage}
+            resizeMode="cover"
+          />
+          <View style={styles.premiumAdContent}>
+            <Text style={styles.premiumAdTitle}>Premium Cloud Storage</Text>
+            <Text style={styles.premiumAdDescription}>
+              Store and share your files with our premium cloud storage solution. 
+              Get 2TB of storage, enhanced security, and faster downloads.
                   </Text>
+            <TouchableOpacity style={styles.premiumAdButton}>
+              <LinearGradient
+                colors={['#4A00E0', '#8E2DE2']}
+                start={{x: 0, y: 0}}
+                end={{x: 1, y: 0}}
+                style={styles.premiumAdButtonGradient}
+              >
+                <Text style={styles.premiumAdButtonText}>GET PREMIUM</Text>
+              </LinearGradient>
+            </TouchableOpacity>
                 </View>
-              ))}
             </View>
-          ) : (
-            <View style={styles.noCommentsContainer}>
-              <Text style={styles.noCommentsText}>No comments yet. Be the first to comment!</Text>
-            </View>
-          )}
-        </View>
         
-        {/* Related Content Section */}
-        <View style={[styles.relatedSection, isDarkMode && styles.relatedSectionDark]}>
-          <Text style={[styles.sectionTitle, isDarkMode && styles.sectionTitleDark]}>
-            Related Content
-          </Text>
+        {/* More from this creator section - Fixed */}
+        <View style={styles.creatorSection}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>More from {fileData.uploadedBy}</Text>
+            <TouchableOpacity style={styles.seeAllButton}>
+              <Text style={styles.seeAllText}>See all</Text>
+              <MaterialIcons name="chevron-right" size={16} color="#4A00E0" />
+            </TouchableOpacity>
+        </View>
           
           <FlatList
-            data={relatedFiles}
-            renderItem={renderRelatedFileItem}
-            keyExtractor={(item) => item.id}
+            data={creatorContent}
+            renderItem={renderCreatorContentItem}
+            keyExtractor={item => item.id}
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.relatedFilesContainer}
+            contentContainerStyle={{paddingHorizontal: 12}}
           />
         </View>
         
-        {/* Bottom Spacer */}
-        <View style={styles.bottomSpacer} />
-      </ScrollView>
-      
-      {/* Floating Upload Button */}
-      <Animated.View style={[styles.floatingButtonContainer, floatingButtonAnimStyle]}>
-        <TouchableOpacity 
-          style={styles.floatingButton}
-          onPress={handleUploadPress}
-          activeOpacity={0.8}
-        >
-          <LinearGradient
-            colors={['#4A00E0', '#8E2DE2']}
-            start={{x: 0, y: 0}}
-            end={{x: 1, y: 1}}
-            style={styles.floatingButtonGradient}
-          >
-            <MaterialIcons name="file-upload" size={24} color="#fff" />
-          </LinearGradient>
+        {/* Enhanced Related files with larger items */}
+        <View style={styles.relatedFilesSection}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Related Files</Text>
+            <TouchableOpacity style={styles.seeAllButton}>
+              <Text style={styles.seeAllText}>See all</Text>
+              <MaterialIcons name="chevron-right" size={16} color="#4A00E0" />
         </TouchableOpacity>
-      </Animated.View>
-      
-      {/* Modals for video and PDF preview would go here */}
+          </View>
+          
+          <View style={styles.enhancedRelatedFiles}>
+            {relatedFiles.map((file) => (
+              <TouchableOpacity key={file.id} style={styles.enhancedRelatedFileItem}>
+                <View style={styles.enhancedFileThumbnail}>
+                  {file.thumbnail ? (
+                    <Image source={{ uri: file.thumbnail }} style={styles.enhancedFileImage} />
+                  ) : (
+                    <View style={styles.enhancedFileIconContainer}>
+                      <FileIcon fileType={file.fileType} size={40} isPreview />
+                    </View>
+                  )}
+                </View>
+                <View style={styles.enhancedFileInfo}>
+                  <Text style={styles.enhancedFileName}>{file.fileName}</Text>
+                  <View style={styles.enhancedFileDetails}>
+                    <View style={styles.enhancedFileTypeChip}>
+                      <FileIcon fileType={file.fileType} size={14} />
+                      <Text style={styles.enhancedFileTypeText}>{file.fileType.toUpperCase()}</Text>
+                    </View>
+                    <Text style={styles.enhancedFileUploader}>{file.uploadedBy}</Text>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 };
@@ -666,529 +966,646 @@ const FileShareScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#F5F7FA',
   },
-  containerDark: {
-    backgroundColor: '#121212',
+  scrollContainer: {
+    flex: 1,
   },
-  header: {
+  contentContainer: {
+    paddingBottom: 30,
+  },
+  premiumHeader: {
+    height: 60,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 11,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
-    backgroundColor: '#fff',
-    elevation: 2,
-  },
-  headerDark: {
-    backgroundColor: '#1E1E1E',
-    borderBottomColor: '#333',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
   },
   backButton: {
-    padding: 8,
-    borderRadius: 20,
-  },
-  titleContainer: {
-    flex: 1,
-    marginHorizontal: 16,
+    padding: 10,
+    marginRight: 8,
   },
   headerTitle: {
-    fontSize: 17,
-    fontWeight: 'bold',
-    color: '#000',
-    marginBottom: 2,
-  },
-  headerTitleDark: {
-    color: '#fff',
-  },
-  fileTypeText: {
-    fontSize: 12,
-    color: '#666',
-  },
-  fileTypeTextDark: {
-    color: '#aaa',
-  },
-  headerButtons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  headerButton: {
-    padding: 8,
-    marginLeft: 8,
-    borderRadius: 20,
-  },
-  menuButton: {
-    padding: 8,
-    borderRadius: 20,
-  },
-  scrollView: {
     flex: 1,
-    backgroundColor: 'transparent',
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
-  adBanner: {
-    width: '100%',
-    height: 90,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#f5f5f5',
+  headerActionButton: {
+    padding: 10,
   },
-  adBannerTop: {
-    marginBottom: 16,
-  },
-  adBannerMiddle: {
-    marginVertical: 16,
-    height: 120,
-  },
-  adBannerText: {
-    color: '#999',
-    fontSize: 14,
-  },
-  mainContent: {
-    backgroundColor: '#fff',
-    margin: 16,
+  mainImageWrapper: {
+    marginTop: 16,
+    marginHorizontal: 16,
     borderRadius: 16,
     overflow: 'hidden',
     elevation: 3,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
-    shadowRadius: 8,
-  },
-  mainContentDark: {
-    backgroundColor: '#1E1E1E',
-  },
-  filePreviewWrapper: {
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    overflow: 'hidden',
-  },
-  premiumBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#f0f8ff',
-    padding: 12,
-    marginHorizontal: 16,
-    marginTop: 16,
-    borderRadius: 12,
-    borderLeftWidth: 4,
-    borderLeftColor: '#4A00E0',
-  },
-  premiumBannerContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  premiumBannerText: {
-    fontSize: 14,
-    color: '#333',
-    marginLeft: 8,
-  },
-  premiumButton: {
-    backgroundColor: '#4A00E0',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-  },
-  premiumButtonText: {
-    color: '#fff',
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  filePreviewLoading: {
-    height: 250,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#f9f9f9',
-    borderRadius: 12,
-    marginBottom: 16,
-  },
-  imagePreviewContainer: {
-    height: 250,
-    borderRadius: 12,
-    overflow: 'hidden',
-    marginBottom: 16,
-    backgroundColor: '#f0f0f0',
-  },
-  imagePreview: {
-    width: '100%',
-    height: '100%',
-  },
-  videoPreviewContainer: {
-    height: 250,
-    borderRadius: 12,
-    overflow: 'hidden',
-    marginBottom: 16,
-    backgroundColor: '#000',
-    position: 'relative',
-  },
-  videoPreview: {
-    width: '100%',
-    height: '100%',
-    opacity: 0.7,
-  },
-  playButtonOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  playButton: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#fff',
-  },
-  documentPreviewContainer: {
-    height: 200,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#f9f9f9',
-    borderRadius: 12,
-    marginBottom: 16,
-    padding: 16,
-  },
-  previewText: {
-    marginTop: 16,
-    fontSize: 16,
-    color: '#555',
-    fontWeight: '600',
-  },
-  extractButton: {
-    marginTop: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: '#4A00E0',
-    borderRadius: 8,
-  },
-  extractButtonText: {
-    color: '#fff',
-    fontWeight: '600',
-  },
-  fileDetailsCard: {
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-  },
-  fileHeaderSection: {
-    marginBottom: 16,
-  },
-  fileName: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 12,
-    lineHeight: 26,
-  },
-  fileNameDark: {
-    color: '#fff',
-  },
-  fileStatsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginBottom: 12,
-  },
-  fileStatItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: 16,
-    marginBottom: 8,
-  },
-  fileStatText: {
-    fontSize: 14,
-    color: '#666',
-    marginLeft: 6,
-  },
-  uploaderName: {
-    fontWeight: '600',
-    color: '#4A00E0',
-  },
-  downloadSection: {
-    padding: 16,
-    backgroundColor: '#f9f9fa',
-  },
-  downloadSpeedNotice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 12,
-  },
-  downloadSpeedText: {
-    fontSize: 13,
-    color: '#666',
-    marginLeft: 6,
-  },
-  expiryContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 87, 34, 0.1)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
-    alignSelf: 'flex-start',
-  },
-  expiryText: {
-    marginLeft: 6,
-    fontSize: 12,
-    color: '#FF5722',
-    fontWeight: '500',
-  },
-  engagementSection: {
-    backgroundColor: '#f9f9f9',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
-  },
-  viewsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  viewsText: {
-    marginLeft: 8,
-    fontSize: 14,
-    color: '#666',
-  },
-  viewsTextDark: {
-    color: '#ccc',
-  },
-  downloadButtonContainer: {
-    marginBottom: 16,
-  },
-  downloadButton: {
-    borderRadius: 50,
-    overflow: 'hidden',
-    elevation: 4,
-    shadowColor: '#4A00E0',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
     shadowRadius: 4,
   },
-  downloadGradient: {
-    flexDirection: 'row',
+  mainImageContainer: {
+    width: '100%',
+    height: SCREEN_WIDTH * 0.7,
+    backgroundColor: '#F0F0F0',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 14,
+    overflow: 'hidden',
   },
-  downloadText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 16,
-    marginLeft: 10,
+  loaderContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  shareContainer: {
-    marginBottom: 16,
+  mainImage: {
+    width: '100%',
+    height: '100%',
   },
-  shareTitle: {
-    fontSize: 14,
-    color: '#555',
+  filePreviewContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+    height: '100%',
+  },
+  premiumInfoCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 20,
+    marginHorizontal: 16,
+    marginTop: 24,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15,
+    shadowRadius: 5,
+  },
+  premiumInfoHeader: {
+    marginBottom: 20,
+  },
+  modernFileInfo: {
+    width: '100%',
+  },
+  premiumFileName: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#333333',
     marginBottom: 12,
   },
-  shareTitleDark: {
-    color: '#bbb',
-  },
-  shareButtons: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-  },
-  shareButton: {
-    width: SCREEN_WIDTH * 0.2,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginHorizontal: 8,
-  },
-  reportButton: {
+  fileTypeChipPremium: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: '#FF5722',
-    borderRadius: 6,
-    alignSelf: 'center',
+    backgroundColor: '#F0F0F0',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+    alignSelf: 'flex-start',
+    marginBottom: 12,
   },
-  reportText: {
-    marginLeft: 8,
-    color: '#FF5722',
+  fileTypeTextPremium: {
     fontSize: 12,
+    fontWeight: '600',
+    color: '#666666',
+    marginLeft: 4,
+  },
+  premiumFileMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  premiumFileSize: {
+    fontSize: 14,
+    color: '#666666',
     fontWeight: '500',
   },
-  commentsSection: {
-    padding: 16,
-    backgroundColor: '#fff',
+  fileMetaDot: {
+    fontSize: 14,
+    color: '#666666',
+    marginHorizontal: 8,
   },
-  commentsSectionDark: {
-    backgroundColor: '#1E1E1E',
+  premiumFileDate: {
+    fontSize: 14,
+    color: '#666666',
+    fontWeight: '500',
+  },
+  premiumStatsContainer: {
+    flexDirection: 'row',
+    paddingVertical: 16,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#EEEEEE',
+    marginBottom: 20,
+  },
+  premiumStatItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    paddingHorizontal: 2,
+  },
+  premiumStatDivider: {
+    width: 1,
+    height: 36,
+    backgroundColor: '#EEEEEE',
+  },
+  premiumStatIconContainer: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#4A00E0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
+    elevation: 2,
+    shadowColor: '#4A00E0',
+    shadowOffset: {width: 0, height: 1},
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+  },
+  premiumStatTextContainer: {
+    flexDirection: 'column',
+    flex: 1,
+  },
+  premiumStatValue: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#333333',
+    marginBottom: 2,
+  },
+  premiumStatLabel: {
+    fontSize: 12,
+    color: '#666666',
+  },
+  premiumActionButtons: {
+    marginTop: 5,
+  },
+  premiumPrimaryButton: {
+    width: '100%',
+    height: 50,
+    borderRadius: 25,
+    overflow: 'hidden',
+    marginBottom: 16,
+    elevation: 3,
+    shadowColor: '#4A00E0',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+  },
+  premiumButtonGradient: {
+    width: '100%',
+    height: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  premiumButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 16,
+    marginLeft: 8,
+  },
+  premiumSecondaryButtons: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+  },
+  premiumIconButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#F0F0F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: 12,
+  },
+  premiumAdContainer: {
+    marginHorizontal: 16,
+    marginTop: 24,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    overflow: 'hidden',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15,
+    shadowRadius: 5,
+  },
+  premiumAdImage: {
+    width: '100%',
+    height: 180,
+  },
+  premiumAdContent: {
+    padding: 20,
+  },
+  premiumAdTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#333333',
+    marginBottom: 10,
+  },
+  premiumAdDescription: {
+    fontSize: 14,
+    color: '#666666',
+    marginBottom: 16,
+    lineHeight: 20,
+  },
+  premiumAdButton: {
+    height: 46,
+    borderRadius: 23,
+    overflow: 'hidden',
+    alignSelf: 'flex-start',
+  },
+  premiumAdButtonGradient: {
+    paddingHorizontal: 20,
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  premiumAdButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  creatorSection: {
+    marginTop: 24,
+    marginBottom: 16,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+    paddingHorizontal: 16,
   },
   sectionTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 16,
+    fontWeight: '700',
+    color: '#333333',
   },
-  sectionTitleDark: {
-    color: '#fff',
-  },
-  commentInputContainer: {
+  seeAllButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
-    backgroundColor: '#f5f5f5',
-    borderRadius: 50,
+  },
+  seeAllText: {
+    fontSize: 14,
+    color: '#4A00E0',
+    marginRight: 2,
+  },
+  enhancedRelatedFiles: {
     paddingHorizontal: 16,
-    paddingVertical: 4,
   },
-  commentInput: {
-    flex: 1,
-    fontSize: 14,
-    paddingVertical: 8,
-    color: '#333',
-  },
-  commentInputDark: {
-    backgroundColor: '#2E2E2E',
-    color: '#fff',
-  },
-  commentSubmitButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  commentSubmitButtonDisabled: {
-    opacity: 0.6,
-  },
-  commentsList: {
-    borderTopWidth: 1,
-    borderTopColor: '#f0f0f0',
-    paddingTop: 16,
-  },
-  commentItem: {
-    marginBottom: 16,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
-  },
-  commentHeader: {
+  enhancedRelatedFileItem: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  commentUsername: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#333',
-  },
-  commentUsernameDark: {
-    color: '#fff',
-  },
-  commentTimestamp: {
-    fontSize: 12,
-    color: '#999',
-  },
-  commentText: {
-    fontSize: 14,
-    color: '#555',
-    lineHeight: 20,
-  },
-  commentTextDark: {
-    color: '#ddd',
-  },
-  noCommentsContainer: {
+    backgroundColor: '#FFFFFF',
     padding: 16,
-    alignItems: 'center',
+    marginBottom: 12,
+    borderRadius: 12,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
   },
-  noCommentsText: {
-    color: '#999',
-    fontSize: 14,
-  },
-  relatedSection: {
-    padding: 16,
-    backgroundColor: '#fff',
-  },
-  relatedSectionDark: {
-    backgroundColor: '#1E1E1E',
-  },
-  relatedFilesContainer: {
-    paddingRight: 16,
-  },
-  relatedFileItem: {
-    width: 140,
-    marginRight: 12,
-  },
-  relatedFilePreview: {
-    height: 100,
-    borderRadius: 8,
-    backgroundColor: '#f5f5f5',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 8,
+  enhancedFileThumbnail: {
+    width: 80,
+    height: 80,
+    borderRadius: 12,
     overflow: 'hidden',
+    backgroundColor: '#F0F0F0',
+    marginRight: 16,
   },
-  relatedFileThumbnail: {
+  enhancedFileIconContainer: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  enhancedFileImage: {
     width: '100%',
     height: '100%',
   },
-  relatedFileName: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: '#333',
-    marginBottom: 4,
-  },
-  relatedFileUploader: {
-    fontSize: 12,
-    color: '#777',
-  },
-  bottomSpacer: {
-    height: 80,
-  },
-  floatingButtonContainer: {
-    position: 'absolute',
-    bottom: 20,
-    right: 20,
-  },
-  floatingButton: {
-    borderRadius: 30,
-    overflow: 'hidden',
-    elevation: 6,
-    shadowColor: '#4A00E0',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.4,
-    shadowRadius: 5,
-  },
-  floatingButtonGradient: {
-    width: 60,
-    height: 60,
+  enhancedFileInfo: {
+    flex: 1,
     justifyContent: 'center',
-    alignItems: 'center',
   },
-  uploadingOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 10,
-  },
-  uploadingContainer: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    width: SCREEN_WIDTH * 0.9,
-    padding: 24,
-    alignItems: 'center',
-  },
-  uploadingText: {
-    marginTop: 16,
+  enhancedFileName: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: '#333333',
+    marginBottom: 8,
+  },
+  enhancedFileDetails: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  enhancedFileTypeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F0F0F0',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginRight: 8,
+  },
+  enhancedFileTypeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#666666',
+    marginLeft: 4,
+  },
+  enhancedFileUploader: {
+    fontSize: 12,
+    color: '#666666',
+  },
+  fileIconPreview: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  creatorContentList: {
+    paddingHorizontal: 12,
+  },
+  creatorContentItem: {
+    width: 140,
+    marginHorizontal: 6,
+  },
+  creatorThumbnailContainer: {
+    width: 140,
+    height: 140,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: '#F0F0F0',
+    marginBottom: 8,
+    position: 'relative',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+  },
+  creatorThumbnail: {
+    width: '100%',
+    height: '100%',
+  },
+  creatorThumbnailPlaceholder: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  creatorContentType: {
+    position: 'absolute',
+    bottom: 8,
+    right: 8,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  creatorContentTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333333',
+    marginBottom: 4,
+  },
+  creatorContentStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  creatorContentLikes: {
+    fontSize: 12,
+    color: '#666666',
+    marginLeft: 4,
+  },
+  adBanner: {
+    width: SCREEN_WIDTH - 32,
+    borderRadius: 16,
+    overflow: 'hidden',
+    elevation: 5,
+    marginHorizontal: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+  },
+  adGradient: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 16,
+  },
+  adBannerTop: {
+    height: 100,
+    marginTop: 16,
+    marginBottom: 24,
+  },
+  adBannerMiddle: {
+    height: 120,
+    marginVertical: 24,
+  },
+  adImage: {
+    width: 120,
+    height: '100%',
+    borderTopLeftRadius: 16,
+    borderBottomLeftRadius: 16,
+  },
+  adContent: {
+    flex: 1,
+    padding: 12,
+  },
+  adTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    marginBottom: 4,
+  },
+  adDescription: {
+    fontSize: 12,
+    color: '#FFFFFF',
+    opacity: 0.9,
+    marginBottom: 8,
+  },
+  adButton: {
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 4,
+    alignSelf: 'flex-start',
+  },
+  adButtonText: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: '#2196F3',
+  },
+  adBadge: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    zIndex: 1,
+  },
+  adBadgeText: {
+    fontSize: 10,
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+  },
+  circularButtonsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+    marginVertical: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    marginHorizontal: 16,
+  },
+  circularButton: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: 8,
+  },
+  circularButtonInner: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 5,
+  },
+  circularButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333333',
+    textAlign: 'center',
+    width: '100%',
+  },
+  fileContentContainer: {
+    flex: 1,
+  },
+  filePreviewImage: {
+    width: '100%',
+    height: '100%',
+  },
+  fileInfoCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 20,
+    marginHorizontal: 16,
+    marginTop: 24,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15,
+    shadowRadius: 5,
+  },
+  fileInfoHeader: {
+    marginBottom: 20,
+  },
+  fileName: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#333333',
+    marginBottom: 12,
+  },
+  fileInfoMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  fileTypeContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F0F0F0',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+    marginRight: 8,
+  },
+  fileType: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#666666',
+    marginLeft: 4,
+  },
+  fileDetailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  fileDetailLabel: {
+    fontSize: 14,
+    color: '#666666',
+    fontWeight: '500',
+    marginRight: 8,
+  },
+  fileDetailValue: {
+    fontSize: 14,
+    color: '#333333',
+    fontWeight: '600',
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    paddingVertical: 16,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#EEEEEE',
+    marginBottom: 20,
+  },
+  statItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    paddingHorizontal: 2,
+  },
+  statValue: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#333333',
+    marginBottom: 2,
+  },
+  statLabel: {
+    fontSize: 12,
+    color: '#666666',
+  },
+  sectionContainer: {
+    marginTop: 24,
+    marginBottom: 16,
+  },
+  creatorContentThumbnail: {
+    width: 140,
+    height: 140,
+    borderRadius: 12,
+    overflow: 'hidden',
+    marginRight: 16,
+  },
+  creatorContentPlaceholder: {
+    width: 140,
+    height: 140,
+    borderRadius: 12,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  creatorContentFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
 });
 
