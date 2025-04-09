@@ -998,7 +998,19 @@ const HomeScreen = () => {
   
   const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
     if (viewableItems.length > 0) {
-      setActiveReelItem(viewableItems[0]);
+      const newActiveItem = viewableItems[0];
+      setActiveReelItem(newActiveItem);
+      
+      // Check if the newly visible item is a quiz post and reset the timer
+      if (newActiveItem?.item?.type === 'quiz') {
+        // Reset quiz state when a quiz post becomes visible
+        setCurrentQuizIndex(0);
+        setQuizAnswers({});
+        setQuizComplete(false);
+        setShowAdScreen(false);
+        setQuestionTimer(15); // Reset timer to full 15 seconds
+        console.log('[HomeScreen] Quiz post visible, timer reset to 15 seconds');
+      }
     }
   }).current;
   
@@ -4163,4 +4175,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default HomeScreen; 
+export default HomeScreen;
