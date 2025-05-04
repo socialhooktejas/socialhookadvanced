@@ -51,7 +51,7 @@ const SAMPLE_REELS = [
   {
     id: '1',
     type: 'video',
-    videoUri: 'http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+    videoUri: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
     user: {
       id: '1',
       username: 'travel_diary',
@@ -182,7 +182,7 @@ const SAMPLE_REELS = [
         avatar: 'https://randomuser.me/api/portraits/men/45.jpg',
         votePercentage: 48,
         voteCount: 45800,
-        gradientColors: ['#FF4081', '#F50057']
+        gradientColors: ['#FF5722', '#FF9800']
       }
     }
   },
@@ -190,7 +190,7 @@ const SAMPLE_REELS = [
     id: '5',
     type: 'dynamicGroup',
     videoUri: null,
-    imageUri: 'https://images.unsplash.com/photo-1531415074968-036ba1b575da',
+    imageUri: 'https://images.unsplash.com/photo-1531415074968-d3d4b5a92ead',
     user: {
       id: 'cricket101',
       username: 'CricketDebates',
@@ -229,7 +229,7 @@ const SAMPLE_REELS = [
   {
     id: '6',
     type: 'image',
-    imageUri: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c',
+    imageUri: 'https://images.unsplash.com/photo-1555066931-ff9fe0c870eb',
     user: {
       id: '4',
       username: 'tech_humor',
@@ -266,7 +266,7 @@ const SAMPLE_REELS = [
   {
     id: '8',
     type: 'video',
-    videoUri: 'http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+    videoUri: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
     user: {
       id: 'user5',
       username: 'neonwave',
@@ -319,7 +319,7 @@ const SAMPLE_REELS = [
   {
     id: '11',
     type: 'video',
-    videoUri: 'http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4',
+    videoUri: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4',
     user: {
       id: 'user7',
       username: 'travel_addict',
@@ -413,7 +413,7 @@ const SAMPLE_REELS = [
   {
     id: '15',
     type: 'video',
-    videoUri: 'http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+    videoUri: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
     user: {
       id: 'chef101',
       username: 'culinary_master',
@@ -551,7 +551,7 @@ const SAMPLE_REELS = [
   {
     id: '19',
     type: 'video',
-    videoUri: 'http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
+    videoUri: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
     user: {
       id: 'travel102',
       username: 'wanderlust_diaries',
@@ -588,7 +588,7 @@ const SAMPLE_REELS = [
   {
     id: '21',
     type: 'video',
-    videoUri: 'http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4',
+    videoUri: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4',
     user: {
       id: 'cars101',
       username: 'car_enthusiast',
@@ -681,7 +681,7 @@ const SAMPLE_REELS = [
   {
     id: '25',
     type: 'video',
-    videoUri: 'http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4',
+    videoUri: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4',
     user: {
       id: 'tech102',
       username: 'tech_reviewer',
@@ -1904,7 +1904,7 @@ const HomeScreen = () => {
         <View style={styles.tabsContainer}>
           <TouchableOpacity
             style={styles.tabButton}
-            onPress={() => setActiveTab('following')}
+            onPress={() => navigation.navigate('RandomVideoChat')}
           >
             <Text style={[
               styles.tabText,
@@ -2333,9 +2333,7 @@ const styles = StyleSheet.create({
   },
   tabsContainer: {
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 3,
   },
   tabButton: {
     paddingHorizontal: 16,
@@ -2359,6 +2357,23 @@ const styles = StyleSheet.create({
     height: 3,
     backgroundColor: 'white',
     borderRadius: 2,
+  },
+  videoChatButton: {
+    marginLeft: 8,
+  },
+  videoChatBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    backgroundColor: '#FF5A5F',
+    borderRadius: 16,
+  },
+  videoChatText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+    marginLeft: 4,
   },
   actionsContainer: {
     flexDirection: 'row',
@@ -3027,7 +3042,7 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: 'bold',
     marginBottom: 8,
-    textShadowColor: 'rgba(0,0,0,0.7)',
+    textShadowColor: 'rgba(0, 0, 0, 0.75)',
     textShadowOffset: { width: 1, height: 1 },
     textShadowRadius: 3,
   },
@@ -3036,7 +3051,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
     marginBottom: 16,
-    textShadowColor: 'rgba(0,0,0,0.5)',
+    textShadowColor: 'rgba(0, 0, 0, 0.5)',
     textShadowOffset: { width: 1, height: 1 },
     textShadowRadius: 2,
   },
@@ -3513,12 +3528,13 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: 'bold',
     color: '#212121',
+    textAlign: 'center',
     marginBottom: 8,
   },
   winnerSubtitle: {
     fontSize: 16,
     color: '#4CAF50',
-    fontWeight: '600',
+    textAlign: 'center',
     marginBottom: 16,
   },
   winnerInfoContainer: {

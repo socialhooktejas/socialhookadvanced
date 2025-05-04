@@ -20,6 +20,7 @@ import { RootStackParamList } from '../navigation/AppNavigator';
 import { colors } from '../utils/theme';
 import LinearGradient from 'react-native-linear-gradient';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 
 // Icons
 const backIcon = require('../assets/icons/back.png');
@@ -291,9 +292,32 @@ const ProfileScreen = () => {
             </TouchableOpacity>
             <Text style={styles.headerTitle}>{PROFILE_DATA.username}</Text>
           </View>
-          <TouchableOpacity>
-            <Image source={menuIcon} style={styles.headerIcon} />
-          </TouchableOpacity>
+          <View style={styles.headerRightContainer}>
+            <TouchableOpacity
+              style={styles.iconButton}
+              onPress={() => navigation.navigate('SuggestionsScreen')}
+            >
+              <MaterialIcons name="lightbulb" size={24} color="#4CAF50" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.iconButton}
+              onPress={() => navigation.navigate('PointsScreen')}
+            >
+              <MaterialCommunityIcons name="star-circle" size={24} color="#FFC107" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.iconButton}
+              onPress={() => navigation.navigate('SubscriptionScreen')}
+            >
+              <MaterialCommunityIcons name="crown" size={24} color="#FFD700" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.iconButton}
+              onPress={() => navigation.navigate('SettingsScreen')}
+            >
+              <MaterialIcons name="settings" size={24} color="#000" />
+            </TouchableOpacity>
+          </View>
         </View>
       </Animated.View>
 
@@ -306,8 +330,20 @@ const ProfileScreen = () => {
           <Text style={styles.headerTitle}>{PROFILE_DATA.username}</Text>
         </View>
         <View style={styles.headerRightContainer}>
+          <TouchableOpacity 
+            style={styles.iconButton}
+            onPress={() => navigation.navigate('SuggestionsScreen')}
+          >
+            <MaterialIcons name="lightbulb" size={24} color="#4CAF50" />
+          </TouchableOpacity>
           <TouchableOpacity style={styles.iconButton}>
-            <Image source={menuIcon} style={styles.headerIcon} />
+            <MaterialCommunityIcons name="star-circle" size={24} color="#FFC107" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.iconButton}>
+            <MaterialCommunityIcons name="crown" size={24} color="#FFD700" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.iconButton}>
+            <MaterialIcons name="settings" size={24} color="#000" />
           </TouchableOpacity>
         </View>
       </View>
@@ -1049,6 +1085,12 @@ const styles = StyleSheet.create({
   profileContent: {
     paddingBottom: 20,
   },
+  headerButton: {
+    padding: 8,
+    borderRadius: 4,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
 });
 
-export default ProfileScreen; 
+export default ProfileScreen;

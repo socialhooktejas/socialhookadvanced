@@ -149,10 +149,10 @@ const BROWSER_TOOLS = [
     color: '#9C27B0',
   },
   {
-    id: 'reader',
-    title: 'Reader',
-    icon: 'book-open-page-variant',
-    color: '#00BCD4',
+    id: 'points',
+    title: 'Points',
+    icon: 'star-circle-outline',
+    color: '#FFC107',
   },
 ];
 
@@ -1447,16 +1447,19 @@ const BrowserScreen: React.FC = () => {
   const handleToolPress = (tool: typeof BROWSER_TOOLS[0]) => {
     switch(tool.id) {
       case 'vpn':
-        navigation.navigate('VpnScreen');
+        navigation.navigate('VPNScreen');
         break;
       case 'security':
-        navigation.navigate('SecuritySuiteScreen');
+        navigation.navigate('SecurityDashboard'); // Placeholder
         break;
       case 'download':
-        navigation.navigate('VideoDownloaderScreen');
+        navigation.navigate('VideoDownloader');
         break;
       case 'torrent':
-        navigation.navigate('WebTorrentScreen', { searchQuery: '' });
+        navigation.navigate('WebTorrentScreen');
+        break;
+      case 'points':
+        navigation.navigate('PointsScreen');
         break;
       case 'adblock':
         // Implementation for ad block
@@ -1467,29 +1470,7 @@ const BrowserScreen: React.FC = () => {
         ToastAndroid.show('Translate feature activated', ToastAndroid.SHORT);
         break;
       case 'proxy':
-        navigation.navigate('VpnScreen', { initialTab: 'proxy' });
-        break;
-      case 'reader':
-        // Implementation for reader mode
-        webViewRef.current?.injectJavaScript(`
-          (function() {
-            document.querySelectorAll('script,iframe,ins,img:not([alt]),style').forEach(e => e.remove());
-            document.querySelectorAll('*').forEach(e => {
-              e.removeAttribute('class');
-              e.removeAttribute('id');
-              e.removeAttribute('style');
-            });
-            document.body.style.fontFamily = 'system-ui';
-            document.body.style.fontSize = '18px';
-            document.body.style.lineHeight = '1.6';
-            document.body.style.padding = '20px';
-            document.body.style.maxWidth = '800px';
-            document.body.style.margin = '0 auto';
-            document.body.style.backgroundColor = '#f9f9f9';
-            document.body.style.color = '#333';
-          })();
-        `);
-        ToastAndroid.show('Reader mode activated', ToastAndroid.SHORT);
+        navigation.navigate('VPNScreen', { initialTab: 'proxy' });
         break;
       default:
         break;
@@ -2127,7 +2108,6 @@ const styles = StyleSheet.create({
   searchEngineIcon: {
       width: 40,
       height: 40,
-      borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -3111,7 +3091,7 @@ const styles = StyleSheet.create({
               
               <TouchableOpacity
                 style={styles.searchEngineButton}
-                onPress={() => setShowSearchEngines(!showSearchEngines)}
+                onPress={() => setShowSearchEngines(true)}
               >
                 {showAiChat ? (
                   <MaterialCommunityIcons 

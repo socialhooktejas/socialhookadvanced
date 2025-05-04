@@ -42,6 +42,12 @@ import SecuritySuiteScreen from '../screens/SecuritySuiteScreen';
 import ScraperScreen from '../screens/ScraperScreen';
 import CallDemoScreen from '../screens/CallDemoScreen';
 import AdvancedAnalyticsScreen from '../screens/AdvancedAnalyticsScreen';
+import PointsScreen from '../screens/PointsScreen';
+import SubscriptionScreen from '../screens/SubscriptionScreen';
+import SettingsScreen from '../screens/SettingsScreen';
+import SuggestionsScreen from '../screens/SuggestionsScreen';
+import RandomVideoChat from '../screens/RandomVideoChat';
+import DatingScreen from '../screens/DatingScreen';
 
 // Import icons
 const homeIcon = require('../assets/icons/homepage.png');
@@ -83,8 +89,15 @@ export type RootStackParamList = {
   CallDemoScreen: undefined;
   BlogScreen: undefined;
   AdvancedAnalyticsScreen: undefined;
+  PointsScreen: undefined;
+  SubscriptionScreen: undefined;
+  SettingsScreen: undefined;
+  SuggestionsScreen: undefined;
+  RandomVideoChat: { fromDating?: boolean };
+  DatingScreen: { fromVideoChat?: boolean };
 };
 
+// Type definitions
 export type MainTabParamList = {
   Home: undefined;
   Explore: { focusSearch?: boolean };
@@ -252,6 +265,14 @@ const MainTabNavigator = () => {
         }}
       />
       <Tab.Screen 
+        name="DatingScreen" 
+        component={DatingScreen} 
+        options={{
+          tabBarButton: () => null,
+          tabBarItemStyle: { display: 'none' }
+        }}
+      />
+      <Tab.Screen 
         name="GroupScreen" 
         component={GroupScreen} 
         options={{
@@ -294,7 +315,6 @@ const AppNavigator = () => {
               presentation: 'modal',
               cardStyle: { backgroundColor: 'transparent' },
               cardOverlayEnabled: true,
-              animationEnabled: true,
               cardStyleInterpolator: ({ current: { progress } }) => ({
                 cardStyle: {
                   opacity: progress.interpolate({
@@ -352,6 +372,47 @@ const AppNavigator = () => {
           <Stack.Screen name="ScraperScreen" component={ScraperScreen} />
           <Stack.Screen name="CallDemoScreen" component={CallDemoScreen} options={{ headerShown: false }} />
           <Stack.Screen name="AdvancedAnalyticsScreen" component={AdvancedAnalyticsScreen} />
+          <Stack.Screen name="PointsScreen" component={PointsScreen} />
+          <Stack.Screen 
+            name="SubscriptionScreen" 
+            component={SubscriptionScreen} 
+            options={{
+              headerShown: false,
+              animation: 'slide_from_right',
+            }}
+          />
+          <Stack.Screen 
+            name="SettingsScreen" 
+            component={SettingsScreen} 
+            options={{
+              headerShown: false,
+              animation: 'slide_from_right',
+            }}
+          />
+          <Stack.Screen 
+            name="SuggestionsScreen" 
+            component={SuggestionsScreen} 
+            options={{
+              headerShown: false,
+              animation: 'slide_from_right',
+            }}
+          />
+          <Stack.Screen 
+            name="RandomVideoChat" 
+            component={RandomVideoChat} 
+            options={{
+              headerShown: false,
+              animation: 'fade',
+            }}
+          />
+          <Stack.Screen 
+            name="DatingScreen" 
+            component={DatingScreen} 
+            options={{
+              headerShown: false,
+              animation: 'slide_from_right',
+            }}
+          />
         </Stack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>
@@ -412,4 +473,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default AppNavigator; 
+export default AppNavigator;

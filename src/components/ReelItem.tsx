@@ -552,26 +552,50 @@ const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, onError, onShare })
     return (
       <Video
         ref={videoRef}
-        source={{ uri: item.videoUri }}
+        source={{ 
+          uri: item.videoUri,
+          cache: true // Enable caching for videos
+        }}
         style={styles.media}
         resizeMode="cover"
         repeat
         paused={isPaused}
         muted={false}
         volume={1.0}
+        playInBackground={false}
+        ignoreSilentSwitch="ignore"
+        progressUpdateInterval={250}
+        onLoadStart={() => {
+          console.log('Video load started');
+          setIsLoading(true);
+        }}
         onLoad={() => {
           console.log('Video loaded successfully');
           setVideoLoaded(true);
+          setVideoError(false);
           setIsLoading(false);
         }}
         onError={(error) => {
           console.error('Video error:', error);
           setVideoError(true);
-          // Pass only the error message or a fallback string instead of the entire error object
-          onError?.(error?.message || 'Failed to load video');
+          setIsLoading(false);
+          
+          // Try to handle HTTP to HTTPS conversion if that's the issue
+          if (item.videoUri && item.videoUri.startsWith('http://')) {
+            const httpsUri = item.videoUri.replace('http://', 'https://');
+            console.log('Attempting with HTTPS URL:', httpsUri);
+            item.videoUri = httpsUri;
+            
+            // Force re-render with the new URL
+            setRetryCount(retryCount + 1);
+          } else {
+            // Pass only the error message or a fallback string instead of the entire error object
+            onError?.(error?.message || 'Failed to load video');
+          }
         }}
         onBuffer={(data) => {
           console.log('Buffering:', data.isBuffering);
+          setIsLoading(data.isBuffering);
         }}
         bufferConfig={{
           minBufferMs: 15000,
