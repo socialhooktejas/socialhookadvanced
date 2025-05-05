@@ -56,13 +56,13 @@ export const DatingCard: React.FC<DatingCardProps> = ({
     outputRange: ['-15deg', '0deg', '15deg'],
     extrapolate: 'clamp',
   });
-  
+
   const secondCardScale = position.x.interpolate({
     inputRange: [-width / 2, 0, width / 2],
     outputRange: [1, 1 - SCALE_DIFFERENCE, 1],
     extrapolate: 'clamp',
   });
-  
+
   const thirdCardScale = position.x.interpolate({
     inputRange: [-width / 2, 0, width / 2],
     outputRange: [1 - SCALE_DIFFERENCE, 1 - SCALE_DIFFERENCE * 2, 1 - SCALE_DIFFERENCE],
@@ -298,13 +298,13 @@ export const DatingCard: React.FC<DatingCardProps> = ({
           <MaterialCommunityIcons name="cards" size={80} color="#ddd" />
           <Text style={styles.noMoreCardsText}>No more profiles</Text>
           <Text style={styles.noMoreCardsSubText}>We're working on finding more people for you</Text>
-          <TouchableOpacity 
-            style={styles.refreshButton}
-            onPress={() => setCurrentIndex(0)}
-          >
-            <Text style={styles.refreshButtonText}>Refresh</Text>
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity 
+          style={styles.refreshButton}
+          onPress={() => setCurrentIndex(0)}
+        >
+          <Text style={styles.refreshButtonText}>Refresh</Text>
+        </TouchableOpacity>
+      </View>
       </View>
     );
   };
@@ -317,7 +317,7 @@ export const DatingCard: React.FC<DatingCardProps> = ({
       outputRange: [0.8, 1, 0.8],
       extrapolate: 'clamp',
     });
-    
+
     return (
       <Animated.View
         key={profile.id}
@@ -344,19 +344,19 @@ export const DatingCard: React.FC<DatingCardProps> = ({
           {/* Image navigation controls */}
           {index === currentIndex && profile.images.length > 1 && (
             <>
-              <TouchableOpacity
+            <TouchableOpacity 
                 style={[styles.imageNavButton, styles.prevImageButton]}
                 onPress={() => handlePrevImage(profile.id)}
-              >
+            >
                 <MaterialIcons name="keyboard-arrow-left" size={28} color="white" />
-              </TouchableOpacity>
-              
-              <TouchableOpacity
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
                 style={[styles.imageNavButton, styles.nextImageButton]}
                 onPress={() => handleNextImage(profile.id)}
-              >
+            >
                 <MaterialIcons name="keyboard-arrow-right" size={28} color="white" />
-              </TouchableOpacity>
+            </TouchableOpacity>
             </>
           )}
           
@@ -377,14 +377,14 @@ export const DatingCard: React.FC<DatingCardProps> = ({
                   <MaterialIcons name="verified" size={20} color="#3897f0" style={styles.verifiedIcon} />
                 )}
               </View>
-              
+
               <View style={styles.locationContainer}>
                 <MaterialIcons name="place" size={16} color="white" />
                 <Text style={styles.locationText}>
                   {profile.location} • {profile.distance} miles away
                 </Text>
-              </View>
-            </View>
+                  </View>
+                    </View>
             
             <TouchableOpacity 
               style={styles.infoButton}
@@ -409,37 +409,37 @@ export const DatingCard: React.FC<DatingCardProps> = ({
                 <Text style={styles.compatibilityText}>
                   {profile.compatibilityScore}% Match
                 </Text>
-              </View>
-              
+            </View>
+            
               <Text style={styles.bioText}>{profile.bio}</Text>
               
               <View style={styles.divider} />
               
               <View style={styles.profileDetails}>
-                {profile.occupation && (
+              {profile.occupation && (
                   <View style={styles.detailItem}>
                     <MaterialCommunityIcons name="briefcase" size={16} color="#FF4B77" />
                     <Text style={styles.detailText}>{profile.occupation}</Text>
-                  </View>
-                )}
-                
-                {profile.education && (
+                </View>
+              )}
+              
+              {profile.education && (
                   <View style={styles.detailItem}>
                     <MaterialCommunityIcons name="school" size={16} color="#FF4B77" />
                     <Text style={styles.detailText}>{profile.education}</Text>
-                  </View>
-                )}
-                
+                </View>
+              )}
+              
                 {profile.lookingFor && (
                   <View style={styles.detailItem}>
                     <MaterialCommunityIcons name="magnify" size={16} color="#FF4B77" />
                     <Text style={styles.detailText}>
                       Looking for: {profile.lookingFor === 'relationship' ? 'Relationship' : 'Casual dating'}
-                    </Text>
-                  </View>
-                )}
-                
-                {profile.lastActive && (
+                  </Text>
+                </View>
+              )}
+              
+              {profile.lastActive && (
                   <View style={styles.detailItem}>
                     <MaterialCommunityIcons 
                       name={profile.lastActive === 'Online now' ? "circle" : "history"} 
@@ -447,8 +447,8 @@ export const DatingCard: React.FC<DatingCardProps> = ({
                       color={profile.lastActive === 'Online now' ? "#4CAF50" : "#FF4B77"} 
                     />
                     <Text style={styles.detailText}>{profile.lastActive}</Text>
-                  </View>
-                )}
+                </View>
+              )}
               </View>
               
               <View style={styles.divider} />
@@ -458,9 +458,9 @@ export const DatingCard: React.FC<DatingCardProps> = ({
                 {profile.interests?.map((interest, i) => (
                   <View key={i} style={styles.interestBadge}>
                     <Text style={styles.interestText}>{interest}</Text>
-                  </View>
-                ))}
-              </View>
+                    </View>
+                  ))}
+                </View>
             </LinearGradient>
           )}
           
@@ -511,14 +511,14 @@ export const DatingCard: React.FC<DatingCardProps> = ({
     
     return (
       <View style={styles.actionButtonsContainer}>
-        <TouchableOpacity
+              <TouchableOpacity 
           style={[styles.actionButton, styles.nopeButton]}
           onPress={swipeLeft}
-        >
+              >
           <MaterialCommunityIcons name="close" size={30} color="white" />
-        </TouchableOpacity>
-        
-        <TouchableOpacity
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
           style={[styles.actionButton, styles.friendButton]}
           onPress={() => {
             Animated.timing(friendOpacity, {
@@ -540,15 +540,15 @@ export const DatingCard: React.FC<DatingCardProps> = ({
           }}
         >
           <MaterialCommunityIcons name="account-multiple" size={26} color="white" />
-        </TouchableOpacity>
-        
-        <TouchableOpacity
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
           style={[styles.actionButton, styles.likeButton]}
           onPress={swipeRight}
-        >
+              >
           <MaterialCommunityIcons name="heart" size={26} color="white" />
-        </TouchableOpacity>
-      </View>
+              </TouchableOpacity>
+            </View>
     );
   };
 
@@ -587,8 +587,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...Platform.select({
       ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.1,
         shadowRadius: 5,
       },

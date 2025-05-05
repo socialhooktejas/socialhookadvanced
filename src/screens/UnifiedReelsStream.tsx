@@ -709,6 +709,11 @@ const UnifiedReelsStream = () => {
     }
   }, [messages]);
 
+  // Add handler for comment button press
+  const handleCommentPress = () => {
+    navigation.navigate('LiveCricketDebateScreen');
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
@@ -802,7 +807,10 @@ const UnifiedReelsStream = () => {
           <Text style={styles.interactionCount}>{(likes / 1000).toFixed(1)}k</Text>
         </TouchableOpacity>
         
-        <TouchableOpacity style={styles.commentButton}>
+        <TouchableOpacity 
+          style={styles.commentButton}
+          onPress={handleCommentPress}
+        >
           <Image 
             source={require('../assets/icons/chat.png')} 
             style={[styles.sideBarIcon, {tintColor: '#FFFFFF'}]} 

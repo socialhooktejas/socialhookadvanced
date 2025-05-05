@@ -48,6 +48,7 @@ import SettingsScreen from '../screens/SettingsScreen';
 import SuggestionsScreen from '../screens/SuggestionsScreen';
 import RandomVideoChat from '../screens/RandomVideoChat';
 import DatingScreen from '../screens/DatingScreen';
+import LiveCricketDebateScreen from '../screens/LiveCricketDebateScreen';
 
 // Import icons
 const homeIcon = require('../assets/icons/homepage.png');
@@ -95,6 +96,7 @@ export type RootStackParamList = {
   SuggestionsScreen: undefined;
   RandomVideoChat: { fromDating?: boolean };
   DatingScreen: { fromVideoChat?: boolean };
+  LiveCricketDebateScreen: undefined;
 };
 
 // Type definitions
@@ -408,6 +410,14 @@ const AppNavigator = () => {
           <Stack.Screen 
             name="DatingScreen" 
             component={DatingScreen} 
+            options={{
+              headerShown: false,
+              animation: 'slide_from_right',
+            }}
+          />
+          <Stack.Screen 
+            name="LiveCricketDebateScreen" 
+            component={LiveCricketDebateScreen} 
             options={{
               headerShown: false,
               animation: 'slide_from_right',
