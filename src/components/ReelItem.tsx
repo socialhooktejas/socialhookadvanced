@@ -211,7 +211,10 @@ const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, onError, onShare })
           useNativeDriver: true,
           delay: 500,
         }),
-      ]).start();
+      ]).start(() => {
+        // Navigate to ShortVideoScreen after heart animation completes
+        navigation.navigate('ShortVideoScreen');
+      });
       
       // Also animate the like button
       Animated.sequence([
@@ -226,6 +229,9 @@ const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, onError, onShare })
           useNativeDriver: true,
         }),
       ]).start();
+    } else {
+      // If already liked, just navigate to ShortVideoScreen
+      navigation.navigate('ShortVideoScreen');
     }
   };
   
@@ -243,7 +249,10 @@ const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, onError, onShare })
         duration: 200,
         useNativeDriver: true,
       }),
-    ]).start();
+    ]).start(() => {
+      // Navigate to ShortVideoScreen after completing animation
+      navigation.navigate('ShortVideoScreen');
+    });
   };
   
   const handleCommentPress = useCallback(() => {

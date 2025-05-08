@@ -398,7 +398,7 @@ const RandomVideoChat = () => {
       // @ts-ignore
       navigation.navigate('DatingScreen', { fromVideoChat: true });
     } else {
-      navigation.goBack();
+    navigation.goBack();
     }
   };
   
@@ -677,7 +677,7 @@ const RandomVideoChat = () => {
             </View>
           </View>
         )}
-
+        
         {/* Visible Profile Button - New Addition */}
         {!showProfileCard && (
           <TouchableOpacity
