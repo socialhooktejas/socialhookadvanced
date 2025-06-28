@@ -166,7 +166,7 @@ const BlogScreen = () => {
     }, 5000); // Slightly longer interval for better user experience
 
     return () => clearInterval(interval);
-  }, [activeBannerIndex, width]);
+  }, [activeBannerIndex]);
 
   // Handle banner scroll
   const handleBannerScroll = Animated.event(
@@ -584,6 +584,14 @@ const BlogScreen = () => {
         />
       </View>
       
+      {/* Create Blog Button */}
+      <TouchableOpacity
+        style={styles.createBlogButton}
+        onPress={() => navigation.navigate('BlogCreatorScreen')}
+      >
+        <Text style={styles.createBlogButtonIcon}>+</Text>
+      </TouchableOpacity>
+      
       {/* Filter Modal */}
       {renderFilterModal()}
     </SafeAreaView>
@@ -594,6 +602,28 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#ffffff',
+  },
+  createBlogButton: {
+    position: 'absolute',
+    right: 20,
+    bottom: 30,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#0095f6',
+    justifyContent: 'center',
+    alignItems: 'center',
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 3,
+    zIndex: 999,
+  },
+  createBlogButtonIcon: {
+    fontSize: 32,
+    color: 'white',
+    fontWeight: 'bold',
   },
   content: {
     flex: 1,

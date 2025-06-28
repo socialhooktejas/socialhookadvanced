@@ -11,8 +11,8 @@ import {
   ScrollView,
   Platform,
   ImageBackground,
-  ActivityIndicator,
   PanResponder,
+  Modal,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -141,7 +141,7 @@ const DEMO_USERS: User[] = [
   },
 ];
 
-const { width, height } = Dimensions.get('window');
+const { height } = Dimensions.get('window');
 
 // Default avatar for local user
 const DEFAULT_AVATAR = 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg';
@@ -156,12 +156,13 @@ const RandomVideoChat = () => {
   const [muted, setMuted] = useState(false);
   const [videoOff, setVideoOff] = useState(false);
   const [_filters, _setFilters] = useState([]);
-  const [showInterests, setShowInterests] = useState(false);
+  const [_showInterests, _setShowInterests] = useState(false); // Unused state
   const [connecting, setConnecting] = useState(true);
-  const [_reportModalVisible, setReportModalVisible] = useState(false);
+  const [reportModalVisible, setReportModalVisible] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [showHeader, setShowHeader] = useState(true);
   const [fromDating, setFromDating] = useState(false);
+  const [showCameraOptions, setShowCameraOptions] = useState(false);
   const headerFadeAnim = useRef(new Animated.Value(1)).current;
   const [_connectionQuality, setConnectionQuality] = useState('excellent'); // 'poor', 'good', 'excellent'
   
@@ -382,10 +383,15 @@ const RandomVideoChat = () => {
     setMirrored(!mirrored);
   };
   
-  // Toggle interests view
-  const _toggleInterests = () => {
-    setShowInterests(!showInterests);
+  // Toggle camera options modal
+  const toggleCameraOptions = () => {
+    setShowCameraOptions(!showCameraOptions);
   };
+  
+  // Toggle interests view - currently unused
+  // const toggleInterests = () => {
+  //   setShowInterests(!showInterests);
+  // };
   
   // Show report modal
   const showReport = () => {
@@ -408,29 +414,29 @@ const RandomVideoChat = () => {
     navigation.navigate('DatingScreen', { fromVideoChat: true });
   };
   
-  // Render connection quality indicator
-  const renderConnectionQualityIndicator = () => {
-    let color = '#4CAF50'; // Green for excellent
-    let icon = 'signal-cellular-outline';
-    let text = 'Excellent';
-    
-    if (currentUser?.connectionQuality === 'good') {
-      color = '#FFC107'; // Yellow for good
-      icon = 'signal-cellular-2';
-      text = 'Good';
-    } else if (currentUser?.connectionQuality === 'poor') {
-      color = '#F44336'; // Red for poor
-      icon = 'signal-cellular-1';
-      text = 'Poor';
-    }
-    
-    return (
-      <View style={styles.connectionIndicator}>
-        <MaterialCommunityIcons name={icon} size={16} color={color} />
-        <Text style={[styles.connectionText, { color }]}>{text}</Text>
-      </View>
-    );
-  };
+  // Render connection quality indicator - currently unused
+  // const renderConnectionQualityIndicator = () => {
+  //   let color = '#4CAF50'; // Green for excellent
+  //   let icon = 'signal-cellular-outline';
+  //   let text = 'Excellent';
+  //   
+  //   if (currentUser?.connectionQuality === 'good') {
+  //     color = '#FFC107'; // Yellow for good
+  //     icon = 'signal-cellular-2';
+  //     text = 'Good';
+  //   } else if (currentUser?.connectionQuality === 'poor') {
+  //     color = '#F44336'; // Red for poor
+  //     icon = 'signal-cellular-1';
+  //     text = 'Poor';
+  //   }
+  //   
+  //   return (
+  //     <View style={styles.connectionIndicator}>
+  //       <MaterialCommunityIcons name={icon} size={16} color={color} />
+  //       <Text style={[styles.connectionText, { color }]}>{text}</Text>
+  //     </View>
+  //   );
+  // };
   
   // Automatically connect when component mounts
   useEffect(() => {
@@ -449,23 +455,9 @@ const RandomVideoChat = () => {
   
   // Swipe-up gesture handling for profile card
   useEffect(() => {
-    const handleSwipeUp = () => {
-      if (currentUser && !showProfileCard) {
-        Animated.spring(profileCardAnimation, {
-          toValue: 1,
-          tension: 35,
-          friction: 6,
-          useNativeDriver: true
-        }).start(() => {
-          setShowProfileCard(true);
-        });
-      }
-    };
+    // Swipe up functionality is now handled directly in the TouchableOpacity component
 
-    // Add a tap gesture to the pull indicator to also trigger profile 
-    const _pullIndicatorTap = () => {
-      handleSwipeUp();
-    };
+    // Add a tap gesture to the pull indicator to also trigger profile - handled directly in JSX
 
     return () => {
       // Cleanup
@@ -491,8 +483,8 @@ const RandomVideoChat = () => {
         >
           {/* Remote user's video (full screen) */}
           <View style={styles.remoteVideoContainer}>
+            {/* Connecting state UI */}
             {connecting ? (
-              // Connecting state UI
               <View style={styles.connectingContainer}>
                 <Animated.View style={[styles.pulseCircle, { transform: [{ scale: pulseAnim }] }]}>
                   <Animated.View style={styles.pulseCircleInner} />
@@ -517,26 +509,10 @@ const RandomVideoChat = () => {
                     </View>
                   )}
                   
-                  {/* Premium badge if user is premium */}
-                  {currentUser?.premium && (
-                    <View style={styles.premiumBadge}>
-                      <MaterialIcons name="verified" size={16} color="#FFD700" />
-                      <Text style={styles.premiumText}>Premium</Text>
-                    </View>
-                  )}
-                  
-                  {/* Video quality indicator */}
-                  <View style={styles.qualityIndicator}>
-                    <Text style={styles.qualityText}>HD</Text>
-                  </View>
-                  
-                  {/* Connection quality indicator */}
-                  {renderConnectionQualityIndicator()}
-                  
                   {/* Bottom gradient overlay for user info */}
                   <LinearGradient
                     colors={['transparent', 'rgba(0,0,0,0.8)']}
-                    style={styles.userInfoGradient}
+                    style={[styles.userInfoGradient, { paddingBottom: 65 }]}
                   >
                     {/* User info */}
                     <View style={styles.userInfoContainer}>
@@ -622,41 +598,42 @@ const RandomVideoChat = () => {
         {showControls && (
           <View style={styles.controlBar}>
             <View style={styles.controlsContainer}>
-              <TouchableOpacity 
-                style={[styles.controlButton, muted && styles.controlButtonActive]} 
-                onPress={toggleMicrophone}
-                activeOpacity={0.7}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                <MaterialIcons 
-                  name={muted ? "mic-off" : "mic"} 
-                  size={28} 
-                  color="#FFFFFF" 
-                />
-              </TouchableOpacity>
-              
-              <TouchableOpacity 
-                style={[styles.controlButton, videoOff && styles.controlButtonActive]} 
-                onPress={toggleCamera}
-                activeOpacity={0.7}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                <MaterialIcons 
-                  name={videoOff ? "videocam-off" : "videocam"} 
-                  size={28} 
-                  color="#FFFFFF" 
-                />
-              </TouchableOpacity>
-              
+              {/* Multi-select camera options button with Microsoft-like icon */}
               <TouchableOpacity 
                 style={styles.controlButton} 
-                onPress={toggleMirror}
+                onPress={toggleCameraOptions}
                 activeOpacity={0.7}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
-                <MaterialIcons name="flip-camera-ios" size={28} color="#FFFFFF" />
+                <View style={styles.microsoftIcon}>
+                  <View style={[styles.microsoftTile, { backgroundColor: '#F25022' }]} />
+                  <View style={[styles.microsoftTile, { backgroundColor: '#7FBA00' }]} />
+                  <View style={[styles.microsoftTile, { backgroundColor: '#00A4EF' }]} />
+                  <View style={[styles.microsoftTile, { backgroundColor: '#FFB900' }]} />
+                </View>
               </TouchableOpacity>
               
+              {/* Profile button */}
+              <TouchableOpacity 
+                style={styles.controlButton} 
+                onPress={() => {
+                  // Animate profile card to open
+                  Animated.spring(profileCardAnimation, {
+                    toValue: 1,
+                    tension: 35,
+                    friction: 6,
+                    useNativeDriver: true
+                  }).start(() => {
+                    setShowProfileCard(true);
+                  });
+                }}
+                activeOpacity={0.7}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <MaterialIcons name="person" size={28} color="#FFFFFF" />
+              </TouchableOpacity>
+              
+              {/* Report button */}
               <TouchableOpacity 
                 style={styles.controlButton}
                 onPress={showReport}
@@ -666,8 +643,9 @@ const RandomVideoChat = () => {
                 <MaterialIcons name="report" size={28} color="#FFFFFF" />
               </TouchableOpacity>
               
+              {/* Next button (now red) */}
               <TouchableOpacity 
-                style={styles.controlButton}
+                style={[styles.controlButton, styles.nextButton]} 
                 onPress={handleNext}
                 activeOpacity={0.7}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -678,31 +656,211 @@ const RandomVideoChat = () => {
           </View>
         )}
         
-        {/* Visible Profile Button - New Addition */}
-        {!showProfileCard && (
+        {/* Camera Options Modal as Bottom Sheet */}
+        <Modal
+          visible={showCameraOptions}
+          transparent={true}
+          animationType="slide"
+          onRequestClose={toggleCameraOptions}
+        >
           <TouchableOpacity
-            style={styles.profileButton}
-            onPress={() => {
-              // Animate profile card to open
-              Animated.spring(profileCardAnimation, {
-                toValue: 1,
-                tension: 35,
-                friction: 6,
-                useNativeDriver: true
-              }).start(() => {
-                setShowProfileCard(true);
-              });
-            }}
-            activeOpacity={0.7}
+            style={styles.modalOverlay} 
+            activeOpacity={1}
+            onPress={toggleCameraOptions}
           >
-            <View style={styles.profileButtonContent}>
-              <MaterialIcons name="keyboard-arrow-up" size={28} color="#FFFFFF" />
-              <Text style={styles.profileButtonText}>View Profile</Text>
+            <View style={styles.cameraControlsContainer}>
+              <View style={styles.bottomSheetHandle} />
+              
+              <View style={styles.cameraControlsHeader}>
+                <MaterialIcons name="settings" size={24} color="#FF4081" />
+                <Text style={styles.cameraControlsTitle}>Camera Controls</Text>
+              </View>
+              
+              <View style={styles.cameraControlsGrid}>
+                {/* Microphone Toggle */}
+                <TouchableOpacity 
+                  style={styles.cameraControlOption}
+                  onPress={toggleMicrophone}
+                >
+                  <LinearGradient
+                    colors={muted ? ['#F44336', '#D32F2F'] : ['#FFFFFF', '#F5F5F5']}
+                    style={styles.cameraControlIconCircle}
+              >
+                <MaterialIcons 
+                  name={muted ? "mic-off" : "mic"} 
+                  size={28} 
+                      color={muted ? "#FFFFFF" : "#333333"} 
+                />
+                  </LinearGradient>
+                  <Text style={[styles.cameraControlText, muted && styles.cameraControlActiveText]}>
+                    {muted ? "Unmute" : "Mute"}
+                  </Text>
+              </TouchableOpacity>
+              
+                {/* Camera Toggle */}
+              <TouchableOpacity 
+                  style={styles.cameraControlOption}
+                onPress={toggleCamera}
+                >
+                  <LinearGradient
+                    colors={videoOff ? ['#F44336', '#D32F2F'] : ['#FFFFFF', '#F5F5F5']}
+                    style={styles.cameraControlIconCircle}
+              >
+                <MaterialIcons 
+                  name={videoOff ? "videocam-off" : "videocam"} 
+                  size={28} 
+                      color={videoOff ? "#FFFFFF" : "#333333"} 
+                />
+                  </LinearGradient>
+                  <Text style={[styles.cameraControlText, videoOff && styles.cameraControlActiveText]}>
+                    {videoOff ? "Show Video" : "Hide Video"}
+                  </Text>
+              </TouchableOpacity>
+              
+                {/* Flip Camera */}
+              <TouchableOpacity 
+                  style={styles.cameraControlOption}
+                onPress={toggleMirror}
+                >
+                  <LinearGradient
+                    colors={['#FFFFFF', '#F5F5F5']}
+                    style={styles.cameraControlIconCircle}
+                  >
+                    <MaterialIcons 
+                      name="flip-camera-ios" 
+                      size={28} 
+                      color="#333333" 
+                    />
+                  </LinearGradient>
+                  <Text style={styles.cameraControlText}>
+                    Flip Camera
+                  </Text>
+              </TouchableOpacity>
+              
+                {/* Effects Button */}
+              <TouchableOpacity 
+                  style={styles.cameraControlOption}
+                  onPress={() => {
+                    // Add effects functionality here
+                    toggleCameraOptions();
+                  }}
+                >
+                  <LinearGradient
+                    colors={['#FFFFFF', '#F5F5F5']}
+                    style={styles.cameraControlIconCircle}
+                  >
+                    <MaterialIcons 
+                      name="auto-fix-high" 
+                      size={28} 
+                      color="#333333" 
+                    />
+                  </LinearGradient>
+                  <Text style={styles.cameraControlText}>
+                    Effects
+                  </Text>
+              </TouchableOpacity>
+              </View>
+              
+
+              
+              <TouchableOpacity 
+                style={styles.cameraControlsDoneButton}
+                onPress={toggleCameraOptions}
+              >
+                <LinearGradient
+                  colors={['#FF4081', '#C2185B']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.cameraControlsGradientButton}
+                >
+                  <Text style={styles.cameraControlsDoneText}>Done</Text>
+                </LinearGradient>
+              </TouchableOpacity>
             </View>
           </TouchableOpacity>
-        )}
+        </Modal>
+        
+        {/* Report Modal with improved UI */}
+        <Modal
+          visible={reportModalVisible}
+          transparent={true}
+          animationType="slide"
+          onRequestClose={() => setReportModalVisible(false)}
+        >
+          <TouchableOpacity 
+            style={styles.modalOverlay}
+            activeOpacity={1}
+            onPress={() => setReportModalVisible(false)}
+          >
+            <View style={styles.bottomSheetContainer}>
+              <View style={styles.bottomSheetHandle} />
+              
+              <View style={styles.reportHeader}>
+                <MaterialIcons name="report-problem" size={28} color="#F44336" style={styles.reportIcon} />
+                <Text style={styles.bottomSheetTitle}>Report User</Text>
+          </View>
+              
+              <Text style={styles.reportDescription}>
+                Please select the reason for reporting this user. Your report will be reviewed by our moderation team.
+              </Text>
+              
+              <ScrollView style={styles.reportOptions} showsVerticalScrollIndicator={false}>
+                <TouchableOpacity style={styles.reportOption}>
+                  <MaterialIcons name="warning" size={22} color="#F44336" style={styles.reportOptionIcon} />
+                  <Text style={styles.reportOptionText}>Inappropriate Content</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.reportOption}>
+                  <MaterialIcons name="person-off" size={22} color="#F44336" style={styles.reportOptionIcon} />
+                  <Text style={styles.reportOptionText}>Harassment</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.reportOption}>
+                  <MaterialIcons name="mail" size={22} color="#F44336" style={styles.reportOptionIcon} />
+                  <Text style={styles.reportOptionText}>Spam</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.reportOption}>
+                  <MaterialIcons name="face" size={22} color="#F44336" style={styles.reportOptionIcon} />
+                  <Text style={styles.reportOptionText}>Fake Profile</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.reportOption}>
+                  <MaterialIcons name="child-care" size={22} color="#F44336" style={styles.reportOptionIcon} />
+                  <Text style={styles.reportOptionText}>Underage User</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.reportOption}>
+                  <MaterialIcons name="more-horiz" size={22} color="#F44336" style={styles.reportOptionIcon} />
+                  <Text style={styles.reportOptionText}>Other</Text>
+                </TouchableOpacity>
+              </ScrollView>
+              
+              <View style={styles.reportButtonsContainer}>
+          <TouchableOpacity
+                  style={styles.reportCancelButton}
+                  onPress={() => setReportModalVisible(false)}
+                >
+                  <Text style={styles.reportCancelText}>Cancel</Text>
+                </TouchableOpacity>
+                
+                <TouchableOpacity 
+                  style={styles.reportSubmitButton}
+            onPress={() => {
+                    // Submit report logic here
+                    setReportModalVisible(false);
+                  }}
+                >
+                  <LinearGradient
+                    colors={['#F44336', '#D32F2F']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.gradientButton}
+                  >
+                    <Text style={styles.reportSubmitText}>Submit</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </TouchableOpacity>
+        </Modal>
 
-        {/* Swipe-up profile card */}
+        {/* Swipe-up profile card with improved UI */}
         <View style={styles.profileCardContainer} pointerEvents="box-none">
           {/* Pull indicator - use pan responder only on the handle */}
           <TouchableOpacity 
@@ -728,6 +886,7 @@ const RandomVideoChat = () => {
             />
           </TouchableOpacity>
           
+          {/* Profile card with improved UI */}
           <Animated.View 
             style={[
               styles.profileCard,
@@ -750,9 +909,8 @@ const RandomVideoChat = () => {
                 contentContainerStyle={styles.profileCardContentContainer}
                 nestedScrollEnabled={true}
               >
-                {/* Profile card header bar */}
-                <View style={styles.profileCardHeaderBar}>
-                  <Text style={styles.profileCardTitle}>Profile</Text>
+                {/* Profile card header with close button */}
+                <View style={styles.profileCardHeader}>
                   <TouchableOpacity
                     onPress={() => {
                       // Close profile card
@@ -769,166 +927,224 @@ const RandomVideoChat = () => {
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     activeOpacity={0.7}
                   >
-                    <MaterialIcons name="close" size={24} color="#666" />
+                    <MaterialIcons name="keyboard-arrow-down" size={28} color="#FFF" />
                   </TouchableOpacity>
                 </View>
                 
-                {/* Profile header */}
-                <View style={styles.profileHeader}>
-                  <View style={styles.profileAvatarContainer}>
+                {/* Enhanced main profile image with gradient overlay and status indicators */}
+                <View style={styles.profileImageContainer}>
                     <Image 
-                      source={{ uri: currentUser.avatar }}
-                      style={styles.profileAvatar}
-                    />
-                    {currentUser.verified && (
-                      <View style={styles.verifiedBadge}>
-                        <MaterialIcons name="verified" size={16} color="#FFFFFF" />
+                    source={{ uri: currentUser.videoImage }}
+                    style={styles.profileMainImage}
+                    resizeMode="cover"
+                  />
+                  
+                  {/* Status badges */}
+                  <View style={styles.profileBadgesContainer}>
+                    {currentUser.premium && (
+                      <View style={styles.profileBadge}>
+                        <LinearGradient
+                          colors={['#FFD700', '#FFA000']}
+                          start={{x: 0, y: 0}}
+                          end={{x: 1, y: 0}}
+                          style={styles.profileBadgeGradient}
+                        >
+                          <MaterialCommunityIcons name="crown" size={14} color="#FFFFFF" />
+                          <Text style={styles.profileBadgeText}>Premium</Text>
+                        </LinearGradient>
                       </View>
                     )}
+                    
+                    {currentUser.online && (
+                      <View style={styles.profileBadge}>
+                        <LinearGradient
+                          colors={['#4CAF50', '#388E3C']}
+                          start={{x: 0, y: 0}}
+                          end={{x: 1, y: 0}}
+                          style={styles.profileBadgeGradient}
+                        >
+                          <View style={styles.onlineDotIndicator} />
+                          <Text style={styles.profileBadgeText}>Online</Text>
+                        </LinearGradient>
                   </View>
-                  <View style={styles.profileInfo}>
-                    <View style={styles.nameRow}>
-                      <Text style={styles.profileName}>{currentUser.name}, {currentUser.age}</Text>
-                      {currentUser.premium && (
-                        <MaterialIcons name="star" size={18} color="#FFD700" style={styles.premiumStar} />
                       )}
                     </View>
-                    <View style={styles.profileLocation}>
-                      <Ionicons name="location-outline" size={14} color="#6E6E6E" />
+                  
+                  {/* Bottom gradient with user info */}
+                  <LinearGradient
+                    colors={['transparent', 'rgba(0,0,0,0.8)']}
+                    start={{x: 0, y: 0.3}}
+                    end={{x: 0, y: 1}}
+                    style={styles.profileImageGradient}
+                  >
+                    <View style={styles.profileBasicInfo}>
+                      <View style={styles.nameVerifiedContainer}>
+                        <Text style={styles.profileNameText}>{currentUser.name}, {currentUser.age}</Text>
+                        {currentUser.verified && (
+                          <MaterialIcons name="verified" size={24} color="#2196F3" style={styles.verifiedIcon} />
+                        )}
+                      </View>
+                      
+                      <View style={styles.profileLocationRow}>
+                        <MaterialIcons name="place" size={18} color="#FFFFFF" />
                       <Text style={styles.profileLocationText}>{currentUser.location}</Text>
                     </View>
-                    <View style={styles.connectionQualityBadge}>
-                      <View style={[styles.connectionDot, { backgroundColor: currentUser.connectionQuality === 'excellent' ? '#4CAF50' : currentUser.connectionQuality === 'good' ? '#FFC107' : '#F44336' }]} />
-                      <Text style={styles.connectionQualityText}>
-                        {currentUser.connectionQuality === 'excellent' ? 'Excellent connection' : 
-                         currentUser.connectionQuality === 'good' ? 'Good connection' : 'Poor connection'}
-                      </Text>
+                      
+                      {currentUser.occupation && (
+                        <View style={styles.profileOccupationRow}>
+                          <MaterialIcons name="work" size={18} color="#FFFFFF" />
+                          <Text style={styles.profileOccupationText}>{currentUser.occupation}</Text>
                     </View>
+                      )}
+                      
+                      {/* Activity status */}
+                      <View style={styles.activityStatusContainer}>
+                        <MaterialCommunityIcons name="clock-time-four-outline" size={16} color="#FFFFFF" />
+                        <Text style={styles.activityStatusText}>Active recently</Text>
                   </View>
                 </View>
-                
-                {/* Profile photos */}
-                <View style={styles.photoGrid}>
-                  <View style={styles.mainPhotoContainer}>
-                    <Image 
-                      source={{ uri: currentUser.videoImage }}
-                      style={styles.mainPhoto}
-                    />
-                    <LinearGradient
-                      colors={['transparent', 'rgba(0,0,0,0.7)']}
-                      style={styles.mainPhotoGradient}
-                    >
-                      <Text style={styles.mainPhotoCaption}>Tap to explore photos</Text>
                     </LinearGradient>
-                  </View>
-                  <View style={styles.smallPhotosContainer}>
-                    <Image 
-                      source={{ uri: `https://source.unsplash.com/featured/?${currentUser.interests[0].toLowerCase()}` }}
-                      style={styles.smallPhoto}
-                    />
-                    <Image 
-                      source={{ uri: `https://source.unsplash.com/featured/?${currentUser.interests[1].toLowerCase()}` }}
-                      style={styles.smallPhoto}
-                    />
-                    <Image 
-                      source={{ uri: `https://source.unsplash.com/featured/?portrait,${currentUser.name.split(' ')[0].toLowerCase()}` }}
-                      style={styles.smallPhoto}
-                    />
+                  
+                  {/* Image navigation dots */}
+                  <View style={styles.imageDotContainer}>
+                    <View style={[styles.imageDot, styles.imageDotActive]} />
+                    <View style={styles.imageDot} />
+                    <View style={styles.imageDot} />
+                    <View style={styles.imageDot} />
                   </View>
                 </View>
                 
-                {/* Personal Information */}
-                <View style={styles.infoSection}>
-                  <Text style={styles.sectionTitle}>Personal Information</Text>
-                  <View style={styles.infoGrid}>
-                    <View style={styles.infoItem}>
-                      <MaterialIcons name="person" size={18} color="#7C4DFF" />
-                      <Text style={styles.infoLabel}>Age:</Text>
-                      <Text style={styles.infoValue}>{currentUser.age}</Text>
+                {/* Connection quality badge */}
+                <View style={styles.connectionBadgeContainer}>
+                  <View style={[styles.connectionBadge, 
+                    currentUser.connectionQuality === 'excellent' ? styles.connectionExcellent : 
+                    currentUser.connectionQuality === 'good' ? styles.connectionGood : 
+                    styles.connectionPoor
+                  ]}>
+                    <MaterialIcons 
+                      name={
+                        currentUser.connectionQuality === 'excellent' ? 'network-wifi' : 
+                        currentUser.connectionQuality === 'good' ? 'network-cell' : 
+                        'signal-cellular-connected-no-internet-4-bar'
+                      } 
+                      size={16} 
+                      color="#FFFFFF" 
+                    />
+                    <Text style={styles.connectionBadgeText}>
+                      {currentUser.connectionQuality === 'excellent' ? 'Excellent Connection' : 
+                       currentUser.connectionQuality === 'good' ? 'Good Connection' : 
+                       'Poor Connection'}
+                    </Text>
+                  </View>
+                </View>
+                
+                {/* About section */}
+                <View style={styles.profileSection}>
+                  <View style={styles.sectionHeaderRow}>
+                    <MaterialIcons name="person" size={22} color="#FF4081" />
+                    <Text style={styles.sectionTitle}>About Me</Text>
+                  </View>
+                  <Text style={styles.aboutMeText}>
+                    Hi there! I'm passionate about {currentUser.interests[0].toLowerCase()} and {currentUser.interests[1].toLowerCase()}. 
+                    Looking to connect with like-minded people for great conversations and fun experiences!
+                  </Text>
                     </View>
                     
-                    <View style={styles.infoItem}>
-                      <MaterialIcons name="public" size={18} color="#7C4DFF" />
-                      <Text style={styles.infoLabel}>Location:</Text>
-                      <Text style={styles.infoValue}>{currentUser.location}</Text>
+                {/* Personal details section */}
+                <View style={styles.profileSection}>
+                  <View style={styles.sectionHeaderRow}>
+                    <MaterialIcons name="info" size={22} color="#FF4081" />
+                    <Text style={styles.sectionTitle}>Personal Details</Text>
                     </View>
                     
+                  <View style={styles.detailsGrid}>
                     {currentUser.ethnicity && (
-                      <View style={styles.infoItem}>
-                        <MaterialIcons name="people" size={18} color="#7C4DFF" />
-                        <Text style={styles.infoLabel}>Ethnicity:</Text>
-                        <Text style={styles.infoValue}>{currentUser.ethnicity}</Text>
+                      <View style={styles.detailItem}>
+                        <MaterialIcons name="people" size={20} color="#7C4DFF" />
+                        <View style={styles.detailTextContainer}>
+                          <Text style={styles.detailLabel}>Ethnicity</Text>
+                          <Text style={styles.detailValue}>{currentUser.ethnicity}</Text>
                       </View>
-                    )}
-                    
-                    {currentUser.occupation && (
-                      <View style={styles.infoItem}>
-                        <MaterialIcons name="work" size={18} color="#7C4DFF" />
-                        <Text style={styles.infoLabel}>Occupation:</Text>
-                        <Text style={styles.infoValue}>{currentUser.occupation}</Text>
                       </View>
                     )}
                     
                     {currentUser.education && (
-                      <View style={styles.infoItem}>
-                        <MaterialIcons name="school" size={18} color="#7C4DFF" />
-                        <Text style={styles.infoLabel}>Education:</Text>
-                        <Text style={styles.infoValue}>{currentUser.education}</Text>
-                      </View>
-                    )}
-                    
-                    {currentUser.languages && (
-                      <View style={styles.infoItem}>
-                        <MaterialIcons name="translate" size={18} color="#7C4DFF" />
-                        <Text style={styles.infoLabel}>Languages:</Text>
-                        <Text style={styles.infoValue}>{currentUser.languages.join(', ')}</Text>
+                      <View style={styles.detailItem}>
+                        <MaterialIcons name="school" size={20} color="#7C4DFF" />
+                        <View style={styles.detailTextContainer}>
+                          <Text style={styles.detailLabel}>Education</Text>
+                          <Text style={styles.detailValue}>{currentUser.education}</Text>
+                        </View>
                       </View>
                     )}
                     
                     {currentUser.lookingFor && (
-                      <View style={styles.infoItem}>
-                        <MaterialIcons name="favorite" size={18} color="#7C4DFF" />
-                        <Text style={styles.infoLabel}>Looking for:</Text>
-                        <Text style={styles.infoValue}>{currentUser.lookingFor}</Text>
+                      <View style={styles.detailItem}>
+                        <MaterialIcons name="favorite" size={20} color="#7C4DFF" />
+                        <View style={styles.detailTextContainer}>
+                          <Text style={styles.detailLabel}>Looking for</Text>
+                          <Text style={styles.detailValue}>{currentUser.lookingFor}</Text>
+                        </View>
+                      </View>
+                    )}
+                    
+                    {currentUser.languages && (
+                      <View style={styles.detailItem}>
+                        <MaterialIcons name="translate" size={20} color="#7C4DFF" />
+                        <View style={styles.detailTextContainer}>
+                          <Text style={styles.detailLabel}>Languages</Text>
+                          <Text style={styles.detailValue}>{currentUser.languages.join(', ')}</Text>
+                        </View>
                       </View>
                     )}
                   </View>
                 </View>
                 
-                {/* Profile bio */}
-                <View style={styles.bioContainer}>
-                  <Text style={styles.bioTitle}>About {currentUser.name.split(' ')[0]}</Text>
-                  <Text style={styles.bioText}>
-                    Hi there! I'm passionate about {currentUser.interests[0].toLowerCase()} and {currentUser.interests[1].toLowerCase()}. 
-                    Looking to connect with like-minded people for great conversations and fun experiences!
-                  </Text>
+                {/* Interests section */}
+                <View style={styles.profileSection}>
+                  <View style={styles.sectionHeaderRow}>
+                    <MaterialIcons name="local-activity" size={22} color="#FF4081" />
+                    <Text style={styles.sectionTitle}>Interests</Text>
                 </View>
                 
-                {/* Interests */}
-                <View style={styles.interestsSection}>
-                  <Text style={styles.interestsTitle}>Interests</Text>
-                  <View style={styles.interestsList}>
+                  <View style={styles.interestsGrid}>
                     {currentUser.interests.map((interest: string, index: number) => (
-                      <View key={index} style={styles.interestItem}>
-                        <Text style={styles.interestItemText}>{interest}</Text>
+                      <View key={index} style={styles.interestBubble}>
+                        <Text style={styles.interestBubbleText}>{interest}</Text>
                       </View>
                     ))}
                   </View>
                 </View>
                 
-                {/* Matching score */}
-                <View style={styles.matchingScore}>
-                  <Text style={styles.matchingScoreTitle}>Compatibility</Text>
-                  <View style={styles.matchingScoreBar}>
-                    <View style={[styles.matchingScoreProgress, { width: `${75 + Math.floor(Math.random() * 20)}%` }]} />
+
+                
+                {/* Compatibility section */}
+                <View style={styles.profileSection}>
+                  <View style={styles.sectionHeaderRow}>
+                    <MaterialIcons name="favorite" size={22} color="#FF4081" />
+                    <Text style={styles.sectionTitle}>Compatibility</Text>
                   </View>
-                  <Text style={styles.matchingScoreText}>You share similar interests!</Text>
+                  
+                  <View style={styles.compatibilityContainer}>
+                    <View style={styles.compatibilityBar}>
+                      <View 
+                        style={[
+                          styles.compatibilityFill, 
+                          { width: `${75 + Math.floor(Math.random() * 20)}%` }
+                        ]} 
+                      />
+                    </View>
+                    <Text style={styles.compatibilityText}>
+                      You share similar interests and preferences!
+                    </Text>
+                  </View>
                 </View>
                 
-                {/* Action buttons */}
-                <View style={styles.actionButtons}>
+                {/* Dating Card Action Buttons */}
+                <View style={styles.datingActionContainer}>
+                  {/* Dislike Button */}
                   <TouchableOpacity 
-                    style={[styles.actionButton, styles.dislikeButton]}
+                    style={styles.actionCircleButton}
                     onPress={() => {
                       // Close the card and skip to next user
                       Animated.spring(profileCardAnimation, {
@@ -941,14 +1157,17 @@ const RandomVideoChat = () => {
                         handleNext();
                       });
                     }}
-                    activeOpacity={0.7}
                   >
-                    <MaterialIcons name="close" size={30} color="#FF5A5F" />
+                    <View style={[styles.actionButtonCircle, styles.dislikeButton]}>
+                      <MaterialCommunityIcons name="close" size={34} color="#F44336" />
+                    </View>
                   </TouchableOpacity>
+                  
+                  {/* Friend Button */}
                   <TouchableOpacity 
-                    style={[styles.actionButton, styles.superLikeButton]}
+                    style={styles.actionCircleButton}
                     onPress={() => {
-                      // Show super like animation and close card
+                      // Show friends animation and close card
                       Animated.spring(profileCardAnimation, {
                         toValue: 0,
                         tension: 35,
@@ -958,14 +1177,17 @@ const RandomVideoChat = () => {
                         setShowProfileCard(false);
                       });
                     }}
-                    activeOpacity={0.7}
                   >
-                    <MaterialIcons name="star" size={30} color="#00B2FF" />
+                    <View style={[styles.actionButtonCircle, styles.friendButton]}>
+                      <MaterialCommunityIcons name="handshake" size={30} color="#2196F3" />
+                    </View>
                   </TouchableOpacity>
+                  
+                  {/* Love Button */}
                   <TouchableOpacity 
-                    style={[styles.actionButton, styles.likeButton]}
+                    style={styles.actionCircleButton}
                     onPress={() => {
-                      // Show like animation and close card
+                      // Show love animation and close card
                       Animated.spring(profileCardAnimation, {
                         toValue: 0,
                         tension: 35,
@@ -977,9 +1199,10 @@ const RandomVideoChat = () => {
                         handleDatingPress();
                       });
                     }}
-                    activeOpacity={0.7}
                   >
-                    <MaterialIcons name="favorite" size={30} color="#4CAF50" />
+                    <View style={[styles.actionButtonCircle, styles.loveButton]}>
+                      <MaterialCommunityIcons name="heart" size={32} color="#FF4081" />
+                    </View>
                   </TouchableOpacity>
                 </View>
               </ScrollView>
@@ -1165,7 +1388,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    height: 120,
+    height: 140,
     justifyContent: 'flex-end',
     paddingHorizontal: 15,
     paddingBottom: 15,
@@ -1292,6 +1515,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(124, 77, 255, 0.4)',
     borderColor: 'rgba(124, 77, 255, 0.6)',
   },
+  nextButton: {
+    backgroundColor: 'rgba(255, 0, 0, 0.6)',
+    borderColor: 'rgba(255, 0, 0, 0.8)',
+  },
   
   // Profile card styles
   profileCardContainer: {
@@ -1336,181 +1563,339 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   profileCardContentContainer: {
-    paddingHorizontal: 20,
-    paddingTop: 10,
     paddingBottom: 40,
   },
-  profileCardHeaderBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  
+  // Profile card header
+  profileCardHeader: {
+    height: 50,
     justifyContent: 'center',
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    alignItems: 'center',
     position: 'relative',
-    marginBottom: 16,
-  },
-  profileCardTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#212121',
   },
   closeProfileButton: {
     position: 'absolute',
-    right: 10,
-    top: 12,
+    right: 16,
+    top: 8,
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#f5f5f5',
-    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.3)',
     justifyContent: 'center',
-  },
-  profileHeader: {
-    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 24,
-    backgroundColor: '#f9f9f9',
-    borderRadius: 12,
-    padding: 12,
+    zIndex: 10,
   },
-  profileAvatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    borderWidth: 3,
-    borderColor: '#7C4DFF',
+  
+  // Profile image section
+  profileImageContainer: {
+    width: '100%',
+    height: 500,
+    position: 'relative',
+    borderBottomLeftRadius: 16,
+    borderBottomRightRadius: 16,
+    overflow: 'hidden',
   },
-  profileInfo: {
-    marginLeft: 15,
-    flex: 1,
+  profileMainImage: {
+    width: '100%',
+    height: '100%',
   },
-  profileName: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#212121',
-  },
-  profileLocation: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  profileLocationText: {
-    fontSize: 14,
-    color: '#6E6E6E',
-    marginLeft: 4,
+  profileBadgesContainer: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+    flexDirection: 'column',
+    alignItems: 'flex-end',
   },
   profileBadge: {
+    marginBottom: 8,
+    borderRadius: 20,
+    overflow: 'hidden',
+  },
+  profileBadgeGradient: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(124, 77, 255, 0.1)',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
-    marginTop: 6,
-    alignSelf: 'flex-start',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 20,
   },
   profileBadgeText: {
+    color: '#FFFFFF',
     fontSize: 12,
-    color: '#7C4DFF',
-    fontWeight: '600',
+    fontWeight: 'bold',
     marginLeft: 4,
   },
-  photoGrid: {
-    marginBottom: 24,
+  onlineDotIndicator: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FFFFFF',
+    marginRight: 4,
   },
-  mainPhoto: {
-    width: '100%',
-    height: 220,
-    borderRadius: 15,
+  profileImageGradient: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: '60%',
+    justifyContent: 'flex-end',
+    padding: 20,
+    paddingBottom: 40, // Increased padding to move content up further
   },
-  smallPhotosContainer: {
+  profileBasicInfo: {
+    marginBottom: 25, // Increased margin to move content up
+  },
+  nameVerifiedContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  smallPhoto: {
-    width: '32%',
-    height: 100,
-    borderRadius: 10,
-  },
-  bioContainer: {
-    marginBottom: 24,
-    backgroundColor: '#f9f9f9',
-    borderRadius: 12,
-    padding: 12,
-  },
-  bioTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#212121',
+    alignItems: 'center',
     marginBottom: 8,
   },
-  bioText: {
-    fontSize: 14,
-    color: '#5E5E5E',
-    lineHeight: 20,
-  },
-  interestsSection: {
-    marginBottom: 24,
-    backgroundColor: '#f9f9f9',
-    borderRadius: 12,
-    padding: 12,
-  },
-  interestsTitle: {
-    fontSize: 18,
+  profileNameText: {
+    fontSize: 30,
     fontWeight: 'bold',
-    color: '#212121',
+    color: '#FFFFFF',
+    marginRight: 8,
+    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
+  },
+  verifiedIcon: {
+    marginTop: 2,
+  },
+  profileLocationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  profileLocationText: {
+    fontSize: 16,
+    color: '#FFFFFF',
+    marginLeft: 6,
+    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
+  },
+  profileOccupationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  profileOccupationText: {
+    fontSize: 16,
+    color: '#FFFFFF',
+    marginLeft: 6,
+    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 3,
+  },
+  activityStatusContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 16,
+    alignSelf: 'flex-start',
+  },
+  activityStatusText: {
+    fontSize: 12,
+    color: '#FFFFFF',
+    marginLeft: 4,
+    opacity: 0.9,
+  },
+  imageDotContainer: {
+    position: 'absolute',
+    bottom: 80,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+  },
+  imageDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.5)',
+    marginHorizontal: 4,
+  },
+  imageDotActive: {
+    backgroundColor: '#FFFFFF',
+    width: 16,
+  },
+  
+  // Connection badge
+  connectionBadgeContainer: {
+    paddingHorizontal: 20,
+    marginTop: -45, // Increased negative margin to move content up
+  },
+  connectionBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    alignSelf: 'flex-start',
+  },
+  connectionExcellent: {
+    backgroundColor: '#4CAF50',
+  },
+  connectionGood: {
+    backgroundColor: '#FFC107',
+  },
+  connectionPoor: {
+    backgroundColor: '#F44336',
+  },
+  connectionBadgeText: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 14,
+    marginLeft: 6,
+  },
+  
+  // Profile sections
+  profileSection: {
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#EEEEEE',
+    marginTop: -25, // Increased negative margin to move content up
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginBottom: 12,
   },
-  interestsList: {
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#212121',
+    marginLeft: 8,
+  },
+  aboutMeText: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#424242',
+  },
+  
+  // Details grid
+  detailsGrid: {
+    marginTop: 8,
+  },
+  detailItem: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
+    marginBottom: 14,
   },
-  interestItem: {
-    backgroundColor: 'rgba(124, 77, 255, 0.1)',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-    marginRight: 8,
-    marginBottom: 8,
+  detailTextContainer: {
+    marginLeft: 12,
   },
-  interestItemText: {
-    color: '#7C4DFF',
-    fontSize: 13,
+  detailLabel: {
+    fontSize: 14,
+    color: '#757575',
+  },
+  detailValue: {
+    fontSize: 16,
+    color: '#212121',
     fontWeight: '500',
   },
-  actionButtons: {
+  
+  // Interests grid
+  interestsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 8,
+  },
+  interestBubble: {
+    backgroundColor: 'rgba(124, 77, 255, 0.1)',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    marginRight: 10,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(124, 77, 255, 0.3)',
+  },
+  interestBubbleText: {
+    color: '#7C4DFF',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  
+  // Photo gallery
+  photoGallery: {
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  galleryPhoto: {
+    width: 150,
+    height: 200,
+    borderRadius: 12,
+    marginRight: 12,
+  },
+  
+  // Compatibility section
+  compatibilityContainer: {
+    marginTop: 0,
+  },
+  compatibilityBar: {
+    height: 8,
+    backgroundColor: '#EEEEEE',
+    borderRadius: 4,
+    overflow: 'hidden',
+    marginBottom: 10,
+  },
+  compatibilityFill: {
+    height: '100%',
+    backgroundColor: '#FF4081',
+    borderRadius: 4,
+  },
+  compatibilityText: {
+    fontSize: 14,
+    color: '#757575',
+    textAlign: 'center',
+  },
+  
+  // Action buttons
+  datingActionContainer: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    paddingVertical: 16,
-    backgroundColor: '#f9f9f9',
-    borderRadius: 12,
-    marginBottom: 24,
+    paddingHorizontal: 20,
+    paddingVertical: 30,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#EEEEEE',
+    marginTop: -5,
+    paddingBottom: 50, // Extra padding to ensure buttons aren't cut off
   },
-  actionButton: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: 'white',
+  actionCircleButton: {
+    alignItems: 'center',
+    marginHorizontal: 10,
+  },
+  actionButtonCircle: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: '#FFFFFF',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
     shadowRadius: 5,
-    elevation: 5,
+    elevation: 8,
+    borderWidth: 1,
+    borderColor: '#EEEEEE',
   },
   dislikeButton: {
-    borderWidth: 1,
-    borderColor: '#FF5A5F',
+    borderWidth: 0,
+    backgroundColor: '#FFF5F5',
   },
-  superLikeButton: {
-    borderWidth: 1,
-    borderColor: '#00B2FF',
+  friendButton: {
+    borderWidth: 0,
+    backgroundColor: '#F0F8FF',
   },
-  likeButton: {
-    borderWidth: 1,
-    borderColor: '#4CAF50',
+  loveButton: {
+    borderWidth: 0,
+    backgroundColor: '#FFF0F7',
   },
   
   // Swipe hint styles
@@ -1540,164 +1925,303 @@ const styles = StyleSheet.create({
     textShadowRadius: 3,
   },
   
-  // Enhanced profile styles
-  profileAvatarContainer: {
-    position: 'relative',
-  },
-  verifiedBadge: {
-    position: 'absolute',
-    bottom: 0,
-    right: 0,
-    backgroundColor: '#7C4DFF',
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
-  },
-  nameRow: {
+  // Microsoft-like icon
+  microsoftIcon: {
+    width: 28,
+    height: 28,
     flexDirection: 'row',
-    alignItems: 'center',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignContent: 'space-between',
   },
-  premiumStar: {
-    marginLeft: 8,
+  microsoftTile: {
+    width: 12,
+    height: 12,
+    borderRadius: 2,
   },
-  connectionQualityBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.05)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 12,
-    marginTop: 6,
-    alignSelf: 'flex-start',
-  },
-  connectionDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginRight: 6,
-  },
-  connectionQualityText: {
-    fontSize: 12,
-    color: '#757575',
-  },
-  mainPhotoContainer: {
-    position: 'relative',
-    marginBottom: 10,
-  },
-  mainPhotoGradient: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 50,
+  
+  // Bottom sheet styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
     justifyContent: 'flex-end',
-    paddingBottom: 8,
-    paddingHorizontal: 12,
   },
-  mainPhotoCaption: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '500',
-    textShadowColor: 'rgba(0, 0, 0, 0.5)',
-    textShadowOffset: { width: 1, height: 1 },
-    textShadowRadius: 3,
+  bottomSheetContainer: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingVertical: 20,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -5 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 20,
   },
-  matchingScore: {
+  bottomSheetHandle: {
+    width: 40,
+    height: 5,
+    backgroundColor: '#E0E0E0',
+    borderRadius: 3,
+    marginBottom: 15,
+  },
+  bottomSheetTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#212121',
     marginBottom: 20,
   },
-  matchingScoreTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#212121',
-    marginBottom: 8,
-  },
-  matchingScoreBar: {
-    height: 8,
-    backgroundColor: 'rgba(0, 0, 0, 0.1)',
-    borderRadius: 4,
-    marginBottom: 8,
-    overflow: 'hidden',
-  },
-  matchingScoreProgress: {
-    height: '100%',
-    backgroundColor: '#7C4DFF',
-    borderRadius: 4,
-  },
-  matchingScoreText: {
-    fontSize: 14,
-    color: '#5E5E5E',
-  },
   
-  // NEW: Profile Button styles
-  profileButton: {
-    position: 'absolute',
-    bottom: 95, // Position above control bar + 15px higher
-    left: '50%',
-    marginLeft: -75, // Half of width
-    width: 150,
-    height: 40,
-    backgroundColor: 'rgba(124, 77, 255, 0.9)',
-    borderRadius: 20,
-    justifyContent: 'center',
+  // Camera Controls Bottom Sheet
+  cameraControlsContainer: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingVertical: 24,
+    paddingHorizontal: 20,
     alignItems: 'center',
-    zIndex: 50,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: -5 },
     shadowOpacity: 0.3,
-    shadowRadius: 3,
-    elevation: 5,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    shadowRadius: 10,
+    elevation: 20,
   },
-  profileButtonContent: {
+  cameraControlsHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  profileButtonText: {
-    color: '#FFFFFF',
-    fontWeight: 'bold',
-    fontSize: 14,
-    marginLeft: 5,
-  },
-  
-  // NEW: Personal info section
-  infoSection: {
     marginBottom: 24,
   },
-  sectionTitle: {
+  cameraControlsTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#212121',
+    marginLeft: 10,
+  },
+  cameraControlsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    width: '100%',
+    marginBottom: 24,
+  },
+  cameraControlOption: {
+    width: '48%',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  cameraControlIconCircle: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 5,
+    elevation: 6,
+    marginBottom: 10,
+  },
+  cameraControlText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#424242',
+  },
+  cameraControlActiveText: {
+    color: '#F44336',
+  },
+  cameraFiltersSection: {
+    width: '100%',
+    marginBottom: 24,
+  },
+  cameraFiltersSectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
     color: '#212121',
-    marginBottom: 12,
+    marginBottom: 16,
   },
-  infoGrid: {
-    backgroundColor: '#f9f9f9',
+  cameraFiltersScroll: {
+    flexDirection: 'row',
+  },
+  cameraFilterOption: {
+    marginRight: 16,
+    alignItems: 'center',
+  },
+  cameraFilterCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  cameraFilterText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    fontSize: 14,
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 2,
+  },
+  cameraFilterNone: {
+    backgroundColor: '#9E9E9E',
+  },
+  cameraFilterWarm: {
+    backgroundColor: '#FF9800',
+  },
+  cameraFilterCool: {
+    backgroundColor: '#2196F3',
+  },
+  cameraFilterVintage: {
+    backgroundColor: '#795548',
+  },
+  cameraControlsDoneButton: {
+    width: '100%',
+    marginTop: 10,
+  },
+  cameraControlsGradientButton: {
+    paddingVertical: 16,
     borderRadius: 12,
-    padding: 12,
+    alignItems: 'center',
   },
-  infoItem: {
+  cameraControlsDoneText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  
+  // Legacy bottom sheet styles - kept for report modal
+  optionButtonsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    width: '100%',
+    marginBottom: 20,
+  },
+  optionButton: {
+    width: '48%',
+    backgroundColor: '#F5F5F5',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 16,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  optionButtonActive: {
+    backgroundColor: '#7C4DFF',
+  },
+  optionIconContainer: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  optionIconContainerActive: {
+    backgroundColor: '#5E35B1',
+  },
+  optionButtonText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#333333',
+  },
+  optionButtonTextActive: {
+    color: '#FFFFFF',
+  },
+  closeBottomSheetButton: {
+    width: '100%',
+    marginTop: 10,
+  },
+  gradientButton: {
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  closeBottomSheetText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  
+  // Report modal styles
+  reportHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eeeeee',
+    marginBottom: 10,
   },
-  infoLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#424242',
-    marginLeft: 8,
-    width: 90,
+  reportIcon: {
+    marginRight: 10,
   },
-  infoValue: {
+  reportDescription: {
     fontSize: 14,
-    color: '#212121',
-    flex: 1,
+    color: '#666',
+    marginBottom: 20,
+    textAlign: 'center',
+    paddingHorizontal: 10,
+  },
+  reportOptions: {
+    width: '100%',
+    maxHeight: 300,
+  },
+  reportOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    marginBottom: 10,
+    backgroundColor: '#F9F9F9',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  reportOptionIcon: {
+    marginRight: 15,
+  },
+  reportOptionText: {
+    fontSize: 16,
+    color: '#333333',
+    fontWeight: '500',
+  },
+  reportButtonsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    marginTop: 20,
+  },
+  reportCancelButton: {
+    width: '48%',
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    backgroundColor: '#F0F0F0',
+  },
+  reportCancelText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#666',
+  },
+  reportSubmitButton: {
+    width: '48%',
+  },
+  reportSubmitText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
   },
 });
 

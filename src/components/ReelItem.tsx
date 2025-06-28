@@ -7,21 +7,21 @@ import {
   TouchableOpacity,
   Image,
   Animated,
-  Pressable,
   TouchableWithoutFeedback,
   Platform,
+  Share,
   ActivityIndicator,
-  FlatList,
-  ScrollView,
-  Share
+  FlatList
 } from 'react-native';
 import Video from 'react-native-video';
 import { colors, typography, spacing } from '../utils/theme';
 import { useNavigation } from '@react-navigation/native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-import LinearGradient from 'react-native-linear-gradient';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
+import OptionsBottomSheet from './OptionsBottomSheet';
+import DescriptionBottomSheet from './DescriptionBottomSheet';
+import PostBoostModal from './PostBoostModal';
 
 const { width, height } = Dimensions.get('window');
 
@@ -30,6 +30,7 @@ const heartIcon = require('../assets/icons/heart.png');
 const chatIcon = require('../assets/icons/chat.png'); 
 const sendIcon = require('../assets/icons/send.png');
 const moreIcon = require('../assets/icons/more.png');
+const coinIcon = require('../assets/icons/coin.png');
 
 // Other icons still using web URLs
 const playIcon = { uri: 'https://img.icons8.com/ios/50/ffffff/play--v1.png' };
@@ -53,6 +54,8 @@ export interface ReelItemProps {
     comments: number;
     shares: number;
     music: string;
+    views?: number;
+    publishDate?: string;
   };
   isActive: boolean;
   onError?: (error: any) => void;
@@ -73,6 +76,9 @@ const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, onError, onShare })
   const [isLoading, setIsLoading] = useState(true);
   const [currentCarouselIndex, setCurrentCarouselIndex] = useState(0);
   const [fallbackProfilePic, setFallbackProfilePic] = useState<string | null>(null);
+  const [showOptionsMenu, setShowOptionsMenu] = useState(false);
+  const [showDescriptionSheet, setShowDescriptionSheet] = useState(false);
+  const [showBoostModal, setShowBoostModal] = useState(false);
   
   // Animation values for carousel
   const scrollX = useRef(new Animated.Value(0)).current;
@@ -284,45 +290,39 @@ const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, onError, onShare })
   }, [navigation, item, isActive]);
   
   const handleSharePress = async () => {
-    if (onShare) {
-      // Use the parent component's share handler if available
-      onShare(item);
-    } else {
-      // Fallback to direct Share API if onShare is not provided
-      try {
-        const shareOptions = {
-          title: 'Share this content',
-          message: item.description,
-          url: item.type === 'video' ? item.videoUri : 
-               item.type === 'image' ? item.imageUri : 
-               item.type === 'carousel' ? item.carouselImages[0] : 
-               'https://socialhook.app'
-        };
-        
-        const result = await Share.share(shareOptions);
-        
-        if (result.action === Share.sharedAction) {
-          if (result.activityType) {
-            // shared with activity type of result.activityType
-            console.log(`Shared with ${result.activityType}`);
-          } else {
-            // shared
-            console.log('Content shared successfully');
-          }
-        } else if (result.action === Share.dismissedAction) {
-          // dismissed
-          console.log('Share dismissed');
-        }
-      } catch (error) {
-        console.error('Error sharing content:', error);
+    try {
+      let shareUrl = '';
+      if (item.type === 'video' && item.videoUri) {
+        shareUrl = item.videoUri;
+      } else if (item.type === 'image' && item.imageUri) {
+        shareUrl = item.imageUri;
+      } else if (item.type === 'carousel' && item.carouselImages && item.carouselImages.length > 0) {
+        shareUrl = item.carouselImages[0];
       }
+      
+      if (onShare) {
+        onShare(item);
+        return;
+      }
+      
+      await Share.share({
+        message: `Check out this ${item.type} from ${item.user.username}: ${item.description}`,
+        url: shareUrl
+      });
+      } catch (error) {
+      console.error('Error sharing:', error);
     }
+  };
+  
+  const handleBoostPress = () => {
+    setShowBoostModal(true);
   };
   
   const formatCount = (count: number): string => {
     if (count >= 1000000) {
       return (count / 1000000).toFixed(1) + 'M';
-    } else if (count >= 1000) {
+    }
+    if (count >= 1000) {
       return (count / 1000).toFixed(1) + 'K';
     }
     return count.toString();
@@ -617,6 +617,11 @@ const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, onError, onShare })
     );
   };
 
+  // Handle description click to show DescriptionBottomSheet
+  const handleDescriptionPress = () => {
+    setShowDescriptionSheet(true);
+  };
+
   return (
     <View style={styles.container}>
       <TouchableWithoutFeedback style={styles.videoContainer} onPress={handleVideoPress}>
@@ -677,24 +682,12 @@ const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, onError, onShare })
           <View style={styles.bottomLeftSection}>
             <View style={styles.userInfoContainer}>
               <Image 
-                source={{ 
-                  uri: fallbackProfilePic || item.user.profilePic
-                }} 
                 style={styles.profilePic}
+                source={{ uri: fallbackProfilePic ? fallbackProfilePic.toString() : item.user.profilePic }}
                 onError={() => {
-                  // Silently handle profile image errors without console errors
-                  const reliableImageSources = [
-                    'https://i.imgur.com/lqe9Brx.jpg',
-                    'https://images.unsplash.com/photo-1511367461989-f85a21fda167',
-                    'https://images.unsplash.com/photo-1494790108377-be9c29b29330',
-                    'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde'
-                  ];
-                  
-                  // Use username to consistently select the same image for a user
-                  const index = Math.abs(item.user.username.length % reliableImageSources.length);
-                  setFallbackProfilePic(reliableImageSources[index]);
+                  // When the profile picture fails to load, use a default
+                  setFallbackProfilePic(require('../assets/icons/user.png'));
                 }}
-                defaultSource={require('../assets/icons/user.png')}
                 defaultSource={require('../assets/icons/user.png')} // Local fallback image as last resort
               />
               <Text style={styles.username}>
@@ -704,9 +697,11 @@ const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, onError, onShare })
                 )}
               </Text>
             </View>
+            <TouchableWithoutFeedback onPress={handleDescriptionPress}>
             <Text style={styles.description} numberOfLines={2}>
               {item.description}
             </Text>
+            </TouchableWithoutFeedback>
             <View style={styles.musicContainer}>
               <MaterialIcons name="music-note" size={16} color="white" style={styles.musicIcon} />
               <Text style={styles.musicText} numberOfLines={1}>
@@ -716,6 +711,19 @@ const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, onError, onShare })
           </View>
           
           <View style={styles.actionsContainer}>
+            <TouchableOpacity 
+              style={styles.actionButton}
+              onPress={handleBoostPress}
+            >
+              <View style={styles.coinIconContainer}>
+                <Image 
+                  source={coinIcon} 
+                  style={styles.coinIconImage} 
+                />
+              </View>
+              <Text style={[styles.actionCount, { color: '#FFD700' }]}>Boost</Text>
+            </TouchableOpacity>
+            
             <TouchableOpacity 
               style={styles.actionButton}
               onPress={handleLikePress}
@@ -747,7 +755,10 @@ const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, onError, onShare })
               <Text style={styles.actionCount}>{formatCount(item.shares)}</Text>
             </TouchableOpacity>
             
-            <TouchableOpacity style={styles.actionButton}>
+            <TouchableOpacity 
+              style={styles.actionButton}
+              onPress={() => setShowOptionsMenu(true)}
+            >
               <View style={styles.menuIconContainer}>
                 <Image source={moreIcon} style={styles.menuIconImage} />
               </View>
@@ -755,6 +766,37 @@ const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, onError, onShare })
           </View>
         </View>
       </View>
+      
+      {/* Add the options bottom sheet */}
+      <OptionsBottomSheet 
+        visible={showOptionsMenu}
+        onClose={() => setShowOptionsMenu(false)}
+        onShare={onShare || handleSharePress}
+        item={item}
+      />
+      
+      {/* Description sheet */}
+      <DescriptionBottomSheet
+        visible={showDescriptionSheet}
+        onClose={() => setShowDescriptionSheet(false)}
+        item={{
+          ...item,
+          views: item.views || item.likes * 5, // Fallback if views aren't available
+          publishDate: item.publishDate || new Date().toISOString() // Fallback if date isn't available
+        }}
+      />
+      
+      {/* Post Boost Modal */}
+      <PostBoostModal
+        visible={showBoostModal}
+        onClose={() => setShowBoostModal(false)}
+        onBoost={(amount) => {
+          console.log(`Boosting post ${item.id} with ${amount} coins`);
+          setShowBoostModal(false);
+        }}
+        postOwner={item.user.username}
+        postImage={item.imageUri || item.videoUri}
+      />
     </View>
   );
 };
@@ -1049,6 +1091,20 @@ const styles = StyleSheet.create({
   },
   carouselNavRight: {
     right: 10,
+  },
+  coinIconContainer: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 215, 0, 0.2)',
+    borderRadius: 20,
+    marginBottom: 4,
+  },
+  coinIconImage: {
+    width: 28,
+    height: 28,
+    resizeMode: 'contain',
   },
 });
 

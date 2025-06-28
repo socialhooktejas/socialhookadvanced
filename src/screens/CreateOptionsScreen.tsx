@@ -34,11 +34,11 @@ const CreateOptionsScreen = () => {
         // Keep modal hidden
         setModalVisible(false);
         
-        // Navigate to create post screen after a short delay
+        // Navigate to MediaPickerScreen after a short delay
         setTimeout(() => {
           navigation.dispatch(
             CommonActions.navigate({
-              name: 'CreatePost',
+              name: 'MediaPickerScreen',
             })
           );
         }, 200);

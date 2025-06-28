@@ -1295,6 +1295,39 @@ enum ContentType {
 
 // Create a common header component for all content types
 const ContentHeader = ({ type, onBack, onSearch }: { type: string, onBack: () => void, onSearch: () => void }) => {
+  const [featureEnabled, setFeatureEnabled] = useState(false);
+  const [isGlowing, setIsGlowing] = useState(false);
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
+  const lastTapRef = useRef<number>(0);
+  
+  // Function to handle scroll events and make button glow
+  useLayoutEffect(() => {
+    if (featureEnabled) {
+      const interval = setInterval(() => {
+        // Toggle glow effect when feature is enabled and content is scrolled
+        setIsGlowing(prev => !prev);
+      }, 1000);
+      return () => clearInterval(interval);
+    } else {
+      setIsGlowing(false);
+    }
+  }, [featureEnabled]);
+  
+  // Handle button tap with double-tap detection
+  const handleButtonTap = () => {
+    const now = Date.now();
+    const DOUBLE_TAP_DELAY = 300;
+    
+    if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
+      // Double tap detected - navigate to Competition Battles screen
+      navigation.navigate('CompetitionBattles');
+    } else {
+      // Single tap - toggle feature
+      setFeatureEnabled(prev => !prev);
+    }
+    
+    lastTapRef.current = now;
+  };
   // Convert specific content types to proper post types
   const getPostType = (contentType: string) => {
     // Map category names to standard post types
@@ -1330,16 +1363,27 @@ const ContentHeader = ({ type, onBack, onSearch }: { type: string, onBack: () =>
         <MaterialIcons name="arrow-back" size={28} color="#fff" />
       </TouchableOpacity>
       
-      <View style={styles.contentTypeTag}>
-        <Text style={styles.contentTypeText}>{getPostType(type)}</Text>
+      <View style={styles.headerCenterContainer}>
+        <View style={styles.contentTypeTag}>
+          <Text style={styles.contentTypeText}>{getPostType(type)}</Text>
+        </View>
       </View>
       
-      <TouchableOpacity 
-        style={styles.headerSearchButton}
-        onPress={onSearch}
-      >
-        <MaterialIcons name="search" size={28} color="#fff" />
-      </TouchableOpacity>
+      <View style={styles.headerRightContainer}>
+        <TouchableOpacity 
+          style={styles.headerSearchButton}
+          onPress={onSearch}
+        >
+          <MaterialIcons name="search" size={24} color="#fff" />
+        </TouchableOpacity>
+        
+        <TouchableOpacity 
+          style={[styles.headerFeatureButton, featureEnabled && isGlowing && styles.glowingButton]}
+          onPress={handleButtonTap}
+        >
+          <MaterialIcons name="emoji-events" size={24} color={featureEnabled ? "#FFD700" : "#fff"} />
+        </TouchableOpacity>
+      </View>
     </View>
   );
 };
@@ -4572,7 +4616,6 @@ const styles = StyleSheet.create({
     width: '100%',
     top: 0,
   },
-  
   headerBackButton: {
     width: 44,
     height: 44,
@@ -4581,29 +4624,54 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  
+  headerCenterContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   contentTypeTag: {
     backgroundColor: 'rgba(0, 0, 0, 0.4)',
     paddingHorizontal: 20,
     paddingVertical: 8,
     borderRadius: 20,
   },
-  
   contentTypeText: {
     color: '#FFF',
     fontSize: 15,
     fontWeight: '600',
   },
-  
+  headerRightContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
   headerSearchButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: 'rgba(0, 0, 0, 0.4)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  
+  headerFeatureButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  glowingButton: {
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    shadowColor: "#FFD700",
+    shadowOffset: {
+      width: 0,
+      height: 0,
+    },
+    shadowOpacity: 0.8,
+    shadowRadius: 10,
+    elevation: 10,
+  },
   contentFooter: {
     position: 'absolute',
     bottom: 0,
@@ -4616,14 +4684,12 @@ const styles = StyleSheet.create({
     paddingTop: 0,
     paddingBottom: 0,
   },
-  
   footerInnerContainer: {
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
     paddingVertical: 0,
   },
-  
   footerButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -4631,14 +4697,12 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     backgroundColor: 'transparent',
   },
-  
   footerButtonText: {
     marginLeft: 5,
     fontSize: 14,
     color: '#FFF',
     fontWeight: '400',
   },
-  
   footerButtonTextHighlighted: {
     color: '#FF375F',
     fontWeight: '600',

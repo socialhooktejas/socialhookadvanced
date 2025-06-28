@@ -1,7 +1,9 @@
 import React, { useRef } from 'react';
-import { NavigationContainer } from '@react-navigation/native';
-import { createStackNavigator } from '@react-navigation/stack';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { 
+  NavigationContainer,
+  createStackNavigator,
+  createBottomTabNavigator
+} from '../utils/navigationCompatibility';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { View, Text, StyleSheet, Image, Dimensions } from 'react-native';
 import { colors } from '../utils/theme';
@@ -21,6 +23,7 @@ import HomeScreen from '../screens/HomeScreen';
 import ExploreScreen from '../screens/ExploreScreen';
 import CreatePostScreen from '../screens/CreatePostScreen';
 import CreateOptionsScreen from '../screens/CreateOptionsScreen';
+import CreateOptionsNewScreen from '../screens/CreateOptionsNewScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import GroupScreen from '../screens/GroupScreen';
 import DynamicGroupScreen from '../screens/DynamicGroupScreen';
@@ -50,6 +53,31 @@ import RandomVideoChat from '../screens/RandomVideoChat';
 import DatingScreen from '../screens/DatingScreen';
 import LiveCricketDebateScreen from '../screens/LiveCricketDebateScreen';
 import QuickReadsScreen from '../screens/ShortVideoScreen';
+import CompetitionBattlesScreen from '../screens/CompetitionBattlesScreen';
+import MediaPickerScreen from '../screens/MediaPickerScreen';
+import ImageEditorScreen from '../screens/ImageEditorScreen';
+import VideoEditorScreen from '../screens/VideoEditorScreen';
+import CreateGroupScreen from '../screens/CreateGroupScreen';
+import MultiPostCreatorScreen from '../screens/MultiPostCreatorScreen';
+import BlogCreatorScreen from '../screens/BlogCreatorScreen';
+import ComicCreatorScreen from '../screens/ComicCreatorScreen';
+import SideNavigationScreen from '../screens/SideNavigationScreen';
+import StoryCreatorScreen from '../screens/StoryCreatorScreen';
+import ConfessionCreatorScreen from '../screens/ConfessionCreatorScreen';
+import HotOrNotCreatorScreen from '../screens/HotOrNotCreatorScreen';
+import ReviewCreatorScreen from '../screens/ReviewCreatorScreen';
+import AnonymousCreatorScreen from '../screens/AnonymousCreatorScreen';
+import StatusScreen from '../screens/StatusScreen';
+import StatusExploreScreen from '../screens/StatusExploreScreen';
+import StatusViewScreen from '../screens/StatusViewScreen';
+import DMListScreen from '../screens/DMListScreen';
+import DMChatScreen from '../screens/DMChatScreen';
+import MegaQuizScreen from '../screens/MegaQuizScreen';
+import MegaLudoScreen from '../screens/MegaLudoScreen';
+import MegaChessScreen from '../screens/MegaChessScreen';
+import IPLZoneScreen from '../screens/IPLZoneScreen';
+import LudoGameScreen from '../screens/LudoGameScreen';
+import ChessGameScreen from '../screens/ChessGameScreen';
 
 // Import icons
 const homeIcon = require('../assets/icons/homepage.png');
@@ -63,7 +91,8 @@ export type RootStackParamList = {
   Auth: undefined;
   Interests: undefined;
   Main: undefined;
-  CreatePost: undefined;
+  CreateOptionsScreen: undefined;
+  CreateGroupScreen: { isDynamicGroup?: boolean };
   GroupScreen: { groupId: string; groupName?: string; debateTopic?: string; debateType?: 'vs' | 'poll' };
   DynamicGroupScreen: { groupId: string; groupName?: string; debateTopic?: string; debateType?: 'vs' | 'poll' };
   CommentsScreen: {
@@ -75,6 +104,7 @@ export type RootStackParamList = {
   };
   LeaderboardScreen: undefined;
   BlogDetailsScreen: { blog: any };
+  BlogCreatorScreen: undefined;
   RedirectScreen: { videoUrl?: string; title?: string };
   ExploreScreen: { focusSearch?: boolean };
   UnifiedReelsStream: undefined;
@@ -99,6 +129,48 @@ export type RootStackParamList = {
   DatingScreen: { fromVideoChat?: boolean };
   LiveCricketDebateScreen: undefined;
   ShortVideoScreen: undefined;
+  CompetitionBattles: undefined;
+  MediaPickerScreen: undefined;
+  CreatePostScreen: {
+    mediaType?: 'image' | 'video';
+    mediaUri?: string;
+    editedUri?: string;
+  };
+  ImageEditorScreen: { 
+    imageUri: string;
+    mediaType?: 'photo' | 'video';
+    isVideo?: boolean;
+  };
+  VideoEditorScreen: {
+    videoUri: string;
+    duration?: number;
+    thumbnail?: string;
+  };
+  MultiPostCreatorScreen: undefined;
+  SideNavigationScreen: undefined;
+  ComicCreatorScreen: undefined;
+  StoryCreatorScreen: undefined;
+  ConfessionCreatorScreen: undefined;
+  AnonymousCreatorScreen: undefined;
+  HotOrNotCreatorScreen: undefined;
+  ReviewCreatorScreen: undefined;
+  StatusScreen: undefined;
+  StatusExploreScreen: undefined;
+  StatusViewScreen: {
+    status?: any;
+    user?: any;
+    initialStatusIndex?: number;
+  };
+  DMListScreen: undefined;
+  DMChatScreen: {
+    conversation?: any;
+  };
+  MegaQuizScreen: undefined;
+  MegaLudoScreen: undefined;
+  MegaChessScreen: undefined;
+  IPLZoneScreen: undefined;
+  LudoGameScreen: undefined;
+  ChessGameScreen: undefined;
 };
 
 // Type definitions
@@ -106,6 +178,7 @@ export type MainTabParamList = {
   Home: undefined;
   Explore: { focusSearch?: boolean };
   CreateOptions: undefined;
+  CreateOptionsNew: undefined;
   CreatePost: undefined;
   Blogs: undefined;
   Profile: undefined;
@@ -241,7 +314,7 @@ const MainTabNavigator = () => {
       />
       <Tab.Screen
         name="CreateOptions"
-        component={CreateOptionsScreen}
+        component={CreateOptionsNewScreen}
         options={{ 
           tabBarIcon: () => <CreatePostIcon /> 
         }}
@@ -266,14 +339,6 @@ const MainTabNavigator = () => {
         component={ProfileScreen}
         options={{
           tabBarIcon: ({ focused }) => <ProfileIcon focused={focused} /> 
-        }}
-      />
-      <Tab.Screen 
-        name="DatingScreen" 
-        component={DatingScreen} 
-        options={{
-          tabBarButton: () => null,
-          tabBarItemStyle: { display: 'none' }
         }}
       />
       <Tab.Screen 
@@ -309,7 +374,9 @@ const AppNavigator = () => {
           <Stack.Screen name="Auth" component={AuthScreen} />
           <Stack.Screen name="Interests" component={InterestsScreen} />
           <Stack.Screen name="Main" component={MainTabNavigator} />
-          <Stack.Screen name="CreatePost" component={CreatePostScreen} />
+          <Stack.Screen name="CreatePostScreen" component={CreatePostScreen} />
+          <Stack.Screen name="CreateOptionsScreen" component={CreateOptionsScreen} />
+          <Stack.Screen name="CreateGroupScreen" component={CreateGroupScreen} />
           <Stack.Screen name="GroupScreen" component={GroupScreen} />
           <Stack.Screen name="DynamicGroupScreen" component={DynamicGroupScreen} />
           <Stack.Screen 
@@ -356,6 +423,11 @@ const AppNavigator = () => {
             component={BlogScreen} 
           />
           <Stack.Screen 
+            name="BlogCreatorScreen" 
+            component={BlogCreatorScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
             name="RedirectScreen" 
             component={RedirectScreen} 
           />
@@ -394,6 +466,14 @@ const AppNavigator = () => {
             }}
           />
           <Stack.Screen 
+            name="SideNavigationScreen" 
+            component={SideNavigationScreen} 
+            options={{
+              headerShown: false,
+              presentation: 'modal',
+            }}
+          />
+          <Stack.Screen 
             name="SuggestionsScreen" 
             component={SuggestionsScreen} 
             options={{
@@ -426,6 +506,119 @@ const AppNavigator = () => {
             }}
           />
           <Stack.Screen name="ShortVideoScreen" component={QuickReadsScreen} />
+          <Stack.Screen 
+            name="CompetitionBattles" 
+            component={CompetitionBattlesScreen} 
+            options={{
+              headerShown: false,
+              animation: 'slide_from_right',
+            }}
+          />
+          <Stack.Screen 
+            name="MediaPickerScreen" 
+            component={MediaPickerScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="ImageEditorScreen" 
+            component={ImageEditorScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="VideoEditorScreen" 
+            component={VideoEditorScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="MultiPostCreatorScreen" 
+            component={MultiPostCreatorScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="ComicCreatorScreen" 
+            component={ComicCreatorScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="StoryCreatorScreen" 
+            component={StoryCreatorScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="ConfessionCreatorScreen" 
+            component={ConfessionCreatorScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="HotOrNotCreatorScreen" 
+            component={HotOrNotCreatorScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="ReviewCreatorScreen" 
+            component={ReviewCreatorScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="AnonymousCreatorScreen" 
+            component={AnonymousCreatorScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="StatusScreen" 
+            component={StatusScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="StatusExploreScreen" 
+            component={StatusExploreScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="StatusViewScreen" 
+            component={StatusViewScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="DMListScreen" 
+            component={DMListScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="DMChatScreen" 
+            component={DMChatScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="MegaQuizScreen" 
+            component={MegaQuizScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="MegaLudoScreen" 
+            component={MegaLudoScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="MegaChessScreen" 
+            component={MegaChessScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="IPLZoneScreen" 
+            component={IPLZoneScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="LudoGameScreen" 
+            component={LudoGameScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen 
+            name="ChessGameScreen" 
+            component={ChessGameScreen}
+            options={{ headerShown: false }}
+          />
         </Stack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>
@@ -487,3 +680,4 @@ const styles = StyleSheet.create({
 });
 
 export default AppNavigator;
+

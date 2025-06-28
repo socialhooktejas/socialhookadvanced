@@ -1,5 +1,4 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
-import { View } from 'react-native';
+import React, { createContext, useState, useContext } from 'react';
 import InternalCallNotification, { CALL_TYPES, DISPLAY_MODES } from '../components/InternalCallNotification';
 
 // We'll define a navigation reference that will be set from the navigation container

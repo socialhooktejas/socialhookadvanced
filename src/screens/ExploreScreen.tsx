@@ -12,11 +12,10 @@ import {
   StatusBar,
   Platform,
   Dimensions,
-  Keyboard,
   Animated,
-  ImageBackground
+  ActivityIndicator
 } from 'react-native';
-import { colors, typography, spacing } from '../utils/theme';
+import { colors } from '../utils/theme';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -25,16 +24,34 @@ import LinearGradient from 'react-native-linear-gradient';
 import AINotificationTrigger from '../components/AINotificationTrigger';
 import CallNotification from '../components/CallNotification';
 
+// Type for route params
+type RouteParams = {
+  focusSearch?: boolean;
+};
+
+// Extend the trendingTopics item type to ensure TypeScript knows about subtitle
+type TrendingItem = {
+  id: string;
+  title: string;
+  category?: string;
+  image: string;
+  likes: string;
+  comments: string;
+  tag: string;
+  subtitle?: string;
+};
+
 // Category data
 const categories = [
-  { id: '1', name: 'Trending', color: '#4E50F4', icon: '📈' },
-  { id: '2', name: 'Viral', color: '#FF4081', icon: '🔥' },
-  { id: '3', name: 'Memes', color: '#FF9800', icon: '😂' },
-  { id: '4', name: 'Movies', color: '#607D8B', icon: '🎬' },
-  { id: '5', name: 'Gaming', color: '#9C27B0', icon: '🎮' },
-  { id: '6', name: 'Sports', color: '#2196F3', icon: '🏀' },
-  { id: '7', name: 'Tech', color: '#009688', icon: '💻' },
-  { id: '8', name: 'Music', color: '#9C27B0', icon: '🎵' },
+  { id: '1', name: 'For You', color: '#8E2DE2', icon: 'verified', gradient: true },
+  { id: '2', name: 'Trending', color: '#4E50F4', icon: 'trending-up' },
+  { id: '3', name: 'Viral', color: '#FF4081', icon: 'whatshot' },
+  { id: '4', name: 'Memes', color: '#607D8B', icon: 'mood' },
+  { id: '5', name: 'Movies', color: '#9C27B0', icon: 'movie' },
+  { id: '6', name: 'Gaming', color: '#2196F3', icon: 'sports-esports' },
+  { id: '7', name: 'Sports', color: '#009688', icon: 'sports-basketball' },
+  { id: '8', name: 'Tech', color: '#FF9800', icon: 'devices' },
+  { id: '9', name: 'Music', color: '#9C27B0', icon: 'music-note' },
 ];
 
 // Trending topics data
@@ -267,11 +284,147 @@ const forYouContent = [
   }
 ];
 
+// Reels data
+const reelsData = [
+  {
+    id: 'reel1',
+    title: 'Morning Workout Routine',
+    thumbnail: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=500&h=300&fit=crop',
+    duration: '1:24',
+    views: '45.2K',
+    category: 'Fitness'
+  },
+  {
+    id: 'reel2',
+    title: 'Quick Coding Tips: React Hooks',
+    thumbnail: 'https://images.unsplash.com/photo-1555099962-4199c345e5dd?w=500&h=300&fit=crop',
+    duration: '2:15',
+    views: '32.7K',
+    category: 'Tech'
+  },
+  {
+    id: 'reel3',
+    title: 'Easy 5-Minute Recipes',
+    thumbnail: 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=500&h=300&fit=crop',
+    duration: '3:42',
+    views: '78.9K',
+    category: 'Food'
+  },
+  {
+    id: 'reel4',
+    title: 'Travel Vlog: Hidden Beaches',
+    thumbnail: 'https://images.unsplash.com/photo-1506929562872-bb421503ef21?w=500&h=300&fit=crop',
+    duration: '4:18',
+    views: '56.3K',
+    category: 'Travel'
+  },
+  {
+    id: 'reel5',
+    title: 'DIY Home Decor Ideas',
+    thumbnail: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=500&h=300&fit=crop',
+    duration: '2:56',
+    views: '23.5K',
+    category: 'DIY'
+  },
+  {
+    id: 'reel6',
+    title: 'Gaming Highlights: Fortnite',
+    thumbnail: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=500&h=300&fit=crop',
+    duration: '1:47',
+    views: '89.1K',
+    category: 'Gaming'
+  },
+];
+
+// Group type labels for vertical cards
+const groupTypes = ['Dynamic Group', 'Stream', 'Group'];
+
+// Additional group images for more variety
+const GROUP_IMAGES = [
+  'https://images.unsplash.com/photo-1511632765486-a01980e01a18?w=500&h=350&fit=crop',
+  'https://images.unsplash.com/photo-1543269865-cbf427effbad?w=500&h=350&fit=crop',
+  'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=500&h=350&fit=crop',
+  'https://images.unsplash.com/photo-1556761175-4b46a572b786?w=500&h=350&fit=crop',
+  'https://images.unsplash.com/photo-1581091226033-c6e0b0cf8715?w=500&h=350&fit=crop',
+  'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=500&h=350&fit=crop',
+  'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?w=500&h=350&fit=crop',
+  'https://images.unsplash.com/photo-1600880292089-90a7e086ee0c?w=500&h=350&fit=crop'
+];
+
+// Status data for the circle status section
+const STATUS_DATA = [
+  {
+    id: 'status1',
+    username: 'You',
+    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde',
+    hasNewStatus: false,
+    type: 'Add',
+    tagColor: '#8E2DE2'
+  },
+  {
+    id: 'status2',
+    username: 'mike_t',
+    avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
+    hasNewStatus: true,
+    type: 'Live',
+    tagColor: '#FF9500'
+  },
+  {
+    id: 'status3',
+    username: 'alex_r',
+    avatar: 'https://randomuser.me/api/portraits/men/62.jpg',
+    hasNewStatus: false,
+    type: 'Stream',
+    tagColor: '#007AFF'
+  },
+  {
+    id: 'status4',
+    username: 'jessica_l',
+    avatar: 'https://randomuser.me/api/portraits/women/68.jpg',
+    hasNewStatus: true,
+    type: 'Status',
+    tagColor: '#FF3B30'
+  },
+  {
+    id: 'status5',
+    username: 'david_m',
+    avatar: 'https://randomuser.me/api/portraits/men/41.jpg',
+    hasNewStatus: false,
+    type: 'Live',
+    tagColor: '#FF9500'
+  },
+  {
+    id: 'status6',
+    username: 'emma_s',
+    avatar: 'https://randomuser.me/api/portraits/women/33.jpg',
+    hasNewStatus: true,
+    type: 'Stream',
+    tagColor: '#007AFF'
+  },
+  {
+    id: 'status7',
+    username: 'james_k',
+    avatar: 'https://randomuser.me/api/portraits/men/55.jpg',
+    hasNewStatus: false,
+    type: 'Status',
+    tagColor: '#FF3B30'
+  },
+  {
+    id: 'status8',
+    username: 'olivia_p',
+    avatar: 'https://randomuser.me/api/portraits/women/29.jpg',
+    hasNewStatus: true,
+    type: 'Live',
+    tagColor: '#FF9500'
+  }
+];
+
 const { width } = Dimensions.get('window');
 
 const ExploreScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
+  const params = route.params as RouteParams || {};
   const [activeCategory, setActiveCategory] = useState('1');
   const [searchText, setSearchText] = useState('');
   const searchInputRef = useRef<TextInput>(null);
@@ -298,6 +451,55 @@ const ExploreScreen = () => {
     inputRange: [0, 1],
     outputRange: ['#333', '#6A3DE8']
   });
+  
+  // Reference for auto scrolling
+  const trendingScrollRef = useRef<ScrollView>(null);
+  const [trendingScrollX, setTrendingScrollX] = useState(0);
+  const [isAutoScrolling, setIsAutoScrolling] = useState(true);
+  
+  // Auto scrolling effect for trending cards
+  useEffect(() => {
+    let scrollInterval: NodeJS.Timeout;
+    
+    if (isAutoScrolling) {
+      scrollInterval = setInterval(() => {
+        // Calculate next position
+        const nextScrollX = trendingScrollX + (width - 50) / 1.5 + 12;
+        
+        // If we're at the end, go back to beginning
+        if (nextScrollX >= ((width - 50) / 1.5 + 12) * ([...trendingTopics, ...diverseTrendingPosts].length - 2)) {
+          trendingScrollRef.current?.scrollTo({ x: 0, animated: true });
+          setTrendingScrollX(0);
+        } else {
+          // Otherwise, scroll to next position
+          trendingScrollRef.current?.scrollTo({ x: nextScrollX, animated: true });
+          setTrendingScrollX(nextScrollX);
+        }
+      }, 3000); // Scroll every 3 seconds
+    }
+    
+    return () => {
+      if (scrollInterval) {
+        clearInterval(scrollInterval);
+      }
+    };
+  }, [trendingScrollX, isAutoScrolling]);
+
+  // Handle scroll events to update position
+  const handleTrendingScroll = (event: any) => {
+    setTrendingScrollX(event.nativeEvent.contentOffset.x);
+  };
+
+  // Pause auto-scrolling when user interacts
+  const handleTrendingScrollBeginDrag = () => {
+    setIsAutoScrolling(false);
+  };
+
+  // Resume auto-scrolling after user interaction
+  const handleTrendingScrollEndDrag = () => {
+    // Resume after a delay to ensure user is done interacting
+    setTimeout(() => setIsAutoScrolling(true), 5000);
+  };
   
   // Handle long press on notification icon to toggle demo mode
   const handleNotificationLongPress = () => {
@@ -377,7 +579,7 @@ const ExploreScreen = () => {
   
   // Check if we should auto-focus the search input
   useEffect(() => {
-    if (route.params?.focusSearch) {
+    if (params.focusSearch) {
       setTimeout(() => {
         searchInputRef.current?.focus();
       }, 300); // Small delay to ensure component is fully mounted
@@ -387,7 +589,7 @@ const ExploreScreen = () => {
       // Cleanup
       setDemomodeActive(false);
     };
-  }, [route.params?.focusSearch]);
+  }, [params.focusSearch]);
 
   // Handle notification click
   const handleNotificationClick = () => {
@@ -445,9 +647,9 @@ const ExploreScreen = () => {
     });
   };
 
-  // Add a new function to handle navigation to UnifiedReelsStream
+  // Handle unified reels navigation
   const handleUnifiedReelsNavigation = () => {
-    // @ts-ignore - Type safety for navigation
+    // @ts-ignore - Navigation type safety is handled elsewhere
     navigation.navigate('UnifiedReelsStream');
   };
 
@@ -500,6 +702,36 @@ const ExploreScreen = () => {
   // Handle decline call action
   const handleDeclineCall = () => {
     setShowTriggerNotification(false);
+  };
+
+  // State for infinite scroll
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [verticalCards, setVerticalCards] = useState<TrendingItem[]>([...trendingTopics, ...diverseTrendingPosts].slice(2, 6));
+
+  // Function to load more cards
+  const loadMoreCards = () => {
+    setIsLoadingMore(true);
+    // Simulate API call delay
+    setTimeout(() => {
+      // Create new cards with random images for more variety
+      const newCards = trendingTopics.slice(0, 4).map((item, index) => ({
+        ...item,
+        id: `new-${Date.now()}-${index}`,
+        image: GROUP_IMAGES[Math.floor(Math.random() * GROUP_IMAGES.length)]
+      }));
+      setVerticalCards([...verticalCards, ...newCards]);
+      setIsLoadingMore(false);
+    }, 1500);
+  };
+
+  // Handle scroll end to trigger infinite scroll
+  const handleScrollEnd = (event: any) => {
+    const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent;
+    const paddingToBottom = 20;
+    
+    if (layoutMeasurement.height + contentOffset.y >= contentSize.height - paddingToBottom && !isLoadingMore) {
+      loadMoreCards();
+    }
   };
 
   return (
@@ -570,6 +802,8 @@ const ExploreScreen = () => {
         style={styles.scrollContainer} 
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        onScroll={handleScrollEnd}
+        scrollEventThrottle={16}
       >
         {/* Categories and other content */}
         <View style={styles.categoriesContainer}>
@@ -582,378 +816,361 @@ const ExploreScreen = () => {
               <TouchableOpacity 
                 style={[
                   styles.categoryItem, 
-                  {backgroundColor: item.color},
-                  activeCategory === item.id && styles.activeCategoryItem
+                  activeCategory === item.id && styles.activeCategoryItem,
+                  {borderColor: item.color}
                 ]}
                 activeOpacity={0.8}
                 onPress={() => setActiveCategory(item.id)}
               >
-                <Text style={styles.categoryIcon}>{item.icon}</Text>
-                <Text style={styles.categoryName}>{item.name}</Text>
+                {item.gradient ? (
+                  <>
+                    <LinearGradient
+                      colors={['#4776E6', '#8E54E9', '#4776E6']}
+                      start={{x: 0, y: 0}}
+                      end={{x: 1, y: 0}}
+                      style={styles.categoryGradient}
+                    />
+                    <View style={styles.categoryContent}>
+                      <MaterialIcons name={item.icon} size={16} color="#FFFFFF" style={styles.categoryIcon} />
+                      <Text style={[styles.categoryName, {color: '#FFFFFF'}]}>{item.name}</Text>
+                    </View>
+                  </>
+                ) : (
+                  <>
+                    <MaterialIcons name={item.icon} size={15} color={item.color} style={styles.categoryIcon} />
+                    <Text style={[styles.categoryName, {color: '#333'}]}>{item.name}</Text>
+                  </>
+                )}
               </TouchableOpacity>
             )}
           />
         </View>
 
-        {/* Trending Now section */}
-        <View style={styles.sectionContainer}>
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionTitleContainer}>
-              <Text style={styles.sectionTitle}>Trending Now</Text>
-              <View style={styles.fireIcon}>
-                <MaterialIcons name="whatshot" size={22} color="#FF5722" />
+        {/* Status Circles - Enhanced */}
+        <View style={styles.statusContainer}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.statusScrollContainer}
+          >
+            {STATUS_DATA.map((status, index) => {
+              const isOwnStatus = index === 0;
+              const hasStatus = status.hasNewStatus || isOwnStatus;
+              
+              return (
+                <TouchableOpacity 
+                  key={status.id} 
+                  style={styles.statusItem}
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    if (isOwnStatus) {
+                      // Navigate to StatusScreen for own status
+                      // @ts-ignore
+                      navigation.navigate('StatusScreen');
+                    } else if (hasStatus) {
+                      // Navigate to StatusViewScreen for other users' statuses
+                      const mockStatus = {
+                        id: `status_${index}`,
+                        type: status.type === 'Live' ? 'video' : 
+                              status.type === 'Stream' ? 'video' : 'image',
+                        content: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=500&h=800&fit=crop',
+                        timestamp: '15 minutes ago'
+                      };
+                      const mockUser = {
+                        id: status.id,
+                        name: status.username,
+                        avatar: status.avatar,
+                        lastUpdated: '15 minutes ago',
+                        viewed: false,
+                        statuses: [mockStatus]
+                      };
+                      // @ts-ignore
+                      navigation.navigate('StatusViewScreen', { 
+                        user: mockUser,
+                        initialStatusIndex: 0
+                      });
+                    } else {
+                      // Navigate to StatusExploreScreen for exploring all statuses
+                      // @ts-ignore
+                      navigation.navigate('StatusExploreScreen');
+                    }
+                  }}
+                >
+                  <View style={[
+                    styles.statusAvatarContainer,
+                    hasStatus && styles.statusAvatarContainerWithRing
+                  ]}>
+                    <Image 
+                      source={{uri: status.avatar}} 
+                      style={styles.statusAvatar} 
+                    />
+                    <View 
+                      style={[
+                        styles.statusTagContainer,
+                        {backgroundColor: status.tagColor}
+                      ]}
+                    >
+                      <MaterialIcons 
+                        name={
+                          status.type === 'Live' ? 'video-camera-front' : 
+                          status.type === 'Stream' ? 'wifi-tethering' : 
+                          isOwnStatus ? 'add' : 'auto-awesome'
+                        } 
+                        size={14} 
+                        color="#FFFFFF" 
+                      />
               </View>
             </View>
-            <TouchableOpacity style={styles.seeAllButton}>
-              <Text style={styles.seeAllText}>See All</Text>
+                  <Text style={styles.statusUsername} numberOfLines={1}>
+                    {isOwnStatus ? 'Your Story' : status.username}
+                  </Text>
             </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
           </View>
+
+        {/* Trending Now section - header removed but cards kept */}
+        <View style={styles.sectionContainer}>
           
           {/* Trending Cards - Horizontal Slider */}
           <ScrollView 
+            ref={trendingScrollRef}
             horizontal 
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.trendingCardsSliderContainer}
             decelerationRate="fast"
-            snapToInterval={(width - 96) / 2 + 12}
+            snapToInterval={(width - 50) / 1.5 + 12}
+            onScroll={handleTrendingScroll}
+            onScrollBeginDrag={handleTrendingScrollBeginDrag}
+            onScrollEndDrag={handleTrendingScrollEndDrag}
+            scrollEventThrottle={16}
           >
-            {[...trendingTopics, ...diverseTrendingPosts].slice(0, 8).map((item, index) => (
+            {[...trendingTopics, ...diverseTrendingPosts, ...trendingTopics.slice(0, 4)].map((item, index) => {
+              // Randomly assign a group type for each card
+              const groupType = groupTypes[index % groupTypes.length];
+              
+              // Generate dynamic content based on group type
+              let rightBadgeContent;
+              if (groupType === 'Dynamic Group') {
+                // Random timer between 30 minutes and 7 days
+                const hours = Math.floor(Math.random() * 168) + 0.5;
+                const timeDisplay = hours < 24 
+                  ? `${hours < 1 ? Math.round(hours * 60) + 'm' : Math.round(hours) + 'h'}`
+                  : `${Math.round(hours / 24)}d`;
+                rightBadgeContent = (
+                  <View style={styles.timerBadge}>
+                    <MaterialIcons name="timer" size={12} color="#FFFFFF" />
+                    <Text style={styles.timerText}>{timeDisplay}</Text>
+                  </View>
+                );
+              } else if (groupType === 'Stream') {
+                // Random number of live viewers
+                const liveCount = Math.floor(Math.random() * 1500) + 50;
+                rightBadgeContent = (
+                  <View style={styles.liveBadge}>
+                    <View style={styles.liveIndicator} />
+                    <Text style={styles.liveText}>{liveCount} live</Text>
+                  </View>
+                );
+              } else {
+                // Random number of group members
+                const memberCount = Math.floor(Math.random() * 10000) + 100;
+                rightBadgeContent = (
+                  <View style={styles.memberCountBadge}>
+                    <MaterialIcons name="people" size={12} color="#FFFFFF" />
+                    <Text style={styles.memberCountText}>{memberCount > 999 ? (memberCount/1000).toFixed(1) + 'K' : memberCount}</Text>
+                  </View>
+                );
+              }
+              
+              return (
               <TouchableOpacity 
-                key={item.id} 
+                  key={`${item.id}-${index}`}
                 style={styles.trendingSliderCard} 
                 activeOpacity={0.9}
-                onPress={(e) => {
-                  e.stopPropagation(); // Prevent triggering the parent card's onPress
-                  handleDynamicGroupPress(item);
-                }}
+                  onPress={() => handleDynamicGroupPress(item)}
               >
                 <Image source={{uri: item.image}} style={styles.trendingSliderCardImage} />
+                  
+                  {/* Gradient overlay for better text visibility */}
+                  <LinearGradient
+                    colors={['transparent', 'rgba(0,0,0,0.8)']}
+                    style={styles.cardGradientOverlay}
+                  />
+                  
                 <View style={styles.trendingCardOverlay}>
+                    <View style={styles.compactTagRow}>
                   <View style={styles.categoryTag}>
-                    <Text style={styles.categoryTagText}>{item.category || 'Topic'}</Text>
+                        <MaterialIcons 
+                          name={
+                            groupType === 'Dynamic Group' ? 'bolt' : 
+                            groupType === 'Stream' ? 'wifi-tethering' : 'group'
+                          } 
+                          size={12} 
+                          color="#FFFFFF" 
+                          style={{marginRight: 4}} 
+                        />
+                        <Text style={styles.categoryTagText}>
+                          {groupType === 'Dynamic Group' ? 'Dynamic' : groupType}
+                        </Text>
                   </View>
+                      
+                      {/* Dynamic right badge based on group type */}
+                      {rightBadgeContent}
                 </View>
+                  </View>
+                  
                 <View style={styles.trendingSliderCardContent}>
                   <Text style={styles.trendingSliderCardTitle} numberOfLines={2}>{item.title}</Text>
-                  <View style={styles.trendingCardStats}>
-                    <View style={styles.statItem}>
-                      <MaterialIcons name="people" size={16} color="#666" />
-                      <Text style={styles.cardStatText}>{item.likes}</Text>
                     </View>
+                  
+                  {/* Money tag positioned at top left corner with static amount */}
+                  {groupType !== 'Group' && (
+                    <View style={styles.moneyTag}>
+                      <MaterialIcons name="attach-money" size={14} color="#4CAF50" />
+                      <Text style={styles.moneyText}>150</Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+          {/* Reels Section - Removed header and See All button */}
+          <ScrollView 
+            horizontal 
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.reelsContainer}
+            decelerationRate="fast"
+          >
+            {reelsData.map((reel) => (
                     <TouchableOpacity 
-                      style={styles.joinButton}
-                      onPress={(e) => {
-                        e.stopPropagation(); // Prevent triggering the parent card's onPress
-                        handleDynamicGroupPress(item);
-                      }}
-                    >
-                      <Text style={styles.joinButtonText}>Join</Text>
-                    </TouchableOpacity>
+                key={reel.id} 
+                style={styles.reelCard} 
+                activeOpacity={0.9}
+                onPress={() => handleUnifiedReelsNavigation()}
+              >
+                <Image source={{uri: reel.thumbnail}} style={styles.reelThumbnail} />
+                
+                {/* Views and play button in one row */}
+                {/* Views count removed as requested */}
+                
+                <View style={styles.playButtonContainer}>
+                  <View style={styles.playButton}>
+                    <MaterialIcons name="play-arrow" size={16} color="#FFFFFF" />
                   </View>
+                </View>
+                
+                {/* Content gradient */}
+                <LinearGradient
+                  colors={['transparent', 'rgba(0,0,0,0.8)']}
+                  style={styles.reelGradient}
+                />
+                
+                <View style={styles.reelContent}>
+                  <Text style={styles.reelTitle} numberOfLines={2}>{reel.title}</Text>
                 </View>
               </TouchableOpacity>
             ))}
+
+            {/* Explore More reel card */}
+            <TouchableOpacity 
+              style={styles.exploreMoreReelCard} 
+              activeOpacity={0.9}
+              onPress={() => handleUnifiedReelsNavigation()}
+            >
+              <LinearGradient
+                colors={['#5C6BC0', '#3949AB', '#303F9F']}
+                start={{x: 0, y: 0}}
+                end={{x: 1, y: 1}}
+                style={styles.exploreMoreGradient}
+              >
+                <View style={styles.exploreMoreContent}>
+                  <MaterialIcons name="explore" size={32} color="#FFFFFF" />
+                  <Text style={styles.exploreMoreText}>Explore More</Text>
+                </View>
+              </LinearGradient>
+            </TouchableOpacity>
           </ScrollView>
 
-          {/* Vertical Full-Size Cards */}
+          {/* Vertical Full-Size Cards - Updated */}
           <View style={styles.verticalCardsContainer}>
-            {[...trendingTopics, ...diverseTrendingPosts].slice(2, 6).map((item) => (
+            {verticalCards.map((item, index) => (
               <TouchableOpacity 
-                key={item.id} 
+                key={`${item.id}-${index}`} 
                 style={styles.fullSizeCard} 
                 activeOpacity={0.9}
                 onPress={handleGroupPress}
               >
                 <Image source={{uri: item.image}} style={styles.fullSizeCardImage} />
+                
+                {/* Gradient overlay for better text visibility */}
+                <LinearGradient
+                  colors={['transparent', 'rgba(0,0,0,0.8)']}
+                  style={styles.fullSizeCardGradient}
+                />
+                
                 <View style={styles.fullSizeCardOverlay}>
-                  <View style={styles.topicTagsContainer}>
+                  <View style={styles.compactTagRow}>
+                    {/* Group type label with more variety */}
                     <View style={styles.categoryTag}>
-                      <Text style={styles.categoryTagText}>{item.category || 'Topic'}</Text>
+                      <MaterialIcons 
+                        name={
+                          groupTypes[index % groupTypes.length] === 'Dynamic Group' ? 'bolt' : 
+                          groupTypes[index % groupTypes.length] === 'Stream' ? 'wifi-tethering' : 'group'
+                        } 
+                        size={12} 
+                        color="#FFFFFF" 
+                        style={{marginRight: 4}} 
+                      />
+                      <Text style={styles.categoryTagText}>
+                        {groupTypes[index % groupTypes.length] === 'Dynamic Group' ? 'Dynamic' : groupTypes[index % groupTypes.length]}
+                      </Text>
                     </View>
-                    <View style={styles.liveUserTag}>
+                    {groupTypes[index % groupTypes.length] === 'Dynamic Group' ? (
+                      <View style={styles.timerBadge}>
+                        <MaterialIcons name="timer" size={12} color="#FFFFFF" />
+                        <Text style={styles.timerText}>{Math.floor(Math.random() * 7) + 1}d</Text>
+                      </View>
+                    ) : groupTypes[index % groupTypes.length] === 'Stream' ? (
+                      <View style={styles.liveBadge}>
                       <View style={styles.liveIndicator} />
-                      <Text style={styles.liveUserTagText}>{Math.floor(Math.random() * 800) + 200} live</Text>
+                        <Text style={styles.liveText}>{Math.floor(Math.random() * 800) + 200} live</Text>
                     </View>
+                    ) : (
+                      <View style={styles.memberCountBadge}>
+                        <MaterialIcons name="people" size={12} color="#FFFFFF" />
+                        <Text style={styles.memberCountText}>{Math.floor(Math.random() * 5) + 1}.{Math.floor(Math.random() * 9)}K</Text>
                   </View>
+                    )}
                 </View>
+                </View>
+                
                 <View style={styles.fullSizeCardContent}>
                   <Text style={styles.fullSizeCardTitle} numberOfLines={2}>{item.title}</Text>
                   {item.subtitle && (
-                    <Text style={styles.fullSizeCardSubtitle} numberOfLines={2}>{item.subtitle}</Text>
+                    <Text style={styles.fullSizeCardSubtitle} numberOfLines={1}>{item.subtitle}</Text>
                   )}
-                  <View style={styles.fullSizeCardStats}>
-                    <View style={styles.statsGroup}>
-                      <View style={styles.statItem}>
-                        <MaterialIcons name="people" size={16} color="#666" />
-                        <Text style={styles.cardStatText}>{item.likes}</Text>
                       </View>
-                      <View style={[styles.statItem, styles.statItemRight]}>
-                        <MaterialIcons name="chat-bubble-outline" size={16} color="#666" />
-                        <Text style={styles.cardStatText}>{item.comments}</Text>
+                
+                  {/* Money tag positioned at top left corner with static amount */}
+                  {groupTypes[index % groupTypes.length] !== 'Group' && (
+                    <View style={styles.moneyTag}>
+                      <MaterialIcons name="attach-money" size={14} color="#4CAF50" />
+                      <Text style={styles.moneyText}>150</Text>
                       </View>
-                    </View>
-                    <TouchableOpacity 
-                      style={styles.fullSizeJoinButton}
-                      onPress={(e) => {
-                        e.stopPropagation();
-                        handleGroupPress();
-                      }}
-                    >
-                      <Text style={styles.fullSizeJoinButtonText}>Join Discussion</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
+                  )}
               </TouchableOpacity>
             ))}
             
-            {/* Load More Button */}
-            <TouchableOpacity style={styles.loadMoreButton} activeOpacity={0.8}>
-              <Text style={styles.loadMoreText}>Load More</Text>
-            </TouchableOpacity>
+            {/* Loading indicator for infinite scroll */}
+            {isLoadingMore && (
+              <View style={styles.loadingContainer}>
+                <ActivityIndicator size="large" color={colors.primary} />
+              </View>
+            )}
           </View>
-
-          {/* Hot Topics Section */}
-          <View style={styles.hotTopicsSection}>
-            <Text style={styles.hotTopicsHeader}>Hot Topics</Text>
-            <ScrollView 
-              horizontal 
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.hotTopicsContainer}
-            >
-              {trendingTopics.slice(4).map((item) => (
-                <TouchableOpacity 
-                  key={item.id} 
-                  style={styles.hotTopicItem} 
-                  activeOpacity={0.9}
-                  onPress={handleUnifiedReelsNavigation}
-                >
-                  <Image source={{uri: item.image}} style={styles.hotTopicImage} />
-                  <View style={styles.hotTopicOverlay}>
-                    <View style={styles.hotTopicTagContainer}>
-                      <Text style={styles.hotTopicTagText}>{item.tag}</Text>
-                    </View>
-                    <Text style={styles.hotTopicTitle} numberOfLines={2}>{item.title}</Text>
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-        </View>
-
-        {/* For You section - improved layout */}
-        <View style={styles.sectionContainer}>
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionTitleContainer}>
-              <Text style={styles.sectionTitle}>For You</Text>
-              <View style={styles.sectionBadge}>
-                <MaterialIcons name="adjust" size={20} color="#4CAF50" />
-              </View>
-            </View>
-            <TouchableOpacity style={styles.refreshButton}>
-              <Text style={styles.refreshButtonText}>Refresh</Text>
-            </TouchableOpacity>
-          </View>
-          
-          {/* First card - post type */}
-          <TouchableOpacity 
-            style={styles.forYouCard} 
-            activeOpacity={0.8}
-            onPress={handleGroupPress}
-          >
-            <View>
-              {/* Author Info Row */}
-              <View style={styles.forYouAuthorRow}>
-                <Image 
-                  source={{uri: forYouContent[0].author.avatar}} 
-                  style={styles.forYouAuthorAvatar} 
-                />
-                <View style={styles.forYouAuthorInfo}>
-                  <View style={styles.authorNameRow}>
-                    <Text style={styles.forYouAuthorName}>{forYouContent[0].author.name}</Text>
-                    {forYouContent[0].author.verified && (
-                      <View style={styles.smallVerifiedBadge}>
-                        <MaterialIcons name="check" size={10} color="white" />
-                      </View>
-                    )}
-                  </View>
-                  <Text style={styles.forYouPostTime}>{forYouContent[0].time}</Text>
-                </View>
-              </View>
-              
-              {/* Post Image */}
-              <Image 
-                source={{uri: forYouContent[0].image}} 
-                style={styles.forYouPostImage} 
-              />
-              
-              {/* Post Title */}
-              <Text style={styles.forYouPostTitle}>{forYouContent[0].title}</Text>
-              
-              {/* Action Buttons */}
-              <View style={styles.forYouActionBar}>
-                <View style={styles.forYouActions}>
-                  <View style={styles.forYouAction}>
-                    <MaterialIcons name="favorite-outline" size={18} color="#666" style={styles.forYouActionIcon} />
-                    <Text style={styles.forYouActionText}>{forYouContent[0].likes}</Text>
-                  </View>
-                  <View style={styles.forYouAction}>
-                    <MaterialIcons name="chat-bubble-outline" size={18} color="#666" style={styles.forYouActionIcon} />
-                    <Text style={styles.forYouActionText}>{forYouContent[0].comments}</Text>
-                  </View>
-                </View>
-                <TouchableOpacity style={styles.forYouShareButton}>
-                  <MaterialIcons name="share" size={18} color="#555" style={{marginRight: 4}} />
-                  <Text style={styles.forYouShareText}>Share</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </TouchableOpacity>
-          
-          {/* Second card - question type */}
-          <TouchableOpacity 
-            style={styles.forYouCard} 
-            activeOpacity={0.8}
-            onPress={handleGroupPress}
-          >
-            <View>
-              {/* Question Header */}
-              <View style={styles.questionHeader}>
-                <View style={styles.questionBadge}>
-                  <MaterialIcons name="help-outline" size={16} color="white" />
-                </View>
-                <Text style={styles.questionPostedTime}>{forYouContent[1].time}</Text>
-              </View>
-              
-              {/* Question Image */}
-              <Image 
-                source={{uri: forYouContent[1].image}} 
-                style={styles.questionImage} 
-              />
-              
-              {/* Question Title */}
-              <Text style={styles.questionTitle}>{forYouContent[1].question}</Text>
-              
-              {/* Answer Button */}
-              <TouchableOpacity style={styles.answerButtonContainer}>
-                <Text style={styles.answerButtonText}>Answer this question</Text>
-              </TouchableOpacity>
-            </View>
-          </TouchableOpacity>
-        </View>
-
-        {/* Discover Creators */}
-        <View style={styles.sectionContainer}>
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionTitleContainer}>
-              <Text style={styles.sectionTitle}>Discover Creators</Text>
-              <View style={styles.sectionBadge}>
-                <MaterialIcons name="star" size={20} color="#FFC107" />
-              </View>
-            </View>
-            <TouchableOpacity style={styles.seeAllButton}>
-              <Text style={styles.seeAllText}>See All</Text>
-            </TouchableOpacity>
-          </View>
-          
-          <ScrollView 
-            horizontal 
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.creatorsScrollContent}
-          >
-            {contentCreators.map(creator => (
-              <TouchableOpacity 
-                key={creator.id} 
-                style={styles.creatorCard} 
-                activeOpacity={0.9}
-                onPress={() => handleProfileNavigation(creator)}
-              >
-                <View style={styles.creatorAvatarContainer}>
-                  <Image source={{uri: creator.avatar}} style={styles.creatorAvatar} />
-                  {creator.verified && (
-                    <View style={styles.verifiedBadge}>
-                      <MaterialIcons name="check" size={10} color="white" />
-                    </View>
-                  )}
-                </View>
-                <Text style={styles.creatorName} numberOfLines={1}>{creator.name}</Text>
-                <Text style={styles.creatorUsername} numberOfLines={1}>{creator.username}</Text>
-                <Text style={styles.creatorCategory}>{creator.category}</Text>
-                <View style={styles.creatorStats}>
-                  <Text style={styles.creatorFollowers}>{creator.followers} followers</Text>
-                </View>
-                <TouchableOpacity 
-                  style={styles.followButton}
-                  onPress={(e) => {
-                    e.stopPropagation(); // Prevent triggering the parent card's onPress
-                    handleProfileNavigation(creator);
-                  }}
-                >
-                  <Text style={styles.followButtonText}>Follow</Text>
-                </TouchableOpacity>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-
-        {/* Recommended Groups */}
-        <View style={styles.sectionContainer}>
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionTitleContainer}>
-              <Text style={styles.sectionTitle}>Recommended Groups</Text>
-            </View>
-            <TouchableOpacity style={styles.seeAllButton}>
-              <Text style={styles.seeAllText}>See All</Text>
-            </TouchableOpacity>
-          </View>
-          
-          {/* Group items */}
-          {recommendedGroups.map((group, index) => (
-            <TouchableOpacity 
-              key={group.id} 
-              style={styles.groupItem} 
-              activeOpacity={0.8}
-              onPress={handleGroupPress}
-            >
-              <View style={styles.groupLeftSection}>
-                <View style={[
-                  styles.groupIcon, 
-                  group.category === 'Tech' ? styles.techIcon : 
-                  group.category === 'Fitness' ? styles.fitnessIcon :
-                  group.category === 'Tech & innovation' ? styles.purpleIcon :
-                  styles.greenIcon
-                ]}>
-                  {group.category === 'Tech' ? 
-                    <MaterialIcons name="laptop" size={24} color="#2196F3" /> : 
-                   group.category === 'Fitness' ? 
-                    <MaterialIcons name="fitness-center" size={24} color="#4CAF50" /> :
-                   group.category === 'Tech & innovation' ? 
-                    <MaterialCommunityIcons name="rocket" size={24} color="#9C27B0" /> :
-                    <MaterialIcons name="eco" size={24} color="#009688" />
-                  }
-                </View>
-                <View style={styles.groupDetails}>
-                  <View style={styles.groupTitleRow}>
-                    <Text style={styles.groupName} numberOfLines={1}>{group.name}</Text>
-                    <TouchableOpacity style={styles.joinGroupButton} activeOpacity={0.8}>
-                      <Text style={styles.joinGroupText}>Join</Text>
-                    </TouchableOpacity>
-                  </View>
-                  <Text style={styles.groupCategory}>{group.category}</Text>
-                  <Text style={styles.groupDescription} numberOfLines={2}>{group.description}</Text>
-                  <View style={styles.groupStats}>
-                    <View style={styles.groupStatItem}>
-                      <MaterialIcons name="people" size={16} color="#666" />
-                      <Text style={styles.groupStatText}>{group.members} members</Text>
-                    </View>
-                    <View style={styles.groupStatItem}>
-                      <MaterialIcons name="chat-bubble-outline" size={16} color="#666" />
-                      <Text style={styles.groupStatText}>{group.posts}</Text>
-                    </View>
-                  </View>
-                </View>
-              </View>
-            </TouchableOpacity>
-          ))}
         </View>
         
         {/* Bottom Space */}
@@ -1056,35 +1273,56 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   categoryItem: {
-    width: 98,
-    height: 38,
-    borderRadius: 19,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
-    paddingHorizontal: 10,
+    marginRight: 10,
+    paddingHorizontal: 14,
+    borderWidth: 1.5,
+    position: 'relative',
+    overflow: 'hidden',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
   },
   activeCategoryItem: {
-    borderWidth: 2,
-    borderColor: 'white',
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 5,
+    backgroundColor: '#FFFFFF',
+    borderColor: '#6A3DE8',
+    shadowColor: '#6A3DE8',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
+    elevation: 3,
+  },
+  gradientCategoryItem: {
+    borderWidth: 0,
+    shadowColor: '#8E2DE2',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  categoryGradient: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 16,
   },
   categoryIcon: {
-    fontSize: 19,
     marginRight: 6,
-    color: 'white',
   },
   categoryName: {
-    fontSize: 14,
-    color: 'white',
+    fontSize: 13,
     fontWeight: '600',
   },
   sectionContainer: {
@@ -1127,35 +1365,39 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   trendingSliderCard: {
-    width: (width - 90) / 2,
+    width: (width - 50) / 1.5,
     borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: 'white',
     marginRight: 12,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.15,
-    shadowRadius: 5,
-    elevation: 4,
-    height: 210,
+    shadowOffset: { width: 0, height: 5 }, // Enhanced shadow
+    shadowOpacity: 0.2, // Enhanced shadow
+    shadowRadius: 8, // Enhanced shadow
+    elevation: 6, // Enhanced shadow
+    height: 180,
   },
   trendingSliderCardImage: {
     width: '100%',
-    height: 120,
+    height: '100%',
+    position: 'absolute',
   },
   trendingSliderCardContent: {
     padding: 12,
     flex: 1,
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
+    position: 'relative',
+    zIndex: 2,
   },
   trendingSliderCardTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: 'bold',
-    color: '#000',
+    color: '#FFFFFF',
     marginBottom: 6,
-    lineHeight: 19,
-    height: 38,
-    overflow: 'hidden',
+    lineHeight: 22,
+    textShadowColor: 'rgba(0, 0, 0, 0.75)',
+    textShadowOffset: {width: -1, height: 1},
+    textShadowRadius: 10,
   },
   trendingCardOverlay: {
     position: 'absolute',
@@ -1164,47 +1406,38 @@ const styles = StyleSheet.create({
     right: 10,
     flexDirection: 'row',
     justifyContent: 'space-between',
+    zIndex: 3,
   },
   trendingCardStats: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
     marginTop: 4,
   },
-  statsGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  statItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  cardStatText: {
-    fontSize: 12,
-    color: '#666',
-    fontWeight: '500',
-    marginLeft: 6,
-  },
-  statItemRight: {
-    marginLeft: 16,
-  },
-  joinButton: {
-    backgroundColor: colors.primary,
+  memberCountBadge: {
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
     paddingVertical: 4,
     paddingHorizontal: 10,
-    borderRadius: 12,
-    height: 24,
-    justifyContent: 'center',
+    borderRadius: 16,
+    flexDirection: 'row',
     alignItems: 'center',
   },
-  joinButtonText: {
+  memberCountText: {
     color: 'white',
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
+  },
+  cardGradientOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '70%',
+    zIndex: 1,
   },
   verticalCardsContainer: {
     marginTop: 16,
-    paddingHorizontal: 16,
+    paddingHorizontal: 8,
   },
   fullSizeCard: {
     width: '100%',
@@ -1217,16 +1450,19 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+    height: 240,
   },
   fullSizeCardImage: {
     width: '100%',
-    height: 170,
+    height: '100%',
+    position: 'absolute',
   },
   fullSizeCardOverlay: {
     position: 'absolute',
     top: 12,
     left: 12,
     right: 12,
+    zIndex: 3,
   },
   topicTagsContainer: {
     flexDirection: 'row',
@@ -1237,8 +1473,11 @@ const styles = StyleSheet.create({
   categoryTag: {
     backgroundColor: 'rgba(0, 0, 0, 0.6)',
     paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: 16,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginRight: 8,
   },
   categoryTagText: {
@@ -1267,20 +1506,39 @@ const styles = StyleSheet.create({
     marginRight: 5,
   },
   fullSizeCardContent: {
-    padding: 14,
+    padding: 16,
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    zIndex: 2,
   },
   fullSizeCardTitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: 'bold',
-    color: '#000',
+    color: '#FFFFFF',
     marginBottom: 6,
-    lineHeight: 22,
+    lineHeight: 24,
+    textShadowColor: 'rgba(0, 0, 0, 0.75)',
+    textShadowOffset: {width: -1, height: 1},
+    textShadowRadius: 10,
   },
   fullSizeCardSubtitle: {
     fontSize: 14,
-    color: '#555',
+    color: 'rgba(255, 255, 255, 0.9)',
     marginBottom: 10,
     lineHeight: 20,
+    textShadowColor: 'rgba(0, 0, 0, 0.75)',
+    textShadowOffset: {width: -1, height: 1},
+    textShadowRadius: 10,
+  },
+  fullSizeCardGradient: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '70%',
+    zIndex: 1,
   },
   fullSizeCardStats: {
     flexDirection: 'row',
@@ -1854,6 +2112,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  statItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  cardStatText: {
+    fontSize: 12,
+    color: '#666',
+    fontWeight: '500',
+    marginLeft: 6,
+  },
+  statItemRight: {
+    marginLeft: 16,
+  },
   activeFilterButton: {
     backgroundColor: 'rgba(106, 61, 232, 0.1)',
   },
@@ -1875,7 +2146,308 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 8,
     fontWeight: 'bold',
-  }
+  },
+  reelsContainer: {
+    paddingLeft: 16,
+    paddingRight: 4,
+    paddingBottom: 8,
+    paddingTop: 16, // Added top padding since we removed the header
+    marginTop: 8,
+  },
+  reelCard: {
+    width: width * 0.42, // Adjusted to be more appropriate (42% of screen width)
+    height: 280, // Increased height
+    borderRadius: 16, // More rounded corners
+    overflow: 'hidden',
+    backgroundColor: 'white',
+    marginRight: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 5, // Enhanced shadow
+    position: 'relative',
+  },
+  reelThumbnail: {
+    width: '100%',
+    height: '100%',
+    position: 'absolute',
+  },
+  playButtonContainer: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    zIndex: 5,
+  },
+  playButton: {
+    width: 40, // Bigger play button
+    height: 40, // Bigger play button
+    borderRadius: 20,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backdropFilter: 'blur(3px)', // Modern UI effect
+  },
+  durationBadge: {
+    position: 'absolute',
+    bottom: 70,
+    right: 10,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)', // More opaque
+    paddingVertical: 4, // More padding
+    paddingHorizontal: 8, // More padding
+    borderRadius: 6, // More rounded
+    zIndex: 3,
+  },
+  durationText: {
+    color: 'white',
+    fontSize: 12, // Slightly bigger text
+    fontWeight: '600',
+  },
+  reelGradient: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '70%', // Extend gradient
+    zIndex: 1,
+  },
+  reelContent: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 14, // More padding
+    zIndex: 2,
+  },
+  reelTitle: {
+    color: 'white',
+    fontSize: 15, // Bigger title
+    fontWeight: 'bold',
+    marginBottom: 8,
+    textShadowColor: 'rgba(0, 0, 0, 0.75)',
+    textShadowOffset: {width: -1, height: 1},
+    textShadowRadius: 10,
+  },
+  reelStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  reelStatsText: {
+    color: 'white',
+    fontSize: 13, // Bigger stats text
+    marginLeft: 4,
+    fontWeight: '500',
+  },
+  loadingContainer: {
+    paddingVertical: 20,
+    alignItems: 'center',
+  },
+  // Status styles
+  statusContainer: {
+    marginVertical: 12,
+    paddingLeft: 16,
+  },
+  statusScrollContainer: {
+    paddingRight: 16,
+  },
+  statusItem: {
+    alignItems: 'center',
+    marginRight: 14,
+    width: 80,
+  },
+  statusAvatarContainer: {
+    position: 'relative',
+    padding: 3,
+  },
+  statusAvatarContainerWithRing: {
+    borderWidth: 3,
+    borderColor: '#FF4081',
+    borderRadius: 43,
+  },
+  statusAvatar: {
+    width: 74,
+    height: 74,
+    borderRadius: 37,
+  },
+  statusTagContainer: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#FF3B30',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  statusTagText: {
+    color: 'white',
+    fontSize: 10,
+    fontWeight: 'bold',
+  },
+  statusUsername: {
+    fontSize: 12,
+    color: '#333',
+    marginTop: 6,
+    textAlign: 'center',
+    width: 80,
+    fontWeight: '500',
+  },
+  timerBadge: {
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  timerText: {
+    color: 'white',
+    fontSize: 11,
+    fontWeight: '600',
+    marginLeft: 4,
+  },
+  liveBadge: {
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  liveText: {
+    color: '#FF3B30',
+    fontSize: 11,
+    fontWeight: '600',
+    marginLeft: 4,
+  },
+  liveIndicator: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#FF3B30',
+    marginRight: 4,
+  },
+  moneyContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  moneyText: {
+    color: '#4CAF50',
+    fontSize: 12,
+    fontWeight: '600',
+    marginLeft: 2,
+  },
+  viewsCountBadge: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    zIndex: 5,
+  },
+  viewsCountText: {
+    color: 'white',
+    fontSize: 11,
+    fontWeight: '500',
+    marginLeft: 4,
+  },
+  exploreMoreReelCard: {
+    width: width * 0.42,
+    height: 280,
+    borderRadius: 16,
+    overflow: 'hidden',
+    marginRight: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  exploreMoreGradient: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  exploreMoreContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  exploreMoreText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginTop: 12,
+  },
+  cardMoneyContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  cardMoneyText: {
+    color: '#4CAF50',
+    fontSize: 14,
+    fontWeight: '600',
+    marginLeft: 2,
+  },
+  cardBottomInfo: {
+    position: 'absolute',
+    bottom: 10,
+    left: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    zIndex: 5,
+  },
+  reelTopBar: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    right: 10,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    zIndex: 5,
+  },
+  playButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  categoryContent: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 2,
+  },
+  moneyTag: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    zIndex: 5,
+    top: 40, // Changed to 40px (15px below current position of 25px)
+    left: 10,
+  },
+  compactTagRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    width: '100%',
+  },
 });
 
 export default ExploreScreen; 

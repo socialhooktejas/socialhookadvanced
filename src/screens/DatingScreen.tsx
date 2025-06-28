@@ -19,7 +19,6 @@ import {
 import { DatingCard, UserProfile } from '../components/DatingCard';
 import LinearGradient from 'react-native-linear-gradient';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Enhanced mock data for demonstration
@@ -154,7 +153,7 @@ const mockProfiles: UserProfile[] = [
     compatibilityScore: 90,
     images: [
       'https://images.unsplash.com/photo-1557555187-23d685287bc3',
-      'https://images.unsplash.com/photo-1604004555489-723a93d6ce74',
+      'https://images.unsplash.com/photo-1604004555497-015ab0d21b9b',
       'https://images.unsplash.com/photo-1524250502761-1ac6f2e30d43'
     ],
     interests: ['Design', 'Art Films', 'Museums', 'Typography', 'Coffee'],
@@ -241,38 +240,39 @@ const DatingScreen: React.FC<DatingScreenProps> = ({ navigation, route }) => {
   const [matchType, setMatchType] = useState<'love' | 'friendship' | null>(null);
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState<boolean>(false);
-  const [fromVideoChat, setFromVideoChat] = useState<boolean>(false);
+  const [_fromVideoChat, setFromVideoChat] = useState<boolean>(false);
   
   // Animation values
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const translateYAnim = useRef(new Animated.Value(50)).current;
   const headerAnim = useRef(new Animated.Value(0)).current;
+  const filterSheetAnim = useRef(new Animated.Value(height)).current;
+  const filterBackdropAnim = useRef(new Animated.Value(0)).current;
   
-  // Filter options
+  // Filter options with improved icons and labels
   const filterOptions = [
     { id: 'distance', label: 'Distance', icon: 'map-marker-radius' },
-    { id: 'age', label: 'Age', icon: 'calendar' },
-    { id: 'interests', label: 'Interests', icon: 'heart' },
-    { id: 'online', label: 'Online Now', icon: 'circle' },
+    { id: 'age', label: 'Age', icon: 'calendar-range' },
+    { id: 'interests', label: 'Interests', icon: 'heart-multiple' },
+    { id: 'online', label: 'Online Now', icon: 'circle-slice-8' },
     { id: 'verified', label: 'Verified', icon: 'check-decagram' }
   ];
+
+  // Add filter state with default values
+  const [filterValues, setFilterValues] = useState({
+    distance: { min: 0, max: 50 },
+    age: { min: 18, max: 45 },
+    interests: [],
+    online: false,
+    verified: false
+  });
 
   // Check if we came from video chat
   useEffect(() => {
     if (route?.params?.fromVideoChat) {
       setFromVideoChat(true);
     }
-    
-    // Animate header on scroll
-    const scrollListener = Animated.event(
-      [{ nativeEvent: { contentOffset: { y: headerAnim } } }],
-      { useNativeDriver: false }
-    );
-    
-    return () => {
-      // Clean up animation listeners if needed
-    };
-  }, [route, headerAnim]);
+  }, [route]);
 
   // Fetch profiles from API
   useEffect(() => {
@@ -289,7 +289,38 @@ const DatingScreen: React.FC<DatingScreenProps> = ({ navigation, route }) => {
         setTimeout(() => {
           // Shuffle the mockProfiles array for variety
           const shuffled = [...mockProfiles].sort(() => 0.5 - Math.random());
-          setProfiles(shuffled);
+          
+          // Apply filters if any are active
+          let filteredProfiles = shuffled;
+          
+          if (activeFilters.length > 0) {
+            filteredProfiles = shuffled.filter(profile => {
+              // Apply each active filter
+              return activeFilters.every(filterId => {
+                switch (filterId) {
+                  case 'distance':
+                    return profile.distance <= filterValues.distance.max;
+                  case 'age':
+                    return profile.age >= filterValues.age.min && profile.age <= filterValues.age.max;
+                  case 'online':
+                    return profile.lastActive === 'Online now';
+                  case 'verified':
+                    return profile.verified;
+                  case 'interests':
+                    // If no specific interests selected, pass all
+                    if (filterValues.interests.length === 0) return true;
+                    // Otherwise check for at least one matching interest
+                    return filterValues.interests.some(interest => 
+                      profile.interests.includes(interest)
+                    );
+                  default:
+                    return true;
+                }
+              });
+            });
+          }
+          
+          setProfiles(filteredProfiles);
           setLoading(false);
           
           // Start entrance animations
@@ -316,7 +347,7 @@ const DatingScreen: React.FC<DatingScreenProps> = ({ navigation, route }) => {
     };
 
     fetchProfiles();
-  }, [fadeAnim, translateYAnim]);
+  }, [fadeAnim, translateYAnim, activeFilters, filterValues]);
 
   const handleSwipeLeft = (profile: UserProfile) => {
     console.log('Rejected profile:', profile.id);
@@ -383,49 +414,193 @@ const DatingScreen: React.FC<DatingScreenProps> = ({ navigation, route }) => {
       setActiveFilters(activeFilters.filter(id => id !== filterId));
     } else {
       setActiveFilters([...activeFilters, filterId]);
+      
+      // If this is the first time selecting this filter, show a small tutorial
+      if (!activeFilters.includes(filterId) && filterId === 'distance') {
+        setTimeout(() => {
+          Alert.alert(
+            'Filter Applied',
+            'Showing profiles within ' + filterValues.distance.max + ' miles of your location.',
+            [{ text: 'OK', onPress: () => {} }]
+          );
+        }, 500);
+      }
     }
   };
   
-  const handleBackPress = () => {
-    if (fromVideoChat) {
-      navigation.navigate('RandomVideoChat');
-    } else {
-      navigation.goBack();
-    }
+  const handleHomePress = () => {
+    navigation.navigate('HomeScreen');
   };
 
   const handleVideoChatPress = () => {
     navigation.navigate('RandomVideoChat', { fromDating: true });
   };
   
-  const renderFilterChips = () => {
+  const toggleFilterSheet = () => {
+    if (showFilters) {
+      // Close filter sheet
+      Animated.parallel([
+        Animated.timing(filterSheetAnim, {
+          toValue: height,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+        Animated.timing(filterBackdropAnim, {
+          toValue: 0,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+      ]).start(() => {
+        setShowFilters(false);
+      });
+    } else {
+      // Open filter sheet
+      setShowFilters(true);
+      Animated.parallel([
+        Animated.timing(filterSheetAnim, {
+          toValue: 0,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+        Animated.timing(filterBackdropAnim, {
+          toValue: 1,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+  };
+  
+  const renderFilterSheet = () => {
     return (
-      <View style={styles.filterChipsContainer}>
-        {filterOptions.map((filter) => (
-          <TouchableOpacity
-            key={filter.id}
+      <>
+        {showFilters && (
+          <Animated.View 
             style={[
-              styles.filterChip,
-              activeFilters.includes(filter.id) && styles.activeFilterChip
+              styles.filterBackdrop,
+              { opacity: filterBackdropAnim }
             ]}
-            onPress={() => toggleFilter(filter.id)}
-          >
-            <MaterialCommunityIcons
-              name={filter.icon as any}
-              size={16}
-              color={activeFilters.includes(filter.id) ? 'white' : '#555'}
-            />
-            <Text
+            onStartShouldSetResponder={() => true}
+            onResponderRelease={toggleFilterSheet}
+          />
+        )}
+        <Animated.View 
               style={[
-                styles.filterChipText,
-                activeFilters.includes(filter.id) && styles.activeFilterChipText
-              ]}
+            styles.filterBottomSheet,
+            { transform: [{ translateY: filterSheetAnim }] }
+          ]}
+        >
+          <View style={styles.filterSheetHandle} />
+          <View style={styles.filterSheetHeader}>
+            <Text style={styles.filterSheetTitle}>Filters</Text>
+            <TouchableOpacity 
+              style={styles.filterSheetClose}
+              onPress={toggleFilterSheet}
             >
-              {filter.label}
+              <MaterialIcons name="close" size={22} color="#555" />
+            </TouchableOpacity>
+          </View>
+          
+          <View style={styles.filterSection}>
+            <Text style={styles.filterSectionLabel}>Distance</Text>
+            <View style={styles.filterChipsRow}>
+              {[5, 10, 25, 50, 100].map((distance) => (
+                <TouchableOpacity
+                  key={`distance-${distance}`}
+                  style={[
+                    styles.filterPill,
+                    filterValues.distance.max === distance && styles.activeFilterPill
+                  ]}
+                  onPress={() => {
+                    setFilterValues({...filterValues, distance: {...filterValues.distance, max: distance}});
+                    if (!activeFilters.includes('distance')) {
+                      setActiveFilters([...activeFilters, 'distance']);
+                    }
+                  }}
+                >
+                  <Text style={[
+                    styles.filterPillText,
+                    filterValues.distance.max === distance && styles.activeFilterPillText
+                  ]}>
+                    {distance} mi
             </Text>
           </TouchableOpacity>
         ))}
       </View>
+          </View>
+          
+          <View style={styles.filterSection}>
+            <View style={styles.filterSectionLabelRow}>
+              <Text style={styles.filterSectionLabel}>Age Range</Text>
+              <Text style={styles.filterRangeValue}>
+                {filterValues.age.min}-{filterValues.age.max} years
+              </Text>
+            </View>
+            <View style={styles.ageFilterContainer}>
+              <View style={styles.ageSliderContainer}>
+                <View style={styles.ageSlider}>
+                  <View style={styles.ageSliderFill} />
+                  <View style={[styles.ageSliderHandle, {left: '20%'}]} />
+                  <View style={[styles.ageSliderHandle, {left: '75%'}]} />
+                </View>
+              </View>
+            </View>
+          </View>
+          
+          <View style={styles.filterDivider} />
+          
+          <View style={styles.filterSection}>
+            <Text style={styles.filterSectionLabel}>Show Me</Text>
+            <View style={styles.filterToggleGrid}>
+              {filterOptions.slice(-2).map((option) => (
+                <TouchableOpacity 
+                  key={option.id}
+                  style={styles.filterToggleContainer}
+                  onPress={() => toggleFilter(option.id)}
+                >
+                  <View style={[
+                    styles.toggleSwitch,
+                    activeFilters.includes(option.id) && styles.toggleSwitchActive
+                  ]}>
+                    <View style={[
+                      styles.toggleHandle,
+                      activeFilters.includes(option.id) && styles.toggleHandleActive
+                    ]} />
+                  </View>
+                  <Text style={styles.toggleLabel}>{option.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+          
+          <View style={styles.filterButtonsContainer}>
+            <TouchableOpacity 
+              style={styles.resetFiltersButton}
+              onPress={() => {
+                setActiveFilters([]);
+                setFilterValues({
+                  distance: { min: 0, max: 50 },
+                  age: { min: 18, max: 45 },
+                  interests: [],
+                  online: false,
+                  verified: false
+                });
+              }}
+            >
+              <Text style={styles.resetFiltersText}>Reset</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={styles.applyFiltersButton}
+              onPress={toggleFilterSheet}
+            >
+              <Text style={styles.applyFiltersText}>
+                Apply{activeFilters.length > 0 ? ` (${activeFilters.length})` : ""}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </Animated.View>
+      </>
     );
   };
 
@@ -539,19 +714,24 @@ const DatingScreen: React.FC<DatingScreenProps> = ({ navigation, route }) => {
           end={{ x: 1, y: 1 }}
           style={styles.headerGradient}
         >
-          <TouchableOpacity style={styles.backButton} onPress={handleBackPress}>
-            <MaterialIcons name="arrow-back" size={24} color="white" />
+          <TouchableOpacity style={styles.homeButton} onPress={handleHomePress}>
+            <MaterialIcons name="home" size={22} color="white" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Discover</Text>
           <View style={styles.headerRightContainer}>
             <TouchableOpacity 
               style={styles.filterButton} 
-              onPress={() => setShowFilters(!showFilters)}
+              onPress={toggleFilterSheet}
             >
-              <MaterialIcons name="tune" size={24} color="white" />
+              <MaterialIcons name="tune" size={22} color="white" />
+              {activeFilters.length > 0 && (
+                <View style={styles.filterBadge}>
+                  <Text style={styles.filterBadgeText}>{activeFilters.length}</Text>
+                </View>
+              )}
             </TouchableOpacity>
             <TouchableOpacity style={styles.videoButton} onPress={handleVideoChatPress}>
-              <MaterialIcons name="videocam" size={24} color="white" />
+              <MaterialIcons name="videocam" size={22} color="white" />
             </TouchableOpacity>
           </View>
         </LinearGradient>
@@ -608,9 +788,6 @@ const DatingScreen: React.FC<DatingScreenProps> = ({ navigation, route }) => {
       {/* Header with gradient background */}
       {renderHeader()}
       
-      {/* Filters section - show when filters button is pressed */}
-      {showFilters && renderFilterChips()}
-      
       {/* Animation container for the card */}
       <Animated.View 
         style={[
@@ -618,15 +795,11 @@ const DatingScreen: React.FC<DatingScreenProps> = ({ navigation, route }) => {
           { 
             opacity: fadeAnim,
             transform: [{ translateY: translateYAnim }],
-            paddingTop: insets.top > 0 ? 80 : 60
+            paddingTop: insets.top > 0 ? 20 : 10
           }
         ]}
-        onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { y: headerAnim } } }],
-          { useNativeDriver: false }
-        )}
-        scrollEventThrottle={16}
       >
+        {profiles.length > 0 ? (
         <DatingCard
           profiles={profiles}
           onSwipeLeft={handleSwipeLeft}
@@ -636,7 +809,23 @@ const DatingScreen: React.FC<DatingScreenProps> = ({ navigation, route }) => {
           cardContainerStyle={styles.enhancedCardContainer}
           theme="light"
         />
+        ) : (
+          <View style={styles.noProfilesContainer}>
+            <MaterialIcons name="search-off" size={60} color="#FF4B77" />
+            <Text style={styles.noProfilesTitle}>No Matches Found</Text>
+            <Text style={styles.noProfilesText}>Try adjusting your filters to see more people</Text>
+            <TouchableOpacity 
+              style={styles.retryButton}
+              onPress={() => setActiveFilters([])}
+            >
+              <Text style={styles.retryButtonText}>Clear Filters</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </Animated.View>
+      
+      {/* Filter Bottom Sheet */}
+      {renderFilterSheet()}
       
       {/* Match modal */}
       {renderMatchModal()}
@@ -657,13 +846,14 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 10,
+    elevation: 5,
   },
   headerGradient: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     elevation: 4,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -674,16 +864,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  backButton: {
-    width: 40,
-    height: 40,
+  homeButton: {
+    width: 36,
+    height: 36,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 20,
+    borderRadius: 18,
     backgroundColor: 'rgba(255,255,255,0.15)',
   },
   headerTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: 'bold',
     color: 'white',
     textShadowColor: 'rgba(0,0,0,0.1)',
@@ -691,80 +881,312 @@ const styles = StyleSheet.create({
     textShadowRadius: 2,
   },
   filterButton: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 20,
+    borderRadius: 18,
     backgroundColor: 'rgba(255,255,255,0.15)',
+    position: 'relative',
+  },
+  filterBadge: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#FF8F00',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: 'white',
+  },
+  filterBadgeText: {
+    color: 'white',
+    fontSize: 10,
+    fontWeight: 'bold',
   },
   videoButton: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 8,
-    borderRadius: 20,
+    borderRadius: 18,
     backgroundColor: 'rgba(255,255,255,0.15)',
   },
-  filterChipsContainer: {
+  filterBackdrop: {
+    position: 'absolute', 
+    top: 0, 
+    bottom: 0, 
+    left: 0, 
+    right: 0, 
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    zIndex: 100,
+  },
+  filterBottomSheet: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: 'white',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: Platform.OS === 'ios' ? 34 : 24,
+    elevation: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -5 },
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+    zIndex: 101,
+    maxHeight: height * 0.7,
+  },
+  filterSheetHandle: {
+    width: 40,
+    height: 4,
+    backgroundColor: '#e0e0e0',
+    alignSelf: 'center',
+    borderRadius: 2,
+    marginBottom: 12,
+  },
+  filterSheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  filterSheetClose: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+  },
+  filterSheetTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  filterSection: {
+    marginBottom: 16,
+  },
+  filterSectionLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  filterSectionLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 10,
+  },
+  filterRangeValue: {
+    fontSize: 13,
+    color: '#666',
+    fontWeight: '500',
+  },
+  filterDivider: {
+    height: 1,
+    backgroundColor: '#eee',
+    marginVertical: 8,
+  },
+  ageSliderContainer: {
+    height: 40,
+    justifyContent: 'center',
+  },
+  ageSlider: {
+    height: 4,
+    backgroundColor: '#eee',
+    borderRadius: 2,
+    position: 'relative',
+  },
+  ageSliderFill: {
+    position: 'absolute',
+    left: '20%',
+    right: '25%',
+    height: '100%',
+    backgroundColor: '#FF4B77',
+    borderRadius: 2,
+  },
+  ageSliderHandle: {
+    position: 'absolute',
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: 'white',
+    borderWidth: 2,
+    borderColor: '#FF4B77',
+    top: -8,
+    marginLeft: -10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  filterToggleGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+  },
+  filterChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginHorizontal: -5,
+  },
+  filterPill: {
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: '#F2F2F2',
+    marginRight: 10,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: '#E8E8E8',
+  },
+  activeFilterPill: {
+    backgroundColor: '#FF4B77',
+    borderColor: '#FF4B77',
+  },
+  filterPillText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#666',
+  },
+  activeFilterPillText: {
+    color: 'white',
+  },
+  ageFilterContainer: {
+    marginTop: 10,
+  },
+  filterToggleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  toggleSwitch: {
+    width: 46,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#E8E8E8',
+    padding: 2,
+  },
+  toggleSwitchActive: {
+    backgroundColor: '#FF4B77',
+  },
+  toggleHandle: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: 'white',
+  },
+  toggleHandleActive: {
+    transform: [{ translateX: 22 }],
+  },
+  toggleLabel: {
+    fontSize: 15,
+    color: '#444',
+    marginLeft: 12,
+    fontWeight: '500',
+  },
+  filterButtonsContainer: {
+    flexDirection: 'row',
+    marginTop: 8,
+  },
+  resetFiltersButton: {
+    flex: 1,
+    paddingVertical: 14,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    borderRadius: 12,
+    marginRight: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  resetFiltersText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#555',
+  },
+  applyFiltersButton: {
+    flex: 2,
+    paddingVertical: 14,
+    backgroundColor: '#FF4B77',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 2,
+    shadowColor: '#FF4B77',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 3,
+  },
+  applyFiltersText: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: 'white',
+  },
+  filterChipsContainer: {
+    paddingHorizontal: 16,
+    paddingVertical: 16,
     backgroundColor: 'white',
     borderBottomWidth: 1,
     borderBottomColor: '#f0f0f0',
     marginTop: Platform.OS === 'ios' ? 88 : 60,
-    elevation: 2,
+    elevation: 3,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
-    shadowRadius: 2,
+    shadowRadius: 3,
   },
-  filterChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f8f8f8',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
-    marginRight: 8,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: '#eaeaea',
-    elevation: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 1,
+  filterSectionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 12,
   },
   activeFilterChip: {
     backgroundColor: '#FF4B77',
     borderColor: '#FF4B77',
   },
   filterChipText: {
-    marginLeft: 6,
-    fontSize: 13,
+    marginLeft: 8,
+    fontSize: 14,
     fontWeight: '500',
     color: '#555',
   },
   activeFilterChipText: {
     color: 'white',
   },
+  clearFiltersButton: {
+    alignSelf: 'flex-end',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    marginTop: 8,
+  },
+  clearFiltersText: {
+    color: '#FF4B77',
+    fontSize: 14,
+    fontWeight: '500',
+  },
   cardContainer: {
     flex: 1,
-    paddingHorizontal: 0,
-    paddingTop: 0,
+    paddingTop: 80, // Maintain space for the header
   },
   enhancedCardContainer: {
-    borderRadius: 16,
+    borderRadius: 20,
     overflow: 'hidden',
-    elevation: 4,
+    elevation: 8,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    width: width * 0.95, // Make cards wider to leave minimum space
   },
   loadingContainer: {
     flex: 1,
@@ -777,20 +1199,20 @@ const styles = StyleSheet.create({
     width: width * 0.85,
     aspectRatio: 0.7,
     backgroundColor: 'white',
-    borderRadius: 16,
+    borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
-    elevation: 4,
+    elevation: 8,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
     paddingHorizontal: 20,
   },
   loadingIndicatorWrapper: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 84,
+    height: 84,
+    borderRadius: 42,
     backgroundColor: 'rgba(255,75,119,0.1)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -802,6 +1224,7 @@ const styles = StyleSheet.create({
     color: '#555',
     textAlign: 'center',
     lineHeight: 24,
+    fontWeight: '500',
   },
   errorContainer: {
     flex: 1,
@@ -814,15 +1237,15 @@ const styles = StyleSheet.create({
   errorCard: {
     width: width * 0.85,
     backgroundColor: 'white',
-    borderRadius: 16,
+    borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 30,
-    elevation: 4,
+    elevation: 8,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
   },
   errorText: {
     fontSize: 16,
@@ -833,15 +1256,15 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   retryButton: {
-    paddingHorizontal: 30,
-    paddingVertical: 12,
+    paddingHorizontal: 36,
+    paddingVertical: 14,
     backgroundColor: '#FF4B77',
-    borderRadius: 25,
-    elevation: 2,
-    shadowColor: '#000',
+    borderRadius: 30,
+    elevation: 4,
+    shadowColor: '#FF4B77',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
   },
   retryButtonText: {
     color: 'white',
@@ -856,13 +1279,13 @@ const styles = StyleSheet.create({
   },
   matchModalContainer: {
     width: width * 0.85,
-    borderRadius: 20,
+    borderRadius: 24,
     overflow: 'hidden',
-    elevation: 5,
+    elevation: 10,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
   },
   matchGradient: {
     padding: 30,
@@ -878,13 +1301,13 @@ const styles = StyleSheet.create({
   },
   confettiPiece: {
     position: 'absolute',
-    width: 8,
-    height: 16,
-    borderRadius: 4,
+    width: 10,
+    height: 20,
+    borderRadius: 5,
     opacity: 0.7,
   },
   matchTitle: {
-    fontSize: 28,
+    fontSize: 32,
     fontWeight: 'bold',
     color: 'white',
     marginBottom: 10,
@@ -909,39 +1332,39 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   matchYourImage: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    marginRight: -15,
-    borderWidth: 3,
+    width: 110,
+    height: 110,
+    borderRadius: 55,
+    marginRight: -20,
+    borderWidth: 4,
     borderColor: 'white',
   },
   matchTheirImage: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    marginLeft: -15,
-    borderWidth: 3,
+    width: 110,
+    height: 110,
+    borderRadius: 55,
+    marginLeft: -20,
+    borderWidth: 4,
     borderColor: 'white',
   },
   chatButton: {
     backgroundColor: 'white',
     paddingHorizontal: 40,
-    paddingVertical: 14,
+    paddingVertical: 16,
     borderRadius: 30,
     marginBottom: 16,
     width: '100%',
     alignItems: 'center',
-    elevation: 2,
+    elevation: 4,
     shadowColor: 'rgba(0, 0, 0, 0.3)',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
     zIndex: 1,
   },
   chatButtonText: {
     color: '#FF4B77',
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: 'bold',
   },
   keepSwipingButton: {
@@ -954,6 +1377,33 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 16,
     fontWeight: '600',
+  },
+  noProfilesContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+    backgroundColor: '#f8f8f8',
+    borderRadius: 20,
+    margin: 16,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+  },
+  noProfilesTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#333',
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  noProfilesText: {
+    fontSize: 16,
+    color: '#666',
+    textAlign: 'center',
+    marginBottom: 20,
   },
 });
 

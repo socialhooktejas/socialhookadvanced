@@ -3,7 +3,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
-  Image,
   StyleSheet,
   Animated,
   PanResponder,
@@ -37,7 +36,7 @@ export const DatingCard: React.FC<DatingCardProps> = ({
   profiles,
   onSwipeLeft,
   onSwipeRight,
-  onSelectLove,
+  onSelectLove: _onSelectLove,
   onSelectFriendship,
   cardContainerStyle,
   theme = 'light'
@@ -49,6 +48,8 @@ export const DatingCard: React.FC<DatingCardProps> = ({
   const [friendOpacity] = useState(new Animated.Value(0));
   const [showDetails, setShowDetails] = useState<Record<string, boolean>>({});
   const [cardLayout, setCardLayout] = useState({ width: 0, height: 0 });
+  const [isImageTouched, setIsImageTouched] = useState(false);
+  const autoRotateTimers = useRef<Record<string, NodeJS.Timeout>>({});
   
   const position = useRef(new Animated.ValueXY()).current;
   const rotation = position.x.interpolate({
@@ -82,6 +83,62 @@ export const DatingCard: React.FC<DatingCardProps> = ({
     setCurrentImageIndex(initialImageIndices);
     setShowDetails(initialShowDetails);
   }, [profiles]);
+  
+  // Handle auto-rotation of images using useCallback to avoid dependency issues
+  const startImageAutoRotateCallback = React.useCallback((profileId: string) => {
+    // Clear existing timer if any
+    if (autoRotateTimers.current[profileId]) {
+      clearInterval(autoRotateTimers.current[profileId]);
+    }
+    
+    // Skip auto-rotation if image is being touched
+    if (isImageTouched) return;
+    
+    // Set a timer to advance the image every 4 seconds
+    const profile = profiles.find(p => p.id === profileId);
+    if (!profile || profile.images.length <= 1) return;
+    
+    autoRotateTimers.current[profileId] = setInterval(() => {
+      setCurrentImageIndex(prev => ({
+        ...prev,
+        [profileId]: (prev[profileId] + 1) % profile.images.length
+      }));
+    }, 4000);
+  }, [profiles, isImageTouched]);
+
+  // Apply auto-rotation when profiles change or touch state changes
+  useEffect(() => {
+    // Start auto-rotation for profiles with multiple images
+    profiles.forEach(profile => {
+      if (profile.images.length > 1) {
+        startImageAutoRotateCallback(profile.id);
+      }
+    });
+    
+    // Clean up timers on unmount
+    return () => {
+      Object.values(autoRotateTimers.current).forEach(timer => {
+        clearInterval(timer);
+      });
+      autoRotateTimers.current = {};
+    };
+  }, [profiles, startImageAutoRotateCallback]);
+
+
+
+  const handleImageTouch = (touching: boolean, profileId: string) => {
+    setIsImageTouched(touching);
+    
+    // Pause auto-rotation when touching
+    if (touching) {
+      if (autoRotateTimers.current[profileId]) {
+        clearInterval(autoRotateTimers.current[profileId]);
+      }
+    } else {
+      // Resume auto-rotation when released
+      startImageAutoRotateCallback(profileId);
+    }
+  };
 
   const resetPosition = () => {
     Animated.spring(position, {
@@ -309,7 +366,7 @@ export const DatingCard: React.FC<DatingCardProps> = ({
     );
   };
 
-  const renderCard = (profile: UserProfile, index: number) => {
+  const   renderCard = (profile: UserProfile, index: number) => {
     if (!profile) return null;
     
     const cardOpacity = position.x.interpolate({
@@ -341,6 +398,52 @@ export const DatingCard: React.FC<DatingCardProps> = ({
           imageStyle={{ borderRadius: 16 }}
           resizeMode="cover"
         >
+          {/* Touch overlay to handle pause on touch */}
+          {index === currentIndex && profile.images.length > 1 && (
+            <TouchableOpacity 
+              style={styles.imageTouchOverlay}
+              activeOpacity={1}
+              onPressIn={() => handleImageTouch(true, profile.id)}
+              onPressOut={() => handleImageTouch(false, profile.id)}
+            />
+          )}
+          
+          {/* Auto-rotate indicator */}
+          {index === currentIndex && profile.images.length > 1 && (
+            <View style={styles.autoRotateIndicator}>
+              <Text style={styles.autoRotateText}>
+                {isImageTouched ? 'Paused' : 'Auto-rotating'}
+              </Text>
+            </View>
+          )}
+
+          {/* Profile actions buttons at top right */}
+          {index === currentIndex && (
+            <View style={styles.topRightActionContainer}>
+              <TouchableOpacity 
+                style={styles.profileActionButton}
+                onPress={() => toggleDetails(profile.id)}
+              >
+                <MaterialCommunityIcons 
+                  name="information-outline" 
+                  size={22} 
+                  color="white" 
+                />
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={[styles.profileActionButton, {marginLeft: 8}]}
+                onPress={() => nextCard()}
+              >
+                <MaterialCommunityIcons 
+                  name="close" 
+                  size={22} 
+                  color="white" 
+                />
+              </TouchableOpacity>
+            </View>
+          )}
+        
           {/* Image navigation controls */}
           {index === currentIndex && profile.images.length > 1 && (
             <>
@@ -383,19 +486,8 @@ export const DatingCard: React.FC<DatingCardProps> = ({
                 <Text style={styles.locationText}>
                   {profile.location} • {profile.distance} miles away
                 </Text>
-                  </View>
-                    </View>
-            
-            <TouchableOpacity 
-              style={styles.infoButton}
-              onPress={() => toggleDetails(profile.id)}
-            >
-              <MaterialCommunityIcons 
-                name={showDetails[profile.id] ? "chevron-down" : "chevron-up"} 
-                size={24} 
-                color="white" 
-              />
-            </TouchableOpacity>
+              </View>
+            </View>
           </LinearGradient>
           
           {/* Card details section */}
@@ -506,19 +598,26 @@ export const DatingCard: React.FC<DatingCardProps> = ({
     );
   };
 
-  const renderActionButtons = () => {
+  const   renderActionButtons = () => {
     if (currentIndex >= profiles.length) return null;
     
     return (
       <View style={styles.actionButtonsContainer}>
-              <TouchableOpacity 
+        <TouchableOpacity 
           style={[styles.actionButton, styles.nopeButton]}
           onPress={swipeLeft}
-              >
+        >
           <MaterialCommunityIcons name="close" size={30} color="white" />
-              </TouchableOpacity>
+        </TouchableOpacity>
               
-              <TouchableOpacity 
+        <TouchableOpacity 
+          style={[styles.actionButton, styles.likeButton]}
+          onPress={swipeRight}
+        >
+          <MaterialCommunityIcons name="heart" size={30} color="white" />
+        </TouchableOpacity>
+              
+        <TouchableOpacity 
           style={[styles.actionButton, styles.friendButton]}
           onPress={() => {
             Animated.timing(friendOpacity, {
@@ -540,15 +639,8 @@ export const DatingCard: React.FC<DatingCardProps> = ({
           }}
         >
           <MaterialCommunityIcons name="account-multiple" size={26} color="white" />
-              </TouchableOpacity>
-              
-              <TouchableOpacity 
-          style={[styles.actionButton, styles.likeButton]}
-          onPress={swipeRight}
-              >
-          <MaterialCommunityIcons name="heart" size={26} color="white" />
-              </TouchableOpacity>
-            </View>
+        </TouchableOpacity>
+      </View>
     );
   };
 
@@ -730,23 +822,24 @@ const styles = StyleSheet.create({
   },
   actionButtonsContainer: {
     position: 'absolute',
-    bottom: 20,
+    bottom: 30,
     flexDirection: 'row',
-    justifyContent: 'center',
+    justifyContent: 'space-evenly',
     alignItems: 'center',
     width: '100%',
+    paddingHorizontal: 16,
   },
   actionButton: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     justifyContent: 'center',
     alignItems: 'center',
     marginHorizontal: 15,
     ...Platform.select({
       ios: {
         shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
+        shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.2,
         shadowRadius: 3,
       },
@@ -759,10 +852,37 @@ const styles = StyleSheet.create({
     backgroundColor: '#FF3B30',
   },
   likeButton: {
-    backgroundColor: '#4CAF50',
+    backgroundColor: '#FF4B77',
+    width: 74,
+    height: 74,
+    borderRadius: 37,
+    elevation: 8,
+    shadowColor: '#FF4B77',
+    shadowOpacity: 0.4,
+    shadowRadius: 5,
   },
   friendButton: {
     backgroundColor: '#44CAFF',
+  },
+  topRightActionContainer: {
+    position: 'absolute', 
+    top: 16,
+    right: 16,
+    flexDirection: 'row',
+    zIndex: 10,
+  },
+  profileActionButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 2,
+    elevation: 3,
   },
   detailsContainer: {
     position: 'absolute',
@@ -867,6 +987,29 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  imageTouchOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '70%', // Cover most of the image area but leave bottom controls accessible
+    zIndex: 5,
+  },
+  autoRotateIndicator: {
+    position: 'absolute',
+    top: 70,
+    alignSelf: 'center',
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    opacity: 0.7,
+  },
+  autoRotateText: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: '500',
   },
 });
 

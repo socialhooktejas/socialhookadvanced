@@ -84,6 +84,9 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+        
+        // Enable multidex
+        multiDexEnabled true
     }
     signingConfigs {
         debug {
@@ -126,6 +129,9 @@ dependencies {
     
     // Add support for vector icons
     implementation project(':react-native-vector-icons')
+    
+    // Add multidex support
+    implementation "androidx.multidex:multidex:2.0.1"
 }
 
 apply from: file("../../node_modules/react-native-vector-icons/fonts.gradle")

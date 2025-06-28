@@ -16,14 +16,25 @@ import {
   Modal,
   ScrollView
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { StackNavigationProp } from '@react-navigation/stack';
+import Toast from 'react-native-toast-message';
+import { 
+  useNavigation,
+  StackNavigationProp,
+  useIsFocused,
+  useRoute
+} from '../utils/navigationCompatibility';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import ReelItem from '../components/ReelItem';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import LinearGradient from 'react-native-linear-gradient';
 import { colors } from '../utils/theme';
 import LottieView from 'lottie-react-native';
+import FeedCustomizationSheet from '../components/FeedCustomizationSheet';
+import PostBoostModal from '../components/PostBoostModal';
+import FilterIcon from '../assets/icons/filter';
+import BoostIcon from '../assets/icons/boost';
+import MusicIcon from '../assets/icons/music';
+import eventEmitter from '../utils/EventEmitter';
 
 // Helper function to format numbers
 const formatCount = (count: number): string => {
@@ -38,8 +49,6 @@ const formatCount = (count: number): string => {
 
 // Import local icons
 const searchIcon = require('../assets/icons/search.png');
-const podiumIcon = require('../assets/icons/podium.png');
-const musicIcon = require('../assets/icons/music.png');
 const heartIcon = require('../assets/icons/heart.png');
 const chatIcon = require('../assets/icons/chat.png');
 const sendIcon = require('../assets/icons/send.png');
@@ -853,6 +862,104 @@ const HomeScreen = () => {
   const [questionTimer, setQuestionTimer] = useState(15);
   const [quizCloseTime, setQuizCloseTime] = useState('23:45:12');
   
+  const [showFeedCustomization, setShowFeedCustomization] = useState(false);
+  const [showPostBoost, setShowPostBoost] = useState(false);
+  const [currentPost, setCurrentPost] = useState<any>(null);
+  const [selectedContentTypes, setSelectedContentTypes] = useState<string[]>([]);
+  const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
+  const [isCompetitionFilterEnabled, setIsCompetitionFilterEnabled] = useState(false);
+  const [displayedReels, setDisplayedReels] = useState<any[]>([]);
+  
+  // Add useIsFocused to detect when screen comes into focus
+  const isFocused = useIsFocused();
+  const route = useRoute<any>();
+
+  // Listen for feed customization events
+  useEffect(() => {
+    // Subscribe to feed customization events
+    const unsubscribe = eventEmitter.on('OPEN_FEED_CUSTOMIZATION', () => {
+      console.log('[HomeScreen] Received event to open feed customization');
+      setShowFeedCustomization(true);
+    });
+    
+    // Clean up subscription when component unmounts
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
+  // Check for openFeedCustomization parameter when the screen comes into focus
+  useEffect(() => {
+    if (isFocused) {
+      // Check if we have the parameter to open feed customization
+      const params = route.params || {};
+      if (params && typeof params === 'object' && 'openFeedCustomization' in params) {
+        // Open feed customization sheet
+        setShowFeedCustomization(true);
+        // Reset the parameter to avoid reopening on next focus
+        navigation.setParams({ ...params, openFeedCustomization: undefined });
+      }
+    }
+  }, [isFocused, route.params]);
+
+  // Apply content filtering based on selected filters
+  useEffect(() => {
+    if (isCompetitionFilterEnabled) {
+      // When competition filter is enabled, insert ads after every post
+      const reelsWithAds: typeof SAMPLE_REELS = [];
+      let adCounter = 0;
+      
+      reels.forEach((reel, index) => {
+        // Add the current reel
+        reelsWithAds.push(reel);
+        
+        // After each reel (except the last one), add an ad
+        if (index < reels.length - 1) {
+          // Get the next ad in rotation
+          const adIndex = adCounter % INTERSTITIAL_ADS.length;
+          reelsWithAds.push(INTERSTITIAL_ADS[adIndex] as any);
+          adCounter++;
+        }
+      });
+      
+      setDisplayedReels(reelsWithAds);
+    } else {
+      // Filter content based on selected content types
+      const filteredReels = reels.filter(reel => {
+        // If no content types are selected, show all
+        if (selectedContentTypes.length === 0) return true;
+        
+        // Map reel.type to the corresponding content type id
+        let contentTypeId;
+        switch (reel.type) {
+          case 'video':
+            contentTypeId = 'videos';
+            break;
+          case 'image':
+            contentTypeId = 'images';
+            break;
+          case 'carousel':
+            contentTypeId = 'carousel';
+            break;
+          case 'quiz':
+            contentTypeId = 'quiz';
+            break;
+          case 'dynamicGroup':
+            contentTypeId = 'dynamicgroup';
+            break;
+          case 'interstitialAd':
+            return true; // Always show ads
+          default:
+            contentTypeId = reel.type;
+        }
+        
+        return selectedContentTypes.includes(contentTypeId);
+      });
+      
+      setDisplayedReels(filteredReels);
+    }
+  }, [reels, selectedContentTypes, isCompetitionFilterEnabled]);
+  
   // Function to handle navigation to NotificationScreen
   const handleNotificationPress = () => {
     console.log('[HomeScreen] Notification icon pressed');
@@ -1102,7 +1209,7 @@ const HomeScreen = () => {
     console.log(`Ad clicked: ${item.id}, URL: ${item.ctaUrl}`);
     
     // For demo, just show a message
-    alert(`You clicked an ad by ${item.advertiser}`);
+    console.log(`You clicked an ad by ${item.advertiser}`);
   };
 
   const renderInterstitialAd = (item: any) => {
@@ -1243,7 +1350,7 @@ const HomeScreen = () => {
           
           <TouchableOpacity 
             style={styles.interactionButton}
-            onPress={() => handleShare(item)}
+            onPress={() => handleShareButtonPress(item)}
           >
             <Image source={sendIcon} style={styles.actionIconImage} />
             <Text style={styles.actionCount}>{formatCount(item.shares)}</Text>
@@ -1691,47 +1798,68 @@ const HomeScreen = () => {
         return `${hours}h ${minutes}m`;
       };
       
-      const renderRightSidebar = (item) => (
-        <View style={styles.interactionSidebar}>
-          <View style={styles.interactionButton}>
-            <Image source={heartIcon} style={styles.actionIconImage} />
-            <Text style={styles.actionCount}>{formatCount(item.likes)}</Text>
+      const renderRightSidebar = (item: any) => (
+        <View style={styles.sidebar}>
+          <View style={styles.sidebarTop}>
+            <TouchableOpacity style={styles.iconButton}>
+              <Image
+                source={item.user?.profilePic ? { uri: item.user.profilePic } : require('../assets/icons/profile.png')}
+                style={styles.profileImage}
+                defaultSource={require('../assets/icons/profile.png')}
+              />
+              {item.user?.isVerified && (
+                <View style={styles.verifiedBadge}>
+                  <Image
+                    source={require('../assets/icons/verified.png')}
+                    style={styles.verifiedIcon}
+                  />
+                </View>
+              )}
+            </TouchableOpacity>
           </View>
           
+          {/* Add boost button above the like button */}
           <TouchableOpacity 
-            style={styles.interactionButton}
-            onPress={() => {
-              console.log('[HomeScreen] Opening comment modal from sidebar for item:', item?.id);
-              
-              try {
-                // Navigate to CommentsScreen with proper params
-                navigation.navigate('CommentsScreen', {
-                  commentCount: item?.comments || 0,
-                  postOwnerUsername: item?.user?.username || 'Unknown',
-                  postOwnerAvatar: item?.user?.profilePic || '',
-                  isPostOwnerVerified: item?.user?.isVerified || false,
-                  postCaption: item?.description || ''
-                });
-              } catch (error) {
-                console.error('[HomeScreen] Error navigating to CommentsScreen from sidebar:', error);
-              }
-            }}
+            style={styles.iconButton}
+            onPress={() => handlePostBoostPress(item)}
           >
-            <Image source={chatIcon} style={styles.actionIconImage} />
-            <Text style={styles.actionCount}>{formatCount(item.comments)}</Text>
+            <BoostIcon size={24} color="white" />
+            <Text style={styles.iconText}>Boost</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.iconButton}>
+            <Image source={heartIcon} style={styles.icon} />
+            <Text style={styles.iconText}>{formatCount(item.likes)}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.iconButton}
+            onPress={() => handleCommentsPress(item)}
+          >
+            <Image source={chatIcon} style={styles.icon} />
+            <Text style={styles.iconText}>{formatCount(item.comments)}</Text>
           </TouchableOpacity>
           
           <TouchableOpacity 
-            style={styles.interactionButton}
-            onPress={() => handleShare(item)}
+            style={styles.iconButton}
+            onPress={() => handleShareButtonPress(item)}
           >
-            <Image source={sendIcon} style={styles.actionIconImage} />
-            <Text style={styles.actionCount}>{formatCount(item.shares)}</Text>
+            <Image source={sendIcon} style={styles.icon} />
+            <Text style={styles.iconText}>{formatCount(item.shares)}</Text>
           </TouchableOpacity>
           
-          <View style={styles.interactionButton}>
-            <Image source={moreIcon} style={styles.actionIconImage} />
-          </View>
+          <TouchableOpacity style={styles.iconButton}>
+            <Image source={moreIcon} style={styles.icon} />
+          </TouchableOpacity>
+
+          {item.music && (
+            <TouchableOpacity style={styles.musicButton}>
+              <MusicIcon size={24} color="white" />
+            </TouchableOpacity>
+          )}
+          
+          {/* Add a small gap at the bottom for aesthetics */}
+          <View style={{height: 10}} />
         </View>
       );
       
@@ -1893,7 +2021,7 @@ const HomeScreen = () => {
         item={item}
         isActive={isVisible}
         onError={handleItemError}
-        onShare={handleShare} // Pass the share handler to ReelItem
+        onShare={handleShareButtonPress} // Use the double tap handler
       />
     );
   };
@@ -1901,10 +2029,22 @@ const HomeScreen = () => {
   const renderHeader = () => {
     return (
       <Animated.View style={[styles.header, { opacity: fadeAnim }]}>
+        <View style={styles.headerLeftSection}>
+          <TouchableOpacity 
+            style={styles.actionButton}
+            onPress={handleFeedCustomizationPress}
+          >
+            <FilterIcon size={29} color="white" />
+          </TouchableOpacity>
+        </View>
+        
         <View style={styles.tabsContainer}>
           <TouchableOpacity
             style={styles.tabButton}
-            onPress={() => navigation.navigate('RandomVideoChat')}
+            onPress={() => {
+              setActiveTab('following');
+              navigation.navigate('ShortVideoScreen');
+            }}
           >
             <Text style={[
               styles.tabText,
@@ -1934,19 +2074,6 @@ const HomeScreen = () => {
         </View>
         
         <View style={styles.actionsContainer}>
-          <TouchableOpacity 
-            style={styles.actionButton}
-            onPress={() => {
-              console.log('[HomeScreen] Direct leaderboard navigation');
-              navigation.navigate('LeaderboardScreen');
-            }}
-          >
-            <Image
-              source={require('../assets/icons/podium.png')}
-              style={styles.actionIcon}
-            />
-          </TouchableOpacity>
-          
           <TouchableOpacity 
             style={styles.actionButton}
             onPress={() => {
@@ -2273,14 +2400,207 @@ const HomeScreen = () => {
     }
   }, [questionTimer, showAdScreen, quizComplete]);
   
+  const handleFeedCustomizationPress = () => {
+    console.log('[HomeScreen] Opening side navigation');
+    navigation.navigate('SideNavigationScreen');
+  };
+
+  const handlePostBoostPress = (item) => {
+    console.log('[HomeScreen] Opening post boost');
+    setCurrentPost(item);
+    setShowPostBoost(true);
+  };
+
+  const handleApplyFilters = (contentTypes: string[], filters: string[]) => {
+    setSelectedContentTypes(contentTypes);
+    setSelectedFilters(filters);
+    
+    // Check if competition filter is enabled
+    const isCompetitionEnabled = filters.includes('competition');
+    setIsCompetitionFilterEnabled(isCompetitionEnabled);
+    
+    // Apply filters to the feed
+    console.log(`[HomeScreen] Applying filters: ${contentTypes.join(', ')}, ${filters.join(', ')}`);
+    
+    // If shuffle filter is selected, shuffle the reels
+    if (filters.includes('shuffle')) {
+      shuffleReels();
+    }
+  };
+
+  // Function to shuffle reels
+  const shuffleReels = () => {
+    const reelsCopy = [...SAMPLE_REELS];
+    for (let i = reelsCopy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [reelsCopy[i], reelsCopy[j]] = [reelsCopy[j], reelsCopy[i]];
+    }
+    setReels(reelsCopy);
+  };
+
+  const handleBoostPost = (amount: number, ownershipType?: string) => {
+    if (!currentPost) return;
+    
+    console.log(`[HomeScreen] Boosting post ${currentPost.id} with ${amount} coins`);
+    
+    if (ownershipType) {
+      switch (ownershipType) {
+        case 'repost':
+          console.log(`[HomeScreen] Reposting post ${currentPost.id} - User will get 50% of earnings`);
+          // Here you would implement the logic to repost and share earnings
+          Toast.show({
+            type: 'success',
+            text1: 'Post Reposted',
+            text2: 'You will receive 50% of this post\'s earnings',
+            visibilityTime: 3000,
+            autoHide: true,
+            topOffset: 60,
+          });
+          break;
+          
+        case 'purchase':
+          console.log(`[HomeScreen] Purchasing post ${currentPost.id} - User will get 100% of earnings`);
+          // Here you would implement the logic to purchase the post
+          Toast.show({
+            type: 'success',
+            text1: 'Post Purchased',
+            text2: 'You now own this post and will receive 100% of its earnings',
+            visibilityTime: 3000,
+            autoHide: true,
+            topOffset: 60,
+          });
+          break;
+          
+        case 'co-own':
+          console.log(`[HomeScreen] Co-owning post ${currentPost.id} - Earnings will be distributed among owners`);
+          // Here you would implement the logic for co-ownership
+          Toast.show({
+            type: 'success',
+            text1: 'Co-ownership Successful',
+            text2: 'You now co-own this post. Earnings will be distributed among all owners',
+            visibilityTime: 3000,
+            autoHide: true,
+            topOffset: 60,
+          });
+          break;
+          
+        default:
+          // Regular boost
+          console.log(`[HomeScreen] Regular boost for post ${currentPost.id}`);
+          Toast.show({
+            type: 'success',
+            text1: 'Post Boosted',
+            text2: `Your post will reach approximately ${amount * 10} more viewers`,
+            visibilityTime: 3000,
+            autoHide: true,
+            topOffset: 60,
+          });
+      }
+    } else {
+      // Regular boost (backward compatibility)
+      Toast.show({
+        type: 'success',
+        text1: 'Post Boosted',
+        text2: `Your post will reach approximately ${amount * 10} more viewers`,
+        visibilityTime: 3000,
+        autoHide: true,
+        topOffset: 60,
+      });
+    }
+  };
+  
+  // Add double tap detection for share button
+  const lastTapRef = useRef(0);
+  const handleShareButtonPress = (item) => {
+    const now = Date.now();
+    const DOUBLE_TAP_DELAY = 300;
+    
+    if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
+      // Double tap detected
+      console.log('[HomeScreen] Double tap on share button detected');
+      handlePostBoostPress(item);
+    } else {
+      // Single tap - normal share action
+      handleShare(item);
+    }
+    
+    lastTapRef.current = now;
+  };
+
+  // Update the renderRightSidebar function to use the new double tap handler
+  const renderRightSidebar = (item: any) => (
+    <View style={styles.sidebar}>
+      <View style={styles.sidebarTop}>
+        <TouchableOpacity style={styles.iconButton}>
+          <Image
+            source={item.user?.profilePic ? { uri: item.user.profilePic } : require('../assets/icons/profile.png')}
+            style={styles.profileImage}
+            defaultSource={require('../assets/icons/profile.png')}
+          />
+          {item.user?.isVerified && (
+            <View style={styles.verifiedBadge}>
+              <Image
+                source={require('../assets/icons/verified.png')}
+                style={styles.verifiedIcon}
+              />
+            </View>
+          )}
+        </TouchableOpacity>
+      </View>
+          
+      {/* Add boost button above the like button */}
+      <TouchableOpacity 
+        style={styles.iconButton}
+        onPress={() => handlePostBoostPress(item)}
+      >
+        <BoostIcon size={24} color="white" />
+        <Text style={styles.iconText}>Boost</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.iconButton}>
+        <Image source={heartIcon} style={styles.icon} />
+        <Text style={styles.iconText}>{formatCount(item.likes)}</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity 
+        style={styles.iconButton}
+        onPress={() => handleCommentsPress(item)}
+      >
+        <Image source={chatIcon} style={styles.icon} />
+        <Text style={styles.iconText}>{formatCount(item.comments)}</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity 
+        style={styles.iconButton}
+        onPress={() => handleShareButtonPress(item)}
+      >
+        <Image source={sendIcon} style={styles.icon} />
+        <Text style={styles.iconText}>{formatCount(item.shares)}</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.iconButton}>
+        <Image source={moreIcon} style={styles.icon} />
+      </TouchableOpacity>
+
+      {item.music && (
+        <TouchableOpacity style={styles.musicButton}>
+          <MusicIcon size={24} color="white" />
+        </TouchableOpacity>
+      )}
+      
+      {/* Add a small gap at the bottom for aesthetics */}
+      <View style={{height: 10}} />
+    </View>
+  );
+  
   return (
-    <Animated.View style={[styles.container, { opacity: fadeAnim }]}>
+    <View style={styles.container}>
       {renderHeader()}
       
       <FlatList
-        data={reels}
+        data={displayedReels.length > 0 ? displayedReels : reels}
         renderItem={renderItem}
-        keyExtractor={item => item.id}
+        keyExtractor={(item, index) => `${item.id}-${index}`}
         pagingEnabled
         snapToAlignment="start"
         decelerationRate="fast"
@@ -2304,7 +2624,23 @@ const HomeScreen = () => {
       />
       
       {renderShareAdOverlay()}
-    </Animated.View>
+      
+      {/* Add FeedCustomizationSheet */}
+      <FeedCustomizationSheet
+        visible={showFeedCustomization}
+        onClose={() => setShowFeedCustomization(false)}
+        onApplyFilters={handleApplyFilters}
+      />
+      
+      {/* Add PostBoostModal */}
+      <PostBoostModal
+        visible={showPostBoost}
+        onClose={() => setShowPostBoost(false)}
+        onBoost={handleBoostPost}
+        postOwner={currentPost?.user?.username || 'Unknown Creator'}
+        postImage={currentPost?.imageUri || currentPost?.videoUri}
+      />
+    </View>
   );
 };
 
@@ -2331,9 +2667,15 @@ const styles = StyleSheet.create({
     zIndex: 10,
     backgroundColor: 'rgba(0,0,0,0)',
   },
+  headerLeftSection: {
+    width: 40,
+    alignItems: 'flex-start',
+  },
   tabsContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    flex: 1,
   },
   tabButton: {
     paddingHorizontal: 16,
@@ -4188,6 +4530,65 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(0, 0, 0, 0.4)',
     textShadowOffset: {width: 0, height: 1},
     textShadowRadius: 2,
+  },
+  sidebar: {
+    position: 'absolute',
+    bottom: 127, // Increased from 120 to 127 to match the 7px card extension
+    right: 16,
+    alignItems: 'center',
+    zIndex: 100,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    borderRadius: 16,
+    padding: 8,
+  },
+  sidebarTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  iconButton: {
+    alignItems: 'center',
+    marginVertical: 10,
+  },
+  profileImage: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+  },
+  verifiedBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: 'white',
+    borderWidth: 1,
+    borderColor: 'black',
+  },
+  verifiedIcon: {
+    width: 10,
+    height: 10,
+    tintColor: 'black',
+  },
+  icon: {
+    width: 24,
+    height: 24,
+    tintColor: 'white',
+    marginRight: 5,
+  },
+  iconText: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  musicButton: {
+    marginLeft: 10,
+  },
+  musicIcon: {
+    width: 24,
+    height: 24,
+    tintColor: 'white',
   },
 });
 

@@ -10,9 +10,6 @@ import {
   StatusBar,
   SafeAreaView,
   Animated,
-  FlatList,
-  TextInput,
-  Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -21,22 +18,16 @@ import { colors } from '../utils/theme';
 import LinearGradient from 'react-native-linear-gradient';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import SideNavigationScreen from './SideNavigationScreen';
 
 // Icons
-const backIcon = require('../assets/icons/back.png');
-const notificationIcon = require('../assets/icons/notifications.png');
-const menuIcon = require('../assets/icons/more.png');
 const gridIcon = require('../assets/icons/explore.png');
 const heartIcon = require('../assets/icons/heart.png');
-const shareIcon = require('../assets/icons/send.png');
-const messageIcon = require('../assets/icons/messages.png');
 const linkIcon = require('../assets/icons/link.png');
 const verifiedIcon = require('../assets/icons/verified.png');
 const followIcon = require('../assets/icons/user.png');
 const playIcon = require('../assets/icons/play.png');
-const bookmarkIcon = require('../assets/icons/bookmark.png');
 const tagIcon = require('../assets/icons/at.png');
-const earningsIcon = require('../assets/icons/coin.png');
 
 const { width } = Dimensions.get('window');
 
@@ -154,25 +145,6 @@ const VIDEO_DATA = [
   },
 ];
 
-// Interactive features
-const INTERACTIVE_FEATURES = [
-  {
-    id: '1',
-    title: '10 S.challenge',
-    icon: playIcon,
-  },
-  {
-    id: '2',
-    title: 'TimeWarpScan',
-    icon: playIcon,
-  },
-  {
-    id: '3',
-    title: 'Quiz',
-    icon: playIcon,
-  },
-];
-
 // Story highlights data
 const HIGHLIGHTS = [
   {
@@ -207,7 +179,6 @@ const ProfileScreen = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const [activeTab, setActiveTab] = useState('grid');
   const [isFollowing, setIsFollowing] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
   const scrollY = useRef(new Animated.Value(0)).current;
   const headerOpacity = scrollY.interpolate({
     inputRange: [0, 50, 100],
@@ -216,6 +187,28 @@ const ProfileScreen = () => {
   });
   const [likedVideos, setLikedVideos] = useState<string[]>([]);
   const likingAnimations = useRef<{[key: string]: Animated.Value}>({});
+  
+  // Streak related state
+  const [currentStreak, setCurrentStreak] = useState(7);
+  const [streakPoints, setStreakPoints] = useState(350);
+  
+  // Set initial check-in time to 5 hours from now
+  const initialCheckInTime = new Date();
+  initialCheckInTime.setHours(initialCheckInTime.getHours() + 5);
+  const [nextCheckInTime, setNextCheckInTime] = useState(initialCheckInTime);
+  
+  // Set initial expiry time to 48 hours from now
+  const initialExpiryTime = new Date();
+  initialExpiryTime.setHours(initialExpiryTime.getHours() + 48);
+  const [streakExpiryTime, setStreakExpiryTime] = useState(initialExpiryTime);
+  
+  // Side navigation drawer state
+  const [sideNavVisible, setSideNavVisible] = useState(false);
+  
+  // Toggle side navigation visibility
+  const toggleSideNav = () => {
+    setSideNavVisible(!sideNavVisible);
+  };
   
   // Initialize animations for each video
   useEffect(() => {
@@ -275,27 +268,39 @@ const ProfileScreen = () => {
   const handleBlogPress = () => {
     navigation.navigate('BlogScreen');
   };
+  
+  // Handle streak check-in
+  const handleStreakCheckIn = () => {
+    // Update streak count and points
+    setCurrentStreak(currentStreak + 1);
+    setStreakPoints(streakPoints + 50);
+    
+    // Set next check-in time (random between 4-8 hours)
+    const randomHours = Math.floor(Math.random() * 4) + 4;
+    const newCheckInTime = new Date();
+    newCheckInTime.setHours(newCheckInTime.getHours() + randomHours);
+    setNextCheckInTime(newCheckInTime);
+    
+    // Reset expiry time to 48 hours from now
+    const newExpiryTime = new Date();
+    newExpiryTime.setHours(newExpiryTime.getHours() + 48);
+    setStreakExpiryTime(newExpiryTime);
+  };
 
   const renderHeader = () => (
     <>
-      {/* Animated header for scroll effect */}
-      <Animated.View 
-        style={[
-          styles.animatedHeader, 
-          { opacity: headerOpacity }
-        ]}
-      >
-        <View style={styles.headerContent}>
+      {/* Regular header */}
+      <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <TouchableOpacity onPress={() => navigation.goBack()}>
-              <Image source={backIcon} style={styles.headerIcon} />
+          <TouchableOpacity onPress={toggleSideNav}>
+            <MaterialIcons name="menu" size={24} color="#000" />
             </TouchableOpacity>
             <Text style={styles.headerTitle}>{PROFILE_DATA.username}</Text>
           </View>
           <View style={styles.headerRightContainer}>
             <TouchableOpacity
               style={styles.iconButton}
-              onPress={() => navigation.navigate('SuggestionsScreen')}
+              onPress={() => navigation.navigate('ReviewCreatorScreen')}
             >
               <MaterialIcons name="lightbulb" size={24} color="#4CAF50" />
             </TouchableOpacity>
@@ -315,34 +320,6 @@ const ProfileScreen = () => {
               style={styles.iconButton}
               onPress={() => navigation.navigate('SettingsScreen')}
             >
-              <MaterialIcons name="settings" size={24} color="#000" />
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Animated.View>
-
-      {/* Regular header */}
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Image source={backIcon} style={styles.headerIcon} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>{PROFILE_DATA.username}</Text>
-        </View>
-        <View style={styles.headerRightContainer}>
-          <TouchableOpacity 
-            style={styles.iconButton}
-            onPress={() => navigation.navigate('SuggestionsScreen')}
-          >
-            <MaterialIcons name="lightbulb" size={24} color="#4CAF50" />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.iconButton}>
-            <MaterialCommunityIcons name="star-circle" size={24} color="#FFC107" />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.iconButton}>
-            <MaterialCommunityIcons name="crown" size={24} color="#FFD700" />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.iconButton}>
             <MaterialIcons name="settings" size={24} color="#000" />
           </TouchableOpacity>
         </View>
@@ -455,6 +432,108 @@ const ProfileScreen = () => {
     </View>
   );
 
+  const renderStreakCard = () => {
+    // Calculate time remaining for check-in
+    const now = new Date();
+    const diffMs = nextCheckInTime.getTime() - now.getTime();
+    const diffMinutes = Math.floor(diffMs / (1000 * 60));
+    const checkInMinutes = Math.max(0, diffMinutes);
+    const checkInHours = Math.floor(checkInMinutes / 60);
+    const checkInRemainingMinutes = checkInMinutes % 60;
+    
+    // Calculate time remaining for streak expiry
+    const expiryDiffMs = streakExpiryTime.getTime() - now.getTime();
+    const expiryHours = Math.max(0, Math.floor(expiryDiffMs / (1000 * 60 * 60)));
+    
+    // Check if check-in is available
+    const canCheckIn = diffMinutes <= 0;
+    
+    // Calculate streak progress percentage (max 30 days)
+    const streakProgress = Math.min(currentStreak / 30, 1) * 100;
+    
+    return (
+      <View style={styles.streakCardContainer}>
+        <LinearGradient
+          colors={['#FF6B00', '#FF3D00', '#D32F2F']}
+          start={{x: 0, y: 0}}
+          end={{x: 1, y: 1}}
+          style={styles.streakCardGradient}
+        >
+          {/* Decorative elements */}
+          <View style={styles.streakCardDecorCircle1} />
+          <View style={styles.streakCardDecorCircle2} />
+          
+          {/* Header with streak count and points */}
+          <View style={styles.streakCardHeader}>
+            <View style={styles.streakBadgeContainer}>
+              <LinearGradient
+                colors={['#FFC107', '#FF9800']}
+                style={styles.streakBadge}
+              >
+                <MaterialIcons name="local-fire-department" size={28} color="#FFFFFF" />
+              </LinearGradient>
+              <View style={styles.streakTextContainer}>
+                <Text style={styles.streakCountText}>{currentStreak} Day Streak</Text>
+                <Text style={styles.streakSubText}>Keep going for rewards!</Text>
+              </View>
+            </View>
+            <View style={styles.streakPointsContainer}>
+              <MaterialIcons name="stars" size={18} color="#FFD700" />
+              <Text style={styles.streakPointsText}>{streakPoints}</Text>
+            </View>
+          </View>
+          
+          {/* Divider */}
+          <View style={styles.streakDivider} />
+          
+          {/* Content area */}
+          <View style={styles.streakCardContent}>
+            {/* Requirement box */}
+            <View style={styles.streakRequirementBox}>
+              <MaterialIcons name="timer" size={20} color="#FFD700" />
+              <Text style={styles.streakRequirementText}>
+                Use app for 5 minutes daily to earn points & rewards
+              </Text>
+            </View>
+            
+            {/* Status indicators */}
+            <View style={styles.streakStatusRow}>
+              <View style={styles.streakStatusItem}>
+                <MaterialIcons name="access-time" size={18} color="#FFFFFF" />
+                <Text style={styles.streakStatusText}>
+                  {canCheckIn ? "Ready to check in!" : `Next check-in: ${checkInHours}h ${checkInRemainingMinutes}m`}
+                </Text>
+              </View>
+              
+              <View style={styles.streakStatusItem}>
+                <MaterialIcons name="warning" size={18} color="#FFD700" />
+                <Text style={styles.streakStatusText}>
+                  Expires in: {expiryHours}h
+                </Text>
+              </View>
+            </View>
+          </View>
+          
+          {/* Leaderboard Button */}
+          <TouchableOpacity 
+            style={styles.streakCheckInButton}
+            onPress={() => navigation.navigate('LeaderboardScreen')}
+          >
+            <LinearGradient
+              colors={['#7F00FF', '#E100FF']}
+              start={{x: 0, y: 0}}
+              end={{x: 1, y: 0}}
+              style={styles.checkInButtonGradient}
+            >
+              <MaterialIcons name="leaderboard" size={20} color="#FFFFFF" />
+              <Text style={styles.checkInButtonText}>See the Leaderboard</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </LinearGradient>
+      </View>
+    );
+  };
+  
   const renderCircularButtons = () => (
     <View style={styles.circularButtonsContainer}>
       <TouchableOpacity style={styles.circularButton} onPress={handleEarningsPress}>
@@ -616,23 +695,30 @@ const ProfileScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="white" translucent={true} />
-      <View style={styles.statusBarSpacer} />
-      {renderHeader()}
+    <View style={styles.container}>
+      <StatusBar backgroundColor="#fff" barStyle="dark-content" />
+      
+      {/* Side Navigation Drawer */}
+      <SideNavigationScreen visible={sideNavVisible} onClose={() => setSideNavVisible(false)} />
+      
+      <SafeAreaView style={styles.safeArea}>
+        {/* Only show header when side navigation is not visible */}
+        {!sideNavVisible && renderHeader()}
       
       <Animated.ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollViewContent}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
         onScroll={Animated.event(
           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: true }
+            { useNativeDriver: false }
         )}
         scrollEventThrottle={16}
       >
         {renderProfileContent()}
       </Animated.ScrollView>
     </SafeAreaView>
+    </View>
   );
 };
 
@@ -641,69 +727,56 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#fff',
   },
-  statusBarSpacer: {
-    height: StatusBar.currentHeight || 0,
+  safeArea: {
+    flex: 1,
     backgroundColor: '#fff',
-  },
-  scrollContent: {
-    paddingBottom: 20,
+    paddingTop: StatusBar.currentHeight || 0,
   },
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
+    alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 3,
+    paddingVertical: 14,
+    backgroundColor: '#fff',
+    zIndex: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#f0f0f0',
-    backgroundColor: '#fff',
-    height: 42,
-  },
-  animatedHeader: {
-    position: 'absolute',
-    top: StatusBar.currentHeight || 0,
-    left: 0,
-    right: 0,
-    height: 42,
-    backgroundColor: '#fff',
-    zIndex: 999,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
-    elevation: 4,
+    elevation: 2,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
-    shadowRadius: 2,
+    shadowRadius: 1.5,
+    marginBottom: 5,
   },
   headerContent: {
-    flex: 1,
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
+    alignItems: 'center',
     paddingHorizontal: 16,
-    height: '100%',
+    paddingVertical: 12,
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-    marginLeft: 12,
-  },
   headerIcon: {
     width: 24,
     height: 24,
-    tintColor: '#333',
+    tintColor: '#000',
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginLeft: 12,
+    color: '#333',
   },
   headerRightContainer: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   iconButton: {
-    marginLeft: 15,
+    marginLeft: 16,
   },
   profileInfoContainer: {
     paddingHorizontal: 16,
@@ -1085,11 +1158,167 @@ const styles = StyleSheet.create({
   profileContent: {
     paddingBottom: 20,
   },
-  headerButton: {
-    padding: 8,
-    borderRadius: 4,
-    justifyContent: 'center',
+  streakCardContainer: {
+    paddingHorizontal: 12,
+    marginBottom: 15,
+    marginTop: 10,
+    width: '100%',
+  },
+  streakCardGradient: {
+    borderRadius: 20,
+    padding: 15,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
+    overflow: 'hidden',
+  },
+
+  streakCardDecorCircle1: {
+    position: 'absolute',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    top: -75,
+    right: -50,
+  },
+  streakCardDecorCircle2: {
+    position: 'absolute',
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    bottom: -30,
+    left: -30,
+  },
+  streakCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 15,
+  },
+  streakBadgeContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  streakBadge: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  streakTextContainer: {
+    flexDirection: 'column',
+  },
+  streakCountText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  streakSubText: {
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 2,
+  },
+  streakPointsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 215, 0, 0.5)',
+  },
+  streakPointsText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    marginLeft: 6,
+  },
+  streakDivider: {
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    marginBottom: 15,
+  },
+  streakCardContent: {
+    marginBottom: 15,
+  },
+
+  streakRequirementBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    padding: 10,
+    borderRadius: 10,
+    marginBottom: 12,
+    borderLeftWidth: 3,
+    borderLeftColor: '#FFD700',
+  },
+  streakRequirementText: {
+    fontSize: 13,
+    color: '#FFFFFF',
+    marginLeft: 10,
+    flex: 1,
+    lineHeight: 18,
+  },
+  streakStatusRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+  },
+  streakStatusItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+    flex: 1,
+    minWidth: '48%',
+  },
+  streakStatusText: {
+    fontSize: 12,
+    color: '#FFFFFF',
+    opacity: 0.9,
+    marginLeft: 8,
+    flex: 1,
+  },
+  streakCheckInButton: {
+    borderRadius: 12,
+    overflow: 'hidden',
+    elevation: 5,
+    shadowColor: '#7F00FF',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+  },
+  checkInButtonGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+  },
+  checkInButtonText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    marginLeft: 8,
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollViewContent: {
+    paddingTop: 10,
+    paddingBottom: 20,
   },
 });
 

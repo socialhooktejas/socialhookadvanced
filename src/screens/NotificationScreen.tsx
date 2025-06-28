@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,12 +9,9 @@ import {
   StatusBar,
   Platform,
   Animated,
-  Easing,
-  ScrollView,
-  PanResponder,
   LayoutAnimation,
   UIManager,
-  findNodeHandle
+  PanResponder
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { colors } from '../utils/theme';
@@ -22,7 +19,7 @@ import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import LinearGradient from 'react-native-linear-gradient';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { RootStackParamList } from '../App';
+import { RootStackParamList } from '../navigation/AppNavigator';
 
 // Enable LayoutAnimation for Android
 if (Platform.OS === 'android') {
@@ -34,248 +31,175 @@ if (Platform.OS === 'android') {
 // Import icons
 const backIcon = require('../assets/icons/back.png');
 
-// Sample notification data with more enticing content
+// Sample notification data with simplified content
 const NOTIFICATIONS = [
   {
     id: '1',
-    type: 'like',
-    user: {
-      id: 'user1',
-      username: 'jennywilson',
-      avatar: 'https://randomuser.me/api/portraits/women/12.jpg',
-      isVerified: true,
-    },
-    content: 'and 24 others liked your post',
+    type: 'activity',
+    title: 'New Activity',
+    content: 'Your post received 25 new interactions today',
     isRead: false,
     time: '2m',
-    internal: false,
-    teaser: 'See who else liked it...'
+    icon: 'chart-line'
   },
   {
     id: '2',
-    type: 'dynamic_group',
-    user: {
-      id: 'user2',
-      username: 'DynamicMusic',
-      avatar: 'https://randomuser.me/api/portraits/men/63.jpg',
-    },
-    content: '🔥 Music battle getting intense! 4 rounds left',
+    type: 'follow',
+    title: 'New Followers',
+    content: 'Robert and 3 others started following you',
     isRead: false,
     time: '8m',
-    internal: true,
-    highlight: true,
-    urgent: true,
-    teaser: 'Vote now to win 250 coins'
+    icon: 'user-plus'
   },
   {
     id: '3',
-    type: 'live',
-    user: {
-      id: 'user3',
-      username: 'brooklynzoe',
-      avatar: 'https://randomuser.me/api/portraits/women/43.jpg',
-    },
-    content: '⚡️ Keyboard battle heating up! Who wins?',
+    type: 'trending',
+    title: 'Trending Now',
+    content: 'Your post is trending in your region',
     isRead: false,
     time: 'LIVE',
-    internal: true,
+    icon: 'fire',
     highlight: true,
-    liveCount: 324,
-    urgent: true,
-    teaser: 'Top players streaming now'
+    special: true
   },
   {
     id: '4',
-    type: 'follow',
-    user: {
-      id: 'user4',
-      username: 'robertfox',
-      avatar: 'https://randomuser.me/api/portraits/men/63.jpg',
-    },
-    content: 'and 3 others started following you',
-    isRead: false,
+    type: 'mention',
+    title: 'New Mention',
+    content: 'Cameron mentioned you in a conversation',
+    isRead: true,
     time: '22m',
-    internal: false,
-    teaser: 'View profiles'
+    icon: 'at'
   },
   {
     id: '5',
-    type: 'trending',
-    user: {
-      id: 'user5',
-      username: 'TrendSpotters',
-      avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-    },
-    content: '🤯 This debate is breaking the internet!',
+    type: 'system',
+    title: 'Account Update',
+    content: 'Your account has been verified successfully',
     isRead: false,
     time: '40m',
-    internal: true,
-    highlight: true,
-    teaser: 'Controversial topic inside'
+    icon: 'check-circle'
   },
   {
     id: '6',
-    type: 'comment',
-    user: {
-      id: 'user6',
-      username: 'brooklynzoe',
-      avatar: 'https://randomuser.me/api/portraits/women/43.jpg',
-    },
-    content: 'replied: "Wait, is that really...?!"',
+    type: 'alert',
+    title: 'Security Alert',
+    content: 'New login detected from a new device',
     isRead: true,
     time: '1h',
-    internal: false,
-    teaser: 'See full comment'
+    icon: 'shield-alt'
   },
   {
     id: '7',
-    type: 'party',
-    user: {
-      id: 'user7',
-      username: 'PartyStarters',
-      avatar: 'https://randomuser.me/api/portraits/women/64.jpg',
-    },
-    content: '🎉 Secret party in Reels Zone! 10min left',
+    type: 'reward',
+    title: 'Daily Reward',
+    content: 'You received 150 coins for your daily activity',
     isRead: false,
-    time: 'ENDS SOON',
-    internal: true,
+    time: '3h',
+    icon: 'coins',
     highlight: true,
-    partyCount: 156,
-    urgent: true,
-    teaser: 'Exclusive gifts inside'
+    special: true
   },
   {
     id: '8',
-    type: 'mention',
-    user: {
-      id: 'user8',
-      username: 'cameronwill',
-      avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
-    },
-    content: 'mentioned you in a heated debate',
+    type: 'stream',
+    title: 'Live Stream',
+    content: 'Your favorite creator just went live',
     isRead: false,
-    time: '3h',
-    internal: false,
-    teaser: 'See what they said'
+    time: 'LIVE',
+    icon: 'broadcast-tower',
+    highlight: true,
+    special: true
   },
   {
     id: '9',
-    type: 'exclusive',
-    user: {
-      id: 'user9',
-      username: 'VIPAccess',
-      avatar: 'https://randomuser.me/api/portraits/women/33.jpg',
-    },
-    content: '🌟 Limited spots: Creator meetup this weekend',
+    type: 'group',
+    title: 'Dynamic Group',
+    content: 'You were added to a new dynamic group',
     isRead: false,
-    time: '4h',
-    internal: true,
+    time: '5h',
+    icon: 'users',
     highlight: true,
-    teaser: 'Only 8 spots left'
+    special: true
   },
   {
     id: '10',
-    type: 'coin',
-    user: {
-      id: 'user10',
-      username: 'kristinhall',
-      avatar: 'https://randomuser.me/api/portraits/women/33.jpg',
-    },
-    content: 'sent you 150 coins with a private message',
+    type: 'update',
+    title: 'App Update',
+    content: 'New features are available in the latest update',
     isRead: false,
     time: '5h',
-    internal: false,
-    teaser: 'Tap to view message'
-  },
-  {
-    id: '11',
-    type: 'challenge',
-    user: {
-      id: 'user11',
-      username: 'ChallengeChamps',
-      avatar: 'https://randomuser.me/api/portraits/men/45.jpg',
-    },
-    content: '🏆 New viral challenge - 1000 coins reward!',
-    isRead: false,
-    time: '6h',
-    internal: true,
-    highlight: true,
-    teaser: 'Only 50 winners will qualify'
-  },
-  {
-    id: '12',
-    type: 'system',
-    content: 'Your ranking jumped +12 spots this week!',
-    isRead: false,
-    time: '1d',
-    internal: false,
-    teaser: 'See full stats'
-  },
-];
-
-// Add AI-powered notifications
-const AI_NOTIFICATIONS = [
-  {
-    id: 'ai1',
-    type: 'ai_insight',
-    content: '🔥 Cricket GOAT debate is trending with 3.4K users active now',
-    isRead: false,
-    time: 'now',
-    internal: true,
-    highlight: true,
-    urgent: true,
-    aiGenerated: true,
-    topic: "Cricket GOAT debate",
-    activityCount: 3452
-  },
-  {
-    id: 'ai2',
-    type: 'ai_insight',
-    content: '⚡ Secret music drop party starting soon! 20 minutes left to join',
-    isRead: false,
-    time: '5m',
-    internal: true,
-    highlight: true,
-    urgent: true,
-    aiGenerated: true,
-    topic: "secret music drop party",
-    activityCount: 2156
-  },
-  {
-    id: 'ai3',
-    type: 'ai_insight',
-    content: '👀 AI ethics roundtable heating up - your expertise would add value!',
-    isRead: false,
-    time: '12m',
-    internal: true,
-    highlight: true,
-    aiGenerated: true,
-    topic: "AI ethics roundtable",
-    activityCount: 1890
+    icon: 'sync'
   }
 ];
 
-// Filtered notification sections
-const TODAY_NOTIFICATIONS = NOTIFICATIONS.filter(item => 
-  item.time.includes('m') || item.time.includes('h')
-);
-
-const EARLIER_NOTIFICATIONS = NOTIFICATIONS.filter(item => 
-  item.time.includes('d')
-);
-
 const NotificationScreen = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
-  const [selectedFilter, setSelectedFilter] = useState('all');
-  const [filteredNotifications, setFilteredNotifications] = useState<typeof AI_NOTIFICATIONS | typeof TODAY_NOTIFICATIONS | any[]>([]);
+  const [notifications, setNotifications] = useState(NOTIFICATIONS);
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
-  const [entranceAnimRefs] = useState<{[key: string]: Animated.Value}>({});
-  
-  // Create a single panResponder instance outside of the render loop
-  const panResponderRef = useRef(null);
   
   // Create pulse animation for live indicators
   const pulseAnim = useRef(new Animated.Value(1)).current;
+  const specialAnim = useRef(new Animated.Value(0)).current;
+  const bellAnim = useRef(new Animated.Value(1)).current;
+  
+  // Create animation values for each notification item
+  const swipeAnimations = useMemo(() => {
+    return NOTIFICATIONS.reduce((acc, item) => {
+      acc[item.id] = new Animated.Value(0);
+      return acc;
+    }, {} as Record<string, Animated.Value>);
+  }, []);
+  
+  // Function to dismiss a notification
+  const dismissNotification = useCallback((id: string) => {
+    // Animate the dismissal using LayoutAnimation
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setDismissedIds(prevIds => [...prevIds, id]);
+    setNotifications(prevNotifications => prevNotifications.filter(item => item.id !== id));
+  }, []);
+  
+  // Create pan responders for each notification
+  const panResponders = useMemo(() => {
+    return NOTIFICATIONS.reduce((acc, item) => {
+      acc[item.id] = PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onPanResponderMove: (_, gestureState) => {
+          if (swipeAnimations[item.id]) {
+            swipeAnimations[item.id].setValue(gestureState.dx);
+          }
+        },
+        onPanResponderRelease: (_, gestureState) => {
+          // Check if swipe is enough to dismiss
+          const SWIPE_THRESHOLD = 100;
+          
+          if (gestureState.dx < -SWIPE_THRESHOLD) {
+            // Swipe left to dismiss
+            Animated.timing(swipeAnimations[item.id], {
+              toValue: -500,
+              duration: 300,
+              useNativeDriver: true,
+            }).start(() => dismissNotification(item.id));
+          } else if (gestureState.dx > SWIPE_THRESHOLD) {
+            // Swipe right to dismiss
+            Animated.timing(swipeAnimations[item.id], {
+              toValue: 500,
+              duration: 300,
+              useNativeDriver: true,
+            }).start(() => dismissNotification(item.id));
+          } else {
+            // Reset position if not swiped enough
+            Animated.spring(swipeAnimations[item.id], {
+              toValue: 0,
+              friction: 5,
+              useNativeDriver: true,
+            }).start();
+          }
+        }
+      });
+      return acc;
+    }, {} as Record<string, any>);
+  }, [swipeAnimations, dismissNotification]);
   
   // Setup pulse animation
   useEffect(() => {
@@ -293,152 +217,68 @@ const NotificationScreen = () => {
         })
       ])
     ).start();
-  }, [pulseAnim]);
-  
-  // Configure entrance animations for all notifications on mount
-  useEffect(() => {
-    [...AI_NOTIFICATIONS, ...TODAY_NOTIFICATIONS, ...EARLIER_NOTIFICATIONS].forEach(item => {
-      configureEntranceAnimation(item.id);
-    });
     
-    // Filter notifications initially
-    filterNotifications(selectedFilter);
-  }, [selectedFilter, dismissedIds]);
-  
-  // Function to create or retrieve entrance animation for a notification
-  const configureEntranceAnimation = (itemId: string) => {
-    if (!entranceAnimRefs[itemId]) {
-      entranceAnimRefs[itemId] = new Animated.Value(0);
-      
-      // Start the entrance animation
-      Animated.spring(entranceAnimRefs[itemId], {
+    // Special animation for highlighted notifications
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(specialAnim, {
         toValue: 1,
-        friction: 7,
-        tension: 40,
-        useNativeDriver: true
-      }).start();
-    }
+          duration: 2000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(specialAnim, {
+          toValue: 0,
+          duration: 2000,
+          useNativeDriver: true,
+        })
+      ])
+    ).start();
     
-    return entranceAnimRefs[itemId];
-  };
-  
-  // Fix the createPanResponder function to avoid hooks violation
-  const createPanResponder = useCallback((itemId: string) => {
-    if (!panResponderRef.current) {
-      panResponderRef.current = {};
-    }
-    
-    if (!panResponderRef.current[itemId]) {
-      panResponderRef.current[itemId] = PanResponder.create({
-        onMoveShouldSetPanResponder: (_, gestureState) => {
-          // Only respond to vertical swipes
-          return Math.abs(gestureState.dy) > Math.abs(gestureState.dx) && Math.abs(gestureState.dy) > 10;
-        },
-        onPanResponderMove: (_, gestureState) => {
-          // If swiping up, set the translateY based on gesture
-          if (gestureState.dy < 0) {
-            Animated.event(
-              [null, { dy: { y: gestureState.dy } }],
-              { useNativeDriver: false }
-            );
-          }
-        },
-        onPanResponderRelease: (_, gestureState) => {
-          // If swiped up fast enough or far enough, dismiss the notification
-          if (gestureState.dy < -80 || gestureState.vy < -0.5) {
-            Animated.timing(entranceAnimRefs[itemId], {
-              toValue: -1,
+    // Bell animation
+    if (notifications.filter(n => !n.isRead).length > 0) {
+      Animated.sequence([
+        Animated.timing(bellAnim, {
+          toValue: 1.2,
               duration: 200,
-              useNativeDriver: true
-            }).start(() => {
-              dismissNotification(itemId);
-            });
-          } else {
-            // Spring back to original position
-            Animated.spring(entranceAnimRefs[itemId], {
+          useNativeDriver: true,
+        }),
+        Animated.timing(bellAnim, {
+          toValue: 0.8,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(bellAnim, {
+          toValue: 1.1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(bellAnim, {
+          toValue: 0.9,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(bellAnim, {
               toValue: 1,
-              friction: 5,
-              tension: 40,
-              useNativeDriver: true
-            }).start();
-          }
-        }
-      });
+          duration: 200,
+          useNativeDriver: true,
+        })
+      ]).start();
     }
-    
-    return panResponderRef.current[itemId];
-  }, [entranceAnimRefs, dismissedIds]);
+  }, [pulseAnim, specialAnim, bellAnim, notifications]);
   
-  // Move getIconColor outside of render to avoid hooks violation
-  const getIconColor = useCallback((type: string) => {
+  const getIconColor = (type: string) => {
     switch(type) {
-      case 'like': return '#E91E63';
+      case 'activity': return '#4CAF50';
       case 'follow': return '#2196F3';
-      case 'comment': return '#FF9800';
+      case 'trending': return '#FF9800';
       case 'mention': return '#9C27B0';
-      case 'coin': return '#FFCA28';
       case 'system': return '#607D8B';
-      case 'live': return '#F44336';
-      case 'trending': return '#00BCD4';
-      case 'dynamic_group': return '#4CAF50';
-      case 'party': return '#E040FB';
-      case 'challenge': return '#FFC107';
-      case 'exclusive': return '#AA00FF';
-      case 'ai_insight': return '#4A00E0'; // Purple for AI insights
+      case 'alert': return '#F44336';
+      case 'reward': return '#FFCA28';
+      case 'update': return '#00BCD4';
+      case 'stream': return '#FF4081';
+      case 'group': return '#7C4DFF';
       default: return '#9E9E9E';
-    }
-  }, []);
-  
-  // Filter notifications based on active filter and dismissed IDs
-  const filterNotifications = (filter: string) => {
-    let result = [];
-    
-    // Filter out dismissed notifications
-    const filterOutDismissed = (notifications: any[]) => 
-      notifications.filter(n => !dismissedIds.includes(n.id));
-    
-    const availableAI = filterOutDismissed(AI_NOTIFICATIONS);
-    const availableToday = filterOutDismissed(TODAY_NOTIFICATIONS);
-    const availableEarlier = filterOutDismissed(EARLIER_NOTIFICATIONS);
-    
-    if (filter === 'all') {
-      result = [...availableAI, ...availableToday];
-    } else if (filter === 'ai_insights') {
-      result = availableAI;
-    } else if (filter === 'likes') {
-      result = [...availableToday, ...availableEarlier].filter(item => item.type === 'like');
-    } else if (filter === 'comments') {
-      result = [...availableToday, ...availableEarlier].filter(item => item.type === 'comment');
-    } else if (filter === 'earlier') {
-      result = availableEarlier;
-    }
-    
-    setFilteredNotifications(result);
-  };
-  
-  // Function to dismiss a notification
-  const dismissNotification = (id: string) => {
-    // Animate the dismissal using LayoutAnimation
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setDismissedIds([...dismissedIds, id]);
-  };
-  
-  const getIconName = (type: string) => {
-    switch(type) {
-      case 'like': return 'heart';
-      case 'follow': return 'user-plus';
-      case 'comment': return 'comment';
-      case 'mention': return 'at';
-      case 'coin': return 'coins';
-      case 'system': return 'bell';
-      case 'live': return 'video';
-      case 'trending': return 'trending-up';
-      case 'dynamic_group': return 'users';
-      case 'party': return 'music';
-      case 'challenge': return 'trophy';
-      case 'exclusive': return 'star';
-      case 'ai_insight': return 'brain'; // Use 'brain' icon for AI insights
-      default: return 'bell';
     }
   };
   
@@ -448,222 +288,125 @@ const NotificationScreen = () => {
       return null;
     }
     
-    // Configure entrance animation for this item
-    const entranceAnim = configureEntranceAnimation(item.id);
-    const panResponder = createPanResponder(item.id);
+    const isSpecial = item.special;
+    const swipeAnim = swipeAnimations[item.id];
+    const panResponder = panResponders[item.id];
     
-    // AI notification rendering - add card and swipe behavior
-    if (item.aiGenerated) {
       return (
         <Animated.View
           style={[
-            {
-              opacity: entranceAnim.interpolate({
-                inputRange: [-1, 0, 1],
-                outputRange: [0, 0, 1]
-              }),
-              transform: [
-                { translateY: entranceAnim.interpolate({
-                    inputRange: [-1, 0, 1],
-                    outputRange: [-100, 50, 0]
-                  })
-                },
-                { scale: entranceAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0.8, 1]
-                  })
-                }
-              ]
-            }
+          styles.notificationCardContainer,
+          {
+            transform: [{ translateX: swipeAnim }],
+          },
           ]}
           {...panResponder.panHandlers}
         >
           <TouchableOpacity 
-            style={[styles.notificationItem, styles.aiNotificationItem, styles.cardNotification]}
+          style={[
+            styles.notificationCard, 
+            item.highlight && styles.highlightedCard,
+            isSpecial && styles.specialCard
+          ]}
             activeOpacity={0.8}
-            onPress={() => {
-              // Navigate to the relevant screen based on notification content
-              // @ts-ignore - Type safety for navigation
-              navigation.navigate('DynamicGroupScreen', {
-                groupId: item.id,
-                groupName: item.topic,
-                debateTopic: item.topic
-              });
-            }}
+          onPress={() => {}}
           >
             <LinearGradient
-              colors={['#4A00E0', '#7A38EE']}
+            colors={
+              isSpecial ? 
+                ['rgba(255,64,129,0.2)', 'rgba(124,77,255,0.15)'] : 
+                item.highlight ? 
+                  ['rgba(255,152,0,0.1)', 'rgba(255,152,0,0.05)'] : 
+                  ['rgba(255,255,255,0.08)', 'rgba(255,255,255,0.03)']
+            }
               start={{x: 0, y: 0}}
-              end={{x: 1, y: 0}}
-              style={styles.aiNotificationGradient}
-            >
-              <View style={styles.aiAvatarContainer}>
-                <View style={styles.aiAvatar}>
-                  <MaterialIcons name="assistant" size={18} color="#FFF" />
-                </View>
-              </View>
-              <View style={styles.aiNotificationContent}>
-                <Text style={styles.aiNotificationText}>{item.content}</Text>
-                <View style={styles.aiActivityContainer}>
-                  <View style={styles.aiActivityDot} />
-                  <Text style={styles.aiActivityText}>
-                    {item.activityCount > 1000 
-                      ? `${(item.activityCount / 1000).toFixed(1)}K active now` 
-                      : `${item.activityCount} active now`}
-                  </Text>
-                </View>
-              </View>
-              {item.urgent && (
+            end={{x: 1, y: 1}}
+            style={styles.cardGradient}
+          >
+            {isSpecial && (
                 <Animated.View 
                   style={[
-                    styles.liveIndicator,
-                    { transform: [{ scale: pulseAnim }] }
-                  ]}
-                >
-                  <Text style={styles.liveIndicatorText}>🔴 LIVE</Text>
-                </Animated.View>
-              )}
-            </LinearGradient>
-            <View style={styles.swipeHintContainer}>
-              <MaterialIcons name="keyboard-arrow-up" size={20} color="rgba(255,255,255,0.6)" />
-              <Text style={styles.swipeHintText}>Swipe up to dismiss</Text>
-            </View>
-          </TouchableOpacity>
-        </Animated.View>
-      );
-    }
-    
-    // Regular notification rendering - add card and swipe behavior
-    return (
-      <Animated.View
-        style={[
-          {
-            opacity: entranceAnim.interpolate({
-              inputRange: [-1, 0, 1],
-              outputRange: [0, 0, 1]
-            }),
-            transform: [
-              { translateY: entranceAnim.interpolate({
-                  inputRange: [-1, 0, 1],
-                  outputRange: [-100, 50, 0]
-                })
-              },
-              { scale: entranceAnim.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0.8, 1]
-                })
-              }
-            ]
-          }
-        ]}
-        {...panResponder.panHandlers}
-      >
-        <TouchableOpacity 
-          style={[
-            styles.notificationItem, 
-            item.isRead ? styles.notificationItemRead : null,
-            item.highlight ? styles.notificationItemHighlighted : null,
-            styles.cardNotification
-          ]}
-          activeOpacity={0.8}
-        >
-          {/* User avatar or icon */}
-          {item.user ? (
-            <View style={styles.userAvatarContainer}>
-              <Image 
-                source={{ uri: item.user.avatar }} 
-                style={styles.userAvatar} 
-              />
-              <View 
-                style={[
-                  styles.userAvatarIconOverlay, 
-                  { backgroundColor: getIconColor(item.type) }
+                  styles.specialGlow,
+                  {
+                    opacity: specialAnim,
+                    backgroundColor: getIconColor(item.type)
+                  }
                 ]}
-              >
+              />
+            )}
+            
+            <View style={[
+              styles.iconContainer, 
+              { backgroundColor: getIconColor(item.type) },
+              isSpecial && styles.specialIconContainer
+            ]}>
                 <FontAwesome5 
-                  name={getIconName(item.type)} 
+                name={item.icon} 
+                size={isSpecial ? 22 : 18} 
                   color="#FFF" 
-                  size={10} 
                 />
               </View>
-            </View>
-          ) : (
-            <View style={[styles.systemIconContainer, { backgroundColor: getIconColor(item.type) }]}>
-              <FontAwesome5 
-                name={getIconName(item.type)} 
-                color="#FFF" 
-                size={16} 
-              />
-            </View>
-          )}
-          
-          {/* Content */}
-          <View style={styles.notificationContent}>
-            <View style={styles.notificationTextContainer}>
-              {item.user && (
-                <View style={styles.usernameContainer}>
-                  <Text style={styles.usernameText}>{item.user.username}</Text>
-                  {item.user.isVerified && (
-                    <MaterialIcons name="verified" size={14} color="#2196F3" style={styles.verifiedIcon} />
+            
+            <View style={styles.contentContainer}>
+              <View style={styles.headerRow}>
+                <Text style={[styles.titleText, isSpecial && styles.specialTitleText]}>
+                  {item.title}
+                  {isSpecial && item.time === 'LIVE' && (
+                    <Text style={styles.specialBadge}> • LIVE</Text>
                   )}
-                </View>
-              )}
-              
-              <Text style={styles.notificationText}>
-                {item.content}
               </Text>
               
-              {item.teaser && (
-                <Text style={styles.notificationTeaser}>
-                  {item.teaser}
-                </Text>
-              )}
-              
-              {/* Micro-status indicators */}
-              {item.liveCount && (
-                <View style={styles.microStatusContainer}>
-                  <View style={styles.liveCountDot} />
-                  <Text style={styles.microStatusText}>
-                    {item.liveCount} people engaged
-                  </Text>
+                <TouchableOpacity 
+                  style={styles.closeButton}
+                  onPress={() => dismissNotification(item.id)}
+                >
+                  <MaterialIcons name="close" size={14} color="rgba(255,255,255,0.5)" />
+                </TouchableOpacity>
                 </View>
-              )}
-            </View>
-            <View style={styles.notificationMeta}>
-              <Text style={styles.timeText}>
-                {item.time}
-              </Text>
               
-              {item.internal && (
-                <View style={[
-                  styles.internalIndicator,
-                  item.urgent && { backgroundColor: '#FF3B30' }
-                ]}>
-                  <Text style={styles.internalIndicatorText}>
-                    {item.urgent ? 'HAPPENING NOW' : 'INTERNAL'}
-                  </Text>
-                </View>
-              )}
-            </View>
+              <Text style={styles.contentText}>{item.content}</Text>
+              
+              <View style={styles.footerRow}>
+                <View style={styles.timeContainer}>
+                  {item.time === 'LIVE' && !isSpecial ? (
+                    <Animated.View 
+                      style={[
+                        styles.liveIndicator,
+                        { transform: [{ scale: pulseAnim }] }
+                      ]}
+                    >
+                      <View style={styles.liveDot} />
+                      <Text style={styles.liveText}>LIVE</Text>
+                    </Animated.View>
+                  ) : (
+                    item.time !== 'LIVE' && (
+                      <Text style={styles.timeText}>{item.time}</Text>
+                    )
+                  )}
           </View>
           
           {!item.isRead && (
             <View style={styles.unreadIndicator} />
           )}
-          
-          <View style={styles.swipeHintContainer}>
-            <MaterialIcons name="keyboard-arrow-up" size={20} color="rgba(255,255,255,0.3)" />
-          </View>
+              </View>
+            </View>
+          </LinearGradient>
         </TouchableOpacity>
+          
+        {/* Swipe hint indicators */}
+          <View style={styles.swipeHintContainer}>
+          <View style={[styles.swipeHint, styles.swipeHintLeft]}>
+            <MaterialIcons name="delete-sweep" size={20} color="#F44336" />
+          </View>
+          <View style={[styles.swipeHint, styles.swipeHintRight]}>
+            <MaterialIcons name="delete-sweep" size={20} color="#F44336" />
+          </View>
+        </View>
       </Animated.View>
     );
   };
 
-  const renderSectionHeader = (title: string) => (
-    <View style={styles.sectionHeader}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-    </View>
-  );
+  const unreadCount = notifications.filter(n => !n.isRead).length;
 
   return (
     <View style={styles.safeContainer}>
@@ -679,76 +422,42 @@ const NotificationScreen = () => {
             <Image source={backIcon} style={styles.backIcon} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Notifications</Text>
-          <View style={styles.settingsButton}>
+          <View style={styles.rightButton}>
+            <Animated.View style={{ transform: [{ scale: bellAnim }] }}>
+              <FontAwesome5 name="bell" size={22} color="#FFF" />
+              {unreadCount > 0 && (
             <View style={styles.unreadCountBadge}>
-              <Text style={styles.unreadCountText}>7</Text>
+                  <Text style={styles.unreadCountText}>
+                    {unreadCount}
+                  </Text>
             </View>
-            <FontAwesome5 name="sliders-h" size={18} color="#FFF" />
+              )}
+            </Animated.View>
           </View>
         </View>
         
-        {/* Filter tabs */}
-        <View style={styles.filterContainer}>
-          <TouchableOpacity 
-            style={[styles.filterTab, selectedFilter === 'all' && styles.activeFilterTab]}
-            onPress={() => setSelectedFilter('all')}
-          >
-            <Text style={[styles.filterText, selectedFilter === 'all' && styles.activeFilterText]}>
-              All
-            </Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity 
-            style={[styles.filterTab, selectedFilter === 'ai_insights' && styles.activeFilterTab]}
-            onPress={() => setSelectedFilter('ai_insights')}
-          >
-            <View style={styles.filterTabContent}>
-              <Text style={[styles.filterText, selectedFilter === 'ai_insights' && styles.activeFilterText]}>
-                AI Insights
-              </Text>
-              <View style={styles.newItemBadge} />
-            </View>
-          </TouchableOpacity>
-          
-          <TouchableOpacity 
-            style={[styles.filterTab, selectedFilter === 'likes' && styles.activeFilterTab]}
-            onPress={() => setSelectedFilter('likes')}
-          >
-            <Text style={[styles.filterText, selectedFilter === 'likes' && styles.activeFilterText]}>
-              Likes
-            </Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity 
-            style={[styles.filterTab, selectedFilter === 'comments' && styles.activeFilterTab]}
-            onPress={() => setSelectedFilter('comments')}
-          >
-            <Text style={[styles.filterText, selectedFilter === 'comments' && styles.activeFilterText]}>
-              Comments
-            </Text>
-          </TouchableOpacity>
+        {/* Swipe instruction */}
+        <View style={styles.swipeInstructionContainer}>
+          <MaterialIcons name="swipe" size={16} color="rgba(255,255,255,0.5)" />
+          <Text style={styles.swipeInstructionText}>Swipe to dismiss notifications</Text>
         </View>
         
         {/* Main content */}
+        {notifications.length > 0 ? (
         <FlatList
-          data={filteredNotifications}
+            data={notifications}
           keyExtractor={(item) => item.id}
           renderItem={renderNotificationItem}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.notificationsList}
-          ListFooterComponent={() => (
-            selectedFilter === 'all' || selectedFilter === 'earlier' ? (
-              <>
-                {renderSectionHeader('EARLIER')}
-                {EARLIER_NOTIFICATIONS.filter(item => !dismissedIds.includes(item.id)).map(item => (
-                  <View key={item.id}>
-                    {renderNotificationItem({ item })}
+          />
+        ) : (
+          <View style={styles.emptyContainer}>
+            <FontAwesome5 name="bell-slash" size={50} color="rgba(255,255,255,0.2)" />
+            <Text style={styles.emptyTitle}>All caught up!</Text>
+            <Text style={styles.emptyText}>You don't have any new notifications</Text>
                   </View>
-                ))}
-              </>
-            ) : null
           )}
-        />
       </View>
     </View>
   );
@@ -769,7 +478,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    height: 50,
+    height: 56,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.1)',
   },
@@ -780,16 +489,16 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   backIcon: {
-    width: 22,
-    height: 22,
+    width: 24,
+    height: 24,
     tintColor: '#FFF',
   },
   headerTitle: {
     color: '#FFF',
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: 'bold',
   },
-  settingsButton: {
+  rightButton: {
     width: 40,
     height: 40,
     justifyContent: 'center',
@@ -798,307 +507,210 @@ const styles = StyleSheet.create({
   },
   unreadCountBadge: {
     position: 'absolute',
-    top: 4,
-    right: 0,
+    top: -5,
+    right: -5,
     backgroundColor: colors.primary,
-    width: 16,
-    height: 16,
-    borderRadius: 8,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 1,
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: '#000',
   },
   unreadCountText: {
     color: '#FFF',
     fontSize: 10,
     fontWeight: 'bold',
   },
-  filterContainer: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.05)',
-    backgroundColor: '#0A0A0A',
-  },
-  filterTab: {
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-    flex: 1,
-    alignItems: 'center',
-  },
-  filterTabContent: {
+  swipeInstructionContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  swipeInstructionText: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.5)',
+    marginLeft: 6,
+  },
+  notificationsList: {
+    padding: 12,
+  },
+  notificationCardContainer: {
     position: 'relative',
+    marginBottom: 10,
   },
-  newItemBadge: {
+  notificationCard: {
+    borderRadius: 14,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    zIndex: 1,
+  },
+  highlightedCard: {
+    borderColor: 'rgba(255,152,0,0.3)',
+  },
+  specialCard: {
+    borderColor: 'rgba(255,64,129,0.5)',
+    marginBottom: 6,
+    position: 'relative',
+    shadowColor: '#FF4081',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: 10,
+    elevation: 8,
+  },
+  cardGradient: {
+    flexDirection: 'row',
+    padding: 12,
+  },
+  iconContainer: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 14,
+  },
+  specialIconContainer: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    shadowColor: '#FFF',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: 5,
+    elevation: 5,
+  },
+  contentContainer: {
+    flex: 1,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 2,
+  },
+  titleText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#FFF',
+    flex: 1,
+  },
+  specialTitleText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FFF',
+  },
+  specialBadge: {
+    color: '#FF4081',
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  closeButton: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginLeft: 8,
+  },
+  contentText: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.8)',
+    lineHeight: 18,
+  },
+  footerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  timeContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  timeText: {
+    fontSize: 11,
+    color: 'rgba(255,255,255,0.5)',
+  },
+  liveIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  liveDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: colors.primary,
-    marginLeft: 4,
-  },
-  activeFilterTab: {
-    borderBottomWidth: 2,
-    borderBottomColor: colors.primary,
-  },
-  filterText: {
-    color: 'rgba(255,255,255,0.7)',
-    fontSize: 13.5,
-    fontWeight: '500',
-  },
-  activeFilterText: {
-    color: '#FFF',
-    fontWeight: '700',
-  },
-  notificationsList: {
-    paddingBottom: Platform.OS === 'ios' ? 80 : 70,
-  },
-  sectionHeader: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: 'rgba(10,10,10,0.95)',
-  },
-  sectionTitle: {
-    color: 'rgba(255,255,255,0.8)',
-    fontSize: 12.5,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  notificationItem: {
-    paddingVertical: 11,
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.07)',
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  notificationItemRead: {
-    backgroundColor: 'rgba(50,128,255,0.08)',
-  },
-  notificationItemHighlighted: {
-    backgroundColor: 'rgba(50,128,255,0.1)',
-  },
-  userAvatarContainer: {
-    position: 'relative',
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    marginTop: 2,
-  },
-  userAvatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: '#333',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
-  },
-  userAvatarIconOverlay: {
-    position: 'absolute',
-    bottom: -2,
-    right: -2,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: '#FF5655',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: '#000',
-  },
-  systemIconContainer: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: 'rgba(255,149,0,0.15)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 2,
-  },
-  notificationContent: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingTop: 2,
-  },
-  notificationTextContainer: {
-    flex: 1,
+    backgroundColor: '#F44336',
     marginRight: 4,
-    justifyContent: 'flex-start',
   },
-  usernameContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'flex-start',
-  },
-  usernameText: {
-    fontWeight: '700',
-    color: '#FFF',
-    marginRight: 5,
-    fontSize: 14,
-    width: '100%',
-  },
-  verifiedIcon: {
-    marginLeft: 5,
-  },
-  notificationText: {
-    fontSize: 14,
-    lineHeight: 18,
-    color: '#FFF',
-    flexShrink: 1,
-    marginTop: 1,
-    width: '100%',
-  },
-  notificationTeaser: {
-    fontSize: 12.5,
-    color: colors.primary,
-    fontWeight: '600',
-    marginTop: 3,
-  },
-  notificationMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  timeText: {
-    fontSize: 11.5,
-    color: 'rgba(255,255,255,0.6)',
-    marginTop: 4,
-    fontWeight: '500',
-  },
-  internalIndicator: {
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 10,
-    marginLeft: 10,
-  },
-  internalIndicatorText: {
-    color: 'rgba(255,255,255,0.8)',
-    fontSize: 10,
+  liveText: {
+    fontSize: 11,
+    color: '#F44336',
     fontWeight: '600',
   },
-  unreadIndicator: {
+  specialGlow: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderRadius: 14,
   },
-  aiNotificationItem: {
-    padding: 0,
-    marginBottom: 12,
-    overflow: 'hidden',
-    borderRadius: 12,
-    elevation: 2,
-    shadowColor: '#4A00E0',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-  },
-  aiNotificationGradient: {
-    flexDirection: 'row',
-    padding: 12,
-    borderRadius: 12,
-  },
-  aiAvatarContainer: {
-    marginRight: 12,
-  },
-  aiAvatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  aiNotificationContent: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  aiNotificationText: {
-    color: '#FFF',
-    fontSize: 14,
-    fontWeight: '500',
-    lineHeight: 20,
-  },
-  aiActivityContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  aiActivityDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#4CAF50',
-    marginRight: 6,
-  },
-  aiActivityText: {
-    color: 'rgba(255,255,255,0.8)',
-    fontSize: 12,
-  },
-  liveIndicator: {
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-    position: 'absolute',
-    top: 8,
-    right: 8,
-  },
-  liveIndicatorText: {
-    color: '#FFF',
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  swipeHintContainer: {
-    position: 'absolute',
-    bottom: 4,
-    alignSelf: 'center',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    opacity: 0.6,
-  },
-  swipeHintText: {
-    color: 'rgba(255,255,255,0.4)',
-    fontSize: 10,
-    fontWeight: '500',
-    marginLeft: 2,
-  },
-  microStatusContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 6,
-  },
-  liveCountDot: {
+  unreadIndicator: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#4CAF50',
-    marginRight: 4,
+    backgroundColor: colors.primary,
   },
-  microStatusText: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.7)',
-    fontWeight: '500',
+  swipeHintContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    zIndex: 0,
   },
-  cardNotification: {
-    borderRadius: 12,
-    marginHorizontal: 8,
-    marginVertical: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-    backgroundColor: 'rgba(35, 35, 35, 0.95)',
-    borderColor: 'rgba(255,255,255,0.12)',
-    borderWidth: 1,
-    borderBottomWidth: 0,
+  swipeHint: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
+  swipeHintLeft: {
+    marginLeft: 10,
+  },
+  swipeHintRight: {
+    marginRight: 10,
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#FFF',
+    marginTop: 16,
+  },
+  emptyText: {
+    fontSize: 16,
+    color: 'rgba(255,255,255,0.6)',
+    textAlign: 'center',
+    marginTop: 8,
+  }
 });
 
 export default NotificationScreen; 

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,11 +9,9 @@ import {
   ScrollView,
   SafeAreaView,
   StatusBar,
-  Animated,
   Dimensions,
   FlatList,
   Modal,
-  PanResponder,
   Switch,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -235,6 +233,7 @@ const EarningsHubScreen = () => {
   const navigation = useNavigation();
   const scrollViewRef = useRef(null);
   const [activeTab, setActiveTab] = useState('overview');
+  const [selectedCategory, setSelectedCategory] = useState('user');
   const [calculatorVisible, setCalculatorVisible] = useState(true);
   const [calculatorValues, setCalculatorValues] = useState({
     views: '10000',
@@ -282,6 +281,234 @@ const EarningsHubScreen = () => {
   const [brandDealPercentage, setBrandDealPercentage] = useState('10');
   const [seasonalBoostFactor, setSeasonalBoostFactor] = useState('1.2');
   const [platformAlgorithmBoost, setPlatformAlgorithmBoost] = useState('5');
+  
+  // Define earning options
+  const earningOptions = {
+    user: [
+      {
+        title: 'Read Blogs & Articles',
+        description: 'Get rewarded for staying informed',
+        icon: 'menu-book',
+        color: ['#4CAF50', '#3C8C40'],
+        pointsPerAction: 2,
+        actionName: 'per article',
+        isUnlocked: true,
+      },
+      {
+        title: 'Competition Rewards',
+        description: 'Win big in group challenges',
+        icon: 'emoji-events',
+        color: ['#4CAF50', '#3C8C40'],
+        pointsPerAction: 70,
+        actionName: 'per win',
+        isUnlocked: true,
+      },
+      {
+        title: 'Refer Friends',
+        description: 'Grow your network, earn coins',
+        icon: 'group-add',
+        color: ['#4CAF50', '#3C8C40'],
+        pointsPerAction: 100,
+        actionName: 'per friend',
+        isUnlocked: true,
+      },
+      {
+        title: 'Daily Check-in',
+        description: 'Stay active, get rewarded',
+        icon: 'fact-check',
+        color: ['#4CAF50', '#3C8C40'],
+        pointsPerAction: 5,
+        actionName: 'daily',
+        isUnlocked: true,
+      },
+      {
+        title: 'Quiz Victories',
+        description: 'Show off your knowledge',
+        icon: 'quiz',
+        color: ['#4CAF50', '#3C8C40'],
+        pointsPerAction: 25,
+        actionName: 'per quiz',
+        isUnlocked: true,
+      },
+      {
+        title: 'Watch Video Ads',
+        description: 'Quick rewards for your time',
+        icon: 'ondemand-video',
+        color: ['#4CAF50', '#3C8C40'],
+        pointsPerAction: 1,
+        actionName: 'per ad',
+        isUnlocked: true,
+      },
+    ],
+    creator: [
+      {
+        title: 'Content Engagement',
+        description: 'More likes = more earnings',
+        icon: 'thumb-up',
+        color: ['#2196F3', '#1976D2'],
+        pointsPerAction: 0.5,
+        actionName: 'per like',
+        isUnlocked: true,
+      },
+      {
+        title: 'Top 10 Content',
+        description: 'Create viral posts for bonuses',
+        icon: 'stars',
+        color: ['#2196F3', '#1976D2'],
+        pointsPerAction: 200,
+        actionName: 'per feature',
+        isUnlocked: true,
+      },
+      {
+        title: 'Blog Writing',
+        description: 'Earn from your articles',
+        icon: 'edit-note',
+        color: ['#2196F3', '#1976D2'],
+        pointsPerAction: 1,
+        actionName: 'per read',
+        isUnlocked: true,
+      },
+      {
+        title: 'Short Video Creator',
+        description: 'Create engaging short videos',
+        icon: 'videocam',
+        color: ['#2196F3', '#1976D2'],
+        pointsPerAction: 2.5,
+        actionName: 'per view',
+        isUnlocked: true,
+      },
+      {
+        title: 'Exclusive Livestreams',
+        description: 'Host interactive live content',
+        icon: 'live-tv',
+        color: ['#2196F3', '#1976D2'],
+        pointsPerAction: 15,
+        actionName: 'per minute',
+        isUnlocked: true,
+      },
+      {
+        title: 'Premium Content',
+        description: 'Exclusive content for subscribers',
+        icon: 'workspace-premium',
+        color: ['#2196F3', '#1976D2'],
+        pointsPerAction: 75,
+        actionName: 'per month',
+        isUnlocked: false,
+      },
+    ],
+    webmaster: [
+      {
+        title: 'Traffic Rewards',
+        description: 'Boost platform visitors',
+        icon: 'trending-up',
+        color: ['#9C27B0', '#7B1FA2'],
+        pointsPerAction: 0.1,
+        actionName: 'per visit',
+        isUnlocked: true,
+      },
+      {
+        title: 'Ad Revenue Share',
+        description: 'Earn from your landing pages',
+        icon: 'attach-money',
+        color: ['#9C27B0', '#7B1FA2'],
+        pointsPerAction: 60,
+        actionName: '% of revenue',
+        isUnlocked: true,
+      },
+      {
+        title: 'Content Distribution',
+        description: 'Spread platform content',
+        icon: 'share',
+        color: ['#9C27B0', '#7B1FA2'],
+        pointsPerAction: 5,
+        actionName: 'per share',
+        isUnlocked: true,
+      },
+      {
+        title: 'Partner Program',
+        description: 'Promote platform on your site',
+        icon: 'handshake',
+        color: ['#9C27B0', '#7B1FA2'],
+        pointsPerAction: 250,
+        actionName: 'monthly',
+        isUnlocked: true,
+      },
+      {
+        title: 'API Integration',
+        description: 'Build on our platform',
+        icon: 'code',
+        color: ['#9C27B0', '#7B1FA2'],
+        pointsPerAction: 8,
+        actionName: 'per user',
+        isUnlocked: true,
+      },
+      {
+        title: 'SEO Performance',
+        description: 'Rank higher, earn more',
+        icon: 'analytics',
+        color: ['#9C27B0', '#7B1FA2'],
+        pointsPerAction: 100,
+        actionName: 'monthly bonus',
+        isUnlocked: false,
+      },
+    ],
+    admin: [
+      {
+        title: 'Group Management',
+        description: 'Run successful communities',
+        icon: 'groups',
+        color: ['#FF9800', '#F57C00'],
+        pointsPerAction: 2,
+        actionName: 'per member',
+        isUnlocked: true,
+      },
+      {
+        title: 'Dynamic Groups',
+        description: 'Create trending discussions',
+        icon: 'insights',
+        color: ['#FF9800', '#F57C00'],
+        pointsPerAction: 30,
+        actionName: '% of earnings',
+        isUnlocked: true,
+      },
+      {
+        title: 'Content Curation',
+        description: 'Organize quality content',
+        icon: 'filter-list',
+        color: ['#FF9800', '#F57C00'],
+        pointsPerAction: 15,
+        actionName: 'per selection',
+        isUnlocked: true,
+      },
+      {
+        title: 'Trend Detection',
+        description: 'Identify viral topics early',
+        icon: 'trending-up',
+        color: ['#FF9800', '#F57C00'],
+        pointsPerAction: 75,
+        actionName: 'per trend',
+        isUnlocked: true,
+      },
+      {
+        title: 'Premium Groups',
+        description: 'Exclusive paid communities',
+        icon: 'star-rate',
+        color: ['#FF9800', '#F57C00'],
+        pointsPerAction: 250,
+        actionName: 'per subscriber',
+        isUnlocked: false,
+      },
+      {
+        title: 'Moderation Actions',
+        description: 'Keep platform safe & quality high',
+        icon: 'security',
+        color: ['#FF9800', '#F57C00'],
+        pointsPerAction: 5,
+        actionName: 'per action',
+        isUnlocked: true,
+      },
+    ]
+  };
   
   // New state variables for the advanced options
   const [contentQualityScore, setContentQualityScore] = useState('8.5');
@@ -822,146 +1049,11 @@ const EarningsHubScreen = () => {
     );
   };
   
-  // Render revenue breakdown
-  const renderRevenueBreakdown = () => {
-    return (
-      <View style={styles.breakdownContainer}>
-        <Text style={styles.sectionTitle}>Revenue Breakdown</Text>
-        <View style={styles.breakdownContent}>
-          {[
-            { type: 'Video Content', percentage: 65, color: '#4A00E0', amount: '$843.50' },
-            { type: 'Premium Content', percentage: 20, color: '#FF5722', amount: '$259.20' },
-            { type: 'Brand Deals', percentage: 10, color: '#4CAF50', amount: '$130.00' },
-            { type: 'Affiliate Sales', percentage: 5, color: '#FFC107', amount: '$65.00' }
-          ].map((item, index) => (
-            <View key={index} style={styles.breakdownItem}>
-              <View style={styles.breakdownVisual}>
-                <View style={[styles.breakdownBar, { width: `${item.percentage}%`, backgroundColor: item.color }]} />
-              </View>
-              <View style={styles.breakdownInfo}>
-                <View style={styles.breakdownLabelRow}>
-                <Text style={styles.breakdownType}>{item.type}</Text>
-                  <Text style={styles.breakdownAmount}>{item.amount}</Text>
-                </View>
-                <View style={styles.breakdownProgressRow}>
-                <Text style={styles.breakdownPercentage}>{item.percentage}%</Text>
-                  <View style={styles.breakdownDotsContainer}>
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <View 
-                        key={i} 
-                        style={[
-                          styles.breakdownDot, 
-                          { backgroundColor: i < item.percentage / 20 ? item.color : '#e0e0e0' }
-                        ]} 
-                      />
-                    ))}
-                  </View>
-                </View>
-              </View>
-            </View>
-          ))}
-        </View>
-        
-        <View style={styles.breakdownTotalRow}>
-          <Text style={styles.breakdownTotalLabel}>Total Monthly Revenue</Text>
-          <Text style={styles.breakdownTotalAmount}>$1,297.70</Text>
-        </View>
-      </View>
-    );
-  };
+  // Render revenue breakdown (Removed)
   
-  // Render earning opportunities
-  const renderEarningOpportunities = () => {
-    return (
-      <View style={styles.opportunitiesContainer}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Earning Opportunities</Text>
-          <TouchableOpacity style={styles.viewAllButton}>
-            <Text style={styles.viewAllText}>View All</Text>
-          </TouchableOpacity>
-        </View>
-        
-        {PERFORMANCE_DATA.earningOpportunities.map((item) => (
-          <View key={item.id} style={styles.opportunityCard}>
-            <View style={styles.opportunityIcon}>
-              <FontAwesome name={item.icon} size={18} color="#4A00E0" />
-            </View>
-            
-            <View style={styles.opportunityContent}>
-              <Text style={styles.opportunityTitle}>{item.title}</Text>
-              
-              <View style={styles.progressContainer}>
-                <View style={styles.progressBar}>
-                  <View 
-                    style={[
-                      styles.progressFill, 
-                      { width: `${(item.progress / item.total) * 100}%` }
-                    ]} 
-                  />
-                </View>
-                <Text style={styles.progressText}>
-                  {Math.round((item.progress / item.total) * 100)}%
-                </Text>
-              </View>
-            </View>
-            
-            <View style={styles.opportunityReward}>
-              <Image source={coinIcon} style={styles.opportunityCoinIcon} />
-              <Text style={styles.opportunityRewardText}>{item.reward}</Text>
-            </View>
-          </View>
-        ))}
-      </View>
-    );
-  };
+  // Render earning opportunities (Removed)
   
-  // Render transaction history
-  const renderTransactionHistory = () => {
-    return (
-      <View style={styles.transactionContainer}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Transaction History</Text>
-          <TouchableOpacity style={styles.viewAllButton}>
-            <Text style={styles.viewAllText}>View All</Text>
-          </TouchableOpacity>
-        </View>
-        
-        {TRANSACTION_HISTORY.slice(0, 4).map((transaction) => (
-          <View key={transaction.id} style={styles.transactionItem}>
-            <View style={[
-              styles.transactionIconContainer, 
-              { backgroundColor: transaction.type === 'earning' ? '#E8F5E9' : '#FFF3E0' }
-            ]}>
-              <FontAwesome 
-                name={transaction.type === 'earning' ? 'arrow-down' : 'arrow-up'} 
-                size={14} 
-                color={transaction.type === 'earning' ? '#4CAF50' : '#FF9800'} 
-              />
-            </View>
-            
-            <View style={styles.transactionDetails}>
-              <Text style={styles.transactionSource}>{transaction.source}</Text>
-              <Text style={styles.transactionDate}>{formatDate(transaction.date)}</Text>
-            </View>
-            
-            <View style={styles.transactionAmountContainer}>
-              <Text style={[
-                styles.transactionAmount,
-                { color: transaction.type === 'earning' ? '#4CAF50' : '#FF9800' }
-              ]}>
-                {transaction.type === 'earning' ? '+' : '-'} {transaction.amount}
-              </Text>
-              <Image source={coinIcon} style={styles.transactionCoinIcon} />
-            </View>
-          </View>
-        ))}
-        
-        <TouchableOpacity style={styles.showMoreButton}>
-          <Text style={styles.showMoreText}>Show More Transactions</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  };
+  // Render transaction history (Removed)
   
   // Render the CPM rate slider
   const renderCPMSlider = () => {
@@ -2536,23 +2628,401 @@ const EarningsHubScreen = () => {
         {/* Balance Card */}
         {renderBalanceCard()}
         
-        {/* Earning Categories */}
-        {renderEarningCategories()}
-        
         {/* Quick Actions */}
         {renderQuickActions()}
         
         {/* Earnings Calculator */}
         {renderEarningsCalculator()}
         
-        {/* Revenue Breakdown */}
-        {renderRevenueBreakdown()}
+        {/* Revenue Breakdown - Removed */}
         
-        {/* Transaction History */}
-        {renderTransactionHistory()}
+        {/* Transaction History - Removed */}
         
-        {/* Earning Opportunities */}
-        {renderEarningOpportunities()}
+        {/* Earning Opportunities - Removed */}
+        
+
+        
+        {/* Ways to Earn Section */}
+        <View style={{
+          marginVertical: 16,
+          backgroundColor: 'transparent',
+          padding: 0,
+          width: '100%',
+        }}>
+          <View style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 16,
+            paddingHorizontal: 16,
+          }}>
+            <Text style={{
+              fontSize: 26,
+              fontWeight: 'bold',
+              color: '#333',
+              letterSpacing: 0.3,
+            }}>Ways to Earn</Text>
+            <TouchableOpacity style={styles.waysToEarnFilterButton}>
+              <MaterialIcons name="filter-list" size={18} color="#6A3DE8" />
+              <Text style={styles.waysToEarnFilterText}>Filter</Text>
+            </TouchableOpacity>
+          </View>
+          
+          {/* User Type Selection with modern and compact Instagram-like UI */}
+          <View style={{
+            paddingHorizontal: 16,
+            width: '100%',
+          }}>
+            <View style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: 16,
+            }}>
+              <View style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+              }}>
+                <View style={{
+                  backgroundColor: '#58CC02',
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  borderRadius: 12,
+                  marginRight: 10,
+                }}>
+                  <Text style={{
+                    color: 'white',
+                    fontSize: 10,
+                    fontWeight: 'bold',
+                  }}>NEW</Text>
+                </View>
+                <View style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  backgroundColor: '#FFF4D8',
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  borderRadius: 16,
+                  borderWidth: 1,
+                  borderColor: '#FFD900',
+                }}>
+                  <MaterialIcons name="bolt" size={16} color="#FFB800" />
+                  <Text style={{
+                    color: '#B17F00',
+                    fontSize: 12,
+                    fontWeight: 'bold',
+                    marginLeft: 4,
+                  }}>BOOST ACTIVE</Text>
+                </View>
+              </View>
+              <View style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                backgroundColor: '#F0F0F0',
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                borderRadius: 20,
+              }}>
+                <MaterialIcons name="toll" size={16} color="#FFB800" />
+                <Text style={{
+                  color: '#333',
+                  fontSize: 14,
+                  fontWeight: 'bold',
+                  marginLeft: 4,
+                }}>1,240</Text>
+              </View>
+            </View>
+            
+            <View style={{
+              flexDirection: 'row',
+              width: '100%',
+              paddingBottom: 8,
+              paddingTop: 4,
+              justifyContent: 'space-between',
+              marginBottom: 8,
+            }}>
+              {(['user', 'creator', 'webmaster', 'admin']).map((category) => (
+                <TouchableOpacity
+                  key={category}
+                  style={{
+                    paddingVertical: 10,
+                    paddingHorizontal: 12,
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: selectedCategory === category ? '#E5F8DF' : '#F5F5F5',
+                    borderRadius: 16,
+                    borderWidth: 2,
+                    borderColor: selectedCategory === category ? '#58CC02' : '#F5F5F5',
+                    width: '23%',
+                    elevation: selectedCategory === category ? 2 : 0,
+                    shadowColor: selectedCategory === category ? '#58CC02' : 'transparent',
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.2,
+                    shadowRadius: 2,
+                  }}
+                  onPress={() => setSelectedCategory(category)}
+                >
+                  <View style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 22,
+                    backgroundColor: selectedCategory === category ? '#58CC02' : '#E8E8E8',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: 6,
+                  }}>
+                    <MaterialIcons 
+                      name={
+                        category === 'user' ? 'person' : 
+                        category === 'creator' ? 'create' :
+                        category === 'webmaster' ? 'language' : 'admin-panel-settings'
+                      } 
+                      size={22} 
+                      color={selectedCategory === category ? 'white' : '#888'} 
+                    />
+                  </View>
+                  <Text style={{
+                    fontSize: 12,
+                    fontWeight: selectedCategory === category ? '700' : '500',
+                    color: selectedCategory === category ? '#58CC02' : '#666',
+                    textAlign: 'center',
+                  }}>
+                    {category === 'webmaster' ? 'Web' : category.charAt(0).toUpperCase() + category.slice(1)}
+                  </Text>
+                  {selectedCategory === category && (
+                    <View style={{
+                      position: 'absolute',
+                      top: -6,
+                      right: -6,
+                      backgroundColor: '#FF9600',
+                      width: 16,
+                      height: 16,
+                      borderRadius: 8,
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      borderWidth: 1,
+                      borderColor: 'white',
+                    }}>
+                      <MaterialIcons name="check" size={10} color="white" />
+                    </View>
+                  )}
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+          
+          {/* Earning Cards with Instagram-like UI */}
+          <FlatList
+            data={earningOptions[selectedCategory]}
+            horizontal={false}
+            showsVerticalScrollIndicator={false}
+            scrollEnabled={false}
+            numColumns={2}
+            columnWrapperStyle={{ justifyContent: 'space-between' }}
+            contentContainerStyle={{
+              paddingHorizontal: 12,
+              paddingTop: 16,
+              paddingBottom: 16,
+              width: '100%',
+            }}
+            renderItem={({item, index}) => (
+              <TouchableOpacity
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  borderRadius: 20,
+                  padding: 16,
+                  margin: 6,
+                  width: '48%',
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: 0.15,
+                  shadowRadius: 8,
+                  elevation: 6,
+                  position: 'relative',
+                  overflow: 'hidden',
+                  borderWidth: 1,
+                  borderColor: item.isUnlocked ? '#F0F0F0' : '#E8E8E8',
+                }}
+                activeOpacity={0.7}
+                onPress={() => console.log(`Selected earning option: ${item.title}`)}
+              >
+                {/* Card Header with Icon */}
+                <LinearGradient
+                  colors={[item.gradientStart || '#4A00E0', item.gradientEnd || '#8E2DE2']}
+                  start={{x: 0, y: 0}}
+                  end={{x: 1, y: 1}}
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 16,
+                    marginBottom: 14,
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    shadowColor: item.gradientStart || '#4A00E0',
+                    shadowOffset: { width: 0, height: 3 },
+                    shadowOpacity: 0.2,
+                    shadowRadius: 4,
+                    elevation: 3,
+                  }}
+                >
+                  <MaterialIcons name={item.icon} size={24} color="white" />
+                </LinearGradient>
+
+                {/* Card Content */}
+                <Text 
+                  style={{
+                    fontSize: 16,
+                    fontWeight: '700',
+                    color: '#1A1A1A',
+                    marginBottom: 8,
+                    letterSpacing: 0.2,
+                  }}
+                  numberOfLines={2}
+                >
+                  {item.title}
+                </Text>
+                
+                <Text 
+                  style={{
+                    fontSize: 13,
+                    color: '#666666',
+                    marginBottom: 12,
+                    lineHeight: 18,
+                  }}
+                  numberOfLines={2}
+                >
+                  {item.description}
+                </Text>
+
+                {/* Rewards Row */}
+                <View 
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    backgroundColor: 'rgba(106, 61, 232, 0.08)',
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                    borderRadius: 12,
+                    alignSelf: 'flex-start',
+                  }}
+                >
+                  <MaterialIcons name="stars" size={16} color="#6A3DE8" />
+                  <Text 
+                    style={{
+                      color: '#6A3DE8',
+                      fontSize: 13,
+                      fontWeight: '600',
+                      marginLeft: 6,
+                    }}
+                  >
+                    {item.pointsPerAction}
+                  </Text>
+                </View>
+
+                {/* Lock Overlay for Premium Features */}
+                {!item.isUnlocked && (
+                  <View 
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                      borderRadius: 20,
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      padding: 16,
+                    }}
+                  >
+                    <View 
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: 20,
+                        backgroundColor: '#F5F5F5',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        marginBottom: 12,
+                      }}
+                    >
+                      <MaterialIcons name="lock" size={20} color="#999" />
+                    </View>
+                    <Text 
+                      style={{
+                        fontSize: 14,
+                        fontWeight: '600',
+                        color: '#666',
+                        textAlign: 'center',
+                        marginBottom: 8,
+                      }}
+                    >
+                      Premium Feature
+                    </Text>
+                    <Text 
+                      style={{
+                        fontSize: 12,
+                        color: '#999',
+                        textAlign: 'center',
+                      }}
+                    >
+                      Upgrade to unlock
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            )}
+            keyExtractor={(item, index) => index.toString()}
+            ListFooterComponent={
+              <View style={{
+                alignItems: 'center',
+                paddingVertical: 16,
+                marginTop: 8,
+                marginBottom: 16,
+              }}>
+                <TouchableOpacity style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: '#58CC02',
+                  paddingVertical: 14,
+                  paddingHorizontal: 24,
+                  borderRadius: 16,
+                  shadowColor: '#45A700',
+                  shadowOffset: { width: 0, height: 3 },
+                  shadowOpacity: 1,
+                  shadowRadius: 0,
+                  elevation: 4,
+                  borderBottomWidth: 4,
+                  borderBottomColor: '#45A700',
+                }}>
+                  <Text style={{
+                    fontSize: 16,
+                    fontWeight: '700',
+                    color: 'white',
+                    marginRight: 8,
+                  }}>EXPLORE ALL WAYS TO EARN</Text>
+                  <MaterialIcons name="arrow-forward" size={18} color="white" />
+                </TouchableOpacity>
+                
+                <View style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  marginTop: 16,
+                }}>
+                  <MaterialIcons name="bolt" size={18} color="#FFB800" />
+                  <Text style={{
+                    fontSize: 14,
+                    fontWeight: '600',
+                    color: '#666',
+                    marginLeft: 6,
+                  }}>Complete daily tasks to earn streak bonuses!</Text>
+                </View>
+              </View>
+            }
+          />
+        </View>
         
         {/* Monetization Tips */}
         {renderMonetizationTips()}
@@ -2571,6 +3041,335 @@ const EarningsHubScreen = () => {
 };
 
 const styles = StyleSheet.create({
+  // Styles for earning categories and ways to earn sections
+  waysToEarnContainer: {
+    marginHorizontal: 16,
+    marginVertical: 16,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    elevation: 8,
+    width: '92%',
+    alignSelf: 'center',
+  },
+  waysToEarnContainerBorderless: {
+    marginVertical: 16,
+    backgroundColor: 'transparent',
+    padding: 0,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  waysToEarnHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 24,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(106, 61, 232, 0.1)',
+  },
+  waysToEarnHeaderModern: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+  },
+  waysToEarnTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#333',
+    letterSpacing: 0.3,
+  },
+  waysToEarnTitleModern: {
+    fontSize: 26,
+    fontWeight: 'bold',
+    color: '#333',
+    letterSpacing: 0.3,
+  },
+  waysToEarnFilterButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(106, 61, 232, 0.12)',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(106, 61, 232, 0.15)',
+  },
+  waysToEarnFilterText: {
+    color: '#6A3DE8',
+    marginLeft: 6,
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  userTypeScrollContent: {
+    paddingRight: 8,
+    paddingBottom: 8,
+  },
+  userTypeButton: {
+    marginRight: 12,
+    borderRadius: 12,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  selectedUserTypeButton: {
+    borderWidth: 0,
+    shadowColor: '#6A3DE8',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 5,
+    elevation: 4,
+  },
+  userTypeGradient: {
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 100,
+    width: 100,
+  },
+  userTypeIconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#F0F0F0',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  selectedUserTypeIconContainer: {
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  userTypeText: {
+    color: '#666',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  selectedUserTypeText: {
+    color: '#fff',
+    fontWeight: '700',
+  },
+  earningCardsScrollContent: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  earningCardItem: {
+    width: 160,
+    marginRight: 12,
+    borderRadius: 20,
+    overflow: 'hidden',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+  },
+  earningCardGradientCompact: {
+    padding: 16,
+    height: 180,
+    justifyContent: 'space-between',
+  },
+  earningCardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  earningCardIconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.3)',
+  },
+  lockIconContainer: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
+  earningCardContent: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  earningCardTitle: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 4,
+    textShadowColor: 'rgba(0,0,0,0.2)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
+  },
+  earningCardDescription: {
+    color: 'rgba(255,255,255,0.9)',
+    fontSize: 12,
+    lineHeight: 16,
+    marginBottom: 8,
+  },
+  earningCardRewardRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.2)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12,
+    alignSelf: 'flex-start',
+  },
+  earningCardRewardText: {
+    color: '#FFD700',
+    fontSize: 14,
+    fontWeight: '700',
+    marginLeft: 6,
+  },
+  earningCardRewardUnit: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 12,
+    fontWeight: '400',
+  },
+  seeAllEarningOptionsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(106, 61, 232, 0.1)',
+    paddingVertical: 14,
+    borderRadius: 16,
+    marginTop: 20,
+    marginHorizontal: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(106, 61, 232, 0.2)',
+    shadowColor: '#6A3DE8',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  seeAllEarningOptionsText: {
+    color: '#6A3DE8',
+    fontWeight: '700',
+    fontSize: 15,
+    marginRight: 8,
+    letterSpacing: 0.3,
+  },
+  earningIconContainer: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: 'rgba(255,255,255,0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+    shadowColor: 'rgba(0,0,0,0.4)',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.4)',
+  },
+  earningContent: {
+    marginVertical: 12,
+  },
+  earningTitleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  earningTitle: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 19,
+    textShadowColor: 'rgba(0,0,0,0.4)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+    flex: 1,
+    paddingRight: 4,
+    letterSpacing: 0.3,
+  },
+  earningDescription: {
+    color: 'rgba(255,255,255,0.95)',
+    fontSize: 14.5,
+    marginBottom: 14,
+    lineHeight: 20,
+    letterSpacing: 0.2,
+  },
+  earningRewardContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 215, 0, 0.2)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12,
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 215, 0, 0.3)',
+  },
+  earningReward: {
+    color: '#FFD700',
+    fontSize: 13,
+    marginLeft: 6,
+    fontWeight: '700',
+    textShadowColor: 'rgba(0,0,0,0.3)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 1,
+  },
+  earnNowButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.3)',
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginTop: 16,
+    shadowColor: 'rgba(0,0,0,0.3)',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.4)',
+  },
+  earnNowText: {
+    color: '#fff',
+    fontSize: 15,
+    fontWeight: '700',
+    marginRight: 8,
+    textShadowColor: 'rgba(0,0,0,0.2)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 1,
+  },
+  unlockButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginTop: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.3)',
+  },
+  unlockText: {
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: 15,
+    fontWeight: '600',
+    marginRight: 8,
+  },
   container: {
     flex: 1,
     backgroundColor: '#f8f8f8',
@@ -5163,6 +5962,164 @@ const styles = StyleSheet.create({
     color: '#666',
     textAlign: 'center',
     marginTop: 5,
+  },
+  categoryContainer: {
+    paddingHorizontal: 16,
+    marginBottom: 8,
+    width: '100%',
+    backgroundColor: 'transparent',
+  },
+  categoryHeaderWrapper: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+    paddingTop: 8,
+  },
+  categoryHeader: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#333',
+  },
+  categoryHeaderBadge: {
+    backgroundColor: '#FF5722',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12,
+    marginLeft: 10,
+  },
+  categoryHeaderBadgeText: {
+    color: 'white',
+    fontSize: 10,
+    fontWeight: 'bold',
+  },
+  categoriesTabContainer: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    borderBottomColor: '#EEEEEE',
+    width: '100%',
+  },
+  categoryTab: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    position: 'relative',
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  selectedCategoryTab: {
+    borderBottomWidth: 0,
+  },
+  categoryTabText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#999',
+  },
+  selectedCategoryTabText: {
+    color: '#6A3DE8',
+    fontWeight: '700',
+  },
+  categoryActiveIndicator: {
+    position: 'absolute',
+    bottom: 0,
+    left: 16,
+    right: 16,
+    height: 2,
+    backgroundColor: '#6A3DE8',
+    borderRadius: 1,
+  },
+  earningGridContainer: {
+    paddingHorizontal: 8,
+    paddingTop: 8,
+    paddingBottom: 16,
+    width: '100%',
+  },
+  earningCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    margin: 4,
+    width: '47%',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  earningCardLocked: {
+    opacity: 0.8,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  earningIconBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  earningTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#333',
+    marginBottom: 6,
+  },
+  earningDescription: {
+    fontSize: 13,
+    color: '#777',
+    marginBottom: 8,
+    lineHeight: 18,
+  },
+  earningRewardContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 215, 0, 0.1)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+  },
+  earningRewardText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#B8860B',
+    marginLeft: 4,
+  },
+  earningRewardUnit: {
+    fontSize: 12,
+    fontWeight: '400',
+    color: '#B8860B',
+  },
+  lockOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 12,
+  },
+  unlockText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 8,
+  },
+  seeAllButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    marginTop: 8,
+    marginBottom: 16,
+  },
+  seeAllButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#6A3DE8',
+    marginRight: 4,
   },
 });
 

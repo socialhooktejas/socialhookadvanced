@@ -469,22 +469,7 @@ const SecuritySuiteScreen: React.FC = () => {
             <MaterialIcons name="arrow-back" size={24} color="#FFF" />
           </TouchableOpacity>
           
-          <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>Security Suite</Text>
-            <View style={styles.godModeContainer}>
-              <MaterialCommunityIcons
-                name="shield-lock"
-                size={14}
-                color={godModeActive ? "#FFD700" : "#AAAAAA"}
-              />
-              <Text style={[
-                styles.godModeText,
-                godModeActive && styles.godModeTextActive
-              ]}>
-                God Mode {godModeActive ? 'Active' : 'Inactive'}
-              </Text>
-            </View>
-          </View>
           
           <TouchableOpacity
             style={styles.headerRightButton}
@@ -494,6 +479,22 @@ const SecuritySuiteScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
       </LinearGradient>
+      
+      <ScrollView style={styles.scrollContainer} showsVerticalScrollIndicator={false}>
+        {/* God Mode Status */}
+        <View style={styles.godModeStatusContainer}>
+              <MaterialCommunityIcons
+                name="shield-lock"
+            size={16}
+                color={godModeActive ? "#FFD700" : "#AAAAAA"}
+              />
+              <Text style={[
+                styles.godModeText,
+                godModeActive && styles.godModeTextActive
+              ]}>
+                God Mode {godModeActive ? 'Active' : 'Inactive'}
+              </Text>
+          </View>
       
       {/* Security Score */}
       <View style={styles.securityScoreContainer}>
@@ -574,13 +575,46 @@ const SecuritySuiteScreen: React.FC = () => {
       </View>
       
       {/* Features List */}
-      <FlatList
-        data={getFilteredFeatures()}
-        renderItem={renderFeatureItem}
-        keyExtractor={item => item.id}
-        contentContainerStyle={styles.featuresListContent}
-        showsVerticalScrollIndicator={false}
-      />
+        <View style={styles.featuresContainer}>
+          {getFilteredFeatures().map(item => (
+            <TouchableOpacity
+              key={item.id}
+              style={[styles.featureCard, item.isActive && styles.featureCardActive]}
+              onPress={() => toggleFeature(item.id)}
+              activeOpacity={0.8}
+            >
+              <View style={styles.featureHeader}>
+                <View style={[styles.featureIconContainer, { backgroundColor: getFeatureColor(item.category) }]}>
+                  <MaterialCommunityIcons name={item.icon} size={24} color="#FFFFFF" />
+                </View>
+                <View style={styles.featureTitleContainer}>
+                  <Text style={styles.featureTitle}>{item.title}</Text>
+                  {item.isPro && (
+                    <View style={styles.proTagContainer}>
+                      <Text style={styles.proTagText}>PRO</Text>
+                    </View>
+                  )}
+                </View>
+                <Switch
+                  value={item.isActive}
+                  onValueChange={() => toggleFeature(item.id)}
+                  trackColor={{ false: '#D1D1D6', true: '#A569FF' }}
+                  thumbColor={item.isActive ? '#4A00E0' : '#F4F4F4'}
+                />
+              </View>
+              
+              <Text style={styles.featureDescription}>{item.description}</Text>
+              
+              {item.isActive && (
+                <View style={styles.activeIndicator}>
+                  <MaterialCommunityIcons name="shield-check" size={16} color="#4CAF50" />
+                  <Text style={styles.activeIndicatorText}>Active</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          ))}
+        </View>
+      </ScrollView>
       
       {/* Vault Password Modal */}
       <Modal
@@ -666,18 +700,21 @@ const styles = StyleSheet.create({
     backgroundColor: '#F5F7FA',
   },
   header: {
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-    paddingBottom: 10,
+    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
   },
   headerContent: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    width: '100%',
     paddingHorizontal: 16,
-    height: 56,
-  },
-  headerCenter: {
-    alignItems: 'center',
   },
   backButton: {
     width: 40,
@@ -690,25 +727,27 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#FFFFFF',
   },
-  godModeContainer: {
+  headerRightButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  godModeStatusContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 2,
+    padding: 12,
+    paddingHorizontal: 16,
+    backgroundColor: '#1A1A2E',
   },
   godModeText: {
-    fontSize: 12,
+    fontSize: 14,
     color: '#AAAAAA',
     marginLeft: 4,
   },
   godModeTextActive: {
     color: '#FFD700',
     fontWeight: '600',
-  },
-  headerRightButton: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   securityScoreContainer: {
     marginHorizontal: 16,
@@ -970,6 +1009,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
     color: '#FFFFFF',
+  },
+  scrollContainer: {
+    flex: 1,
+  },
+  featuresContainer: {
+    paddingHorizontal: 16,
   },
 });
 

@@ -1,0 +1,1186 @@
+import React, { useState, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  TouchableOpacity,
+  Animated,
+  Dimensions,
+  StatusBar,
+  FlatList
+} from 'react-native';
+import LinearGradient from 'react-native-linear-gradient';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
+import { useNavigation } from '../utils/navigationCompatibility';
+
+// We need width for some styles calculations
+const { width } = Dimensions.get('window');
+
+// IPL Teams data
+const IPL_TEAMS = [
+  {
+    id: 'csk',
+    name: 'Chennai Super Kings',
+    shortName: 'CSK',
+    color: '#FFFF00',
+    secondaryColor: '#0081E9',
+    logo: require('../assets/images/quiz-background.jpg'), // Placeholder, would be replaced with actual logo
+    captain: 'MS Dhoni',
+    fanCount: 28500000,
+  },
+  {
+    id: 'mi',
+    name: 'Mumbai Indians',
+    shortName: 'MI',
+    color: '#004BA0',
+    secondaryColor: '#D1AB3E',
+    logo: require('../assets/images/quiz-background.jpg'),
+    captain: 'Rohit Sharma',
+    fanCount: 26700000,
+  },
+  {
+    id: 'rcb',
+    name: 'Royal Challengers Bangalore',
+    shortName: 'RCB',
+    color: '#EC1C24',
+    secondaryColor: '#000000',
+    logo: require('../assets/images/quiz-background.jpg'),
+    captain: 'Faf du Plessis',
+    fanCount: 25300000,
+  },
+  {
+    id: 'kkr',
+    name: 'Kolkata Knight Riders',
+    shortName: 'KKR',
+    color: '#3A225D',
+    secondaryColor: '#D4AF37',
+    logo: require('../assets/images/quiz-background.jpg'),
+    captain: 'Shreyas Iyer',
+    fanCount: 22100000,
+  },
+  {
+    id: 'dc',
+    name: 'Delhi Capitals',
+    shortName: 'DC',
+    color: '#0078BC',
+    secondaryColor: '#EF1B23',
+    logo: require('../assets/images/quiz-background.jpg'),
+    captain: 'Rishabh Pant',
+    fanCount: 18900000,
+  },
+  {
+    id: 'rr',
+    name: 'Rajasthan Royals',
+    shortName: 'RR',
+    color: '#254AA5',
+    secondaryColor: '#FF69B4',
+    logo: require('../assets/images/quiz-background.jpg'),
+    captain: 'Sanju Samson',
+    fanCount: 17500000,
+  },
+  {
+    id: 'pbks',
+    name: 'Punjab Kings',
+    shortName: 'PBKS',
+    color: '#ED1B24',
+    secondaryColor: '#A7A9AC',
+    logo: require('../assets/images/quiz-background.jpg'),
+    captain: 'Shikhar Dhawan',
+    fanCount: 16800000,
+  },
+  {
+    id: 'srh',
+    name: 'Sunrisers Hyderabad',
+    shortName: 'SRH',
+    color: '#FF822A',
+    secondaryColor: '#000000',
+    logo: require('../assets/images/quiz-background.jpg'),
+    captain: 'Kane Williamson',
+    fanCount: 16200000,
+  },
+  {
+    id: 'gt',
+    name: 'Gujarat Titans',
+    shortName: 'GT',
+    color: '#1B2133',
+    secondaryColor: '#0B4973',
+    logo: require('../assets/images/quiz-background.jpg'),
+    captain: 'Hardik Pandya',
+    fanCount: 12500000,
+  },
+  {
+    id: 'lsg',
+    name: 'Lucknow Super Giants',
+    shortName: 'LSG',
+    color: '#A72056',
+    secondaryColor: '#FFCC00',
+    logo: require('../assets/images/quiz-background.jpg'),
+    captain: 'KL Rahul',
+    fanCount: 11800000,
+  },
+];
+
+// IPL Fan Groups data
+const IPL_GROUPS = [
+  {
+    id: '1',
+    name: 'CSK Fan Club',
+    teamId: 'csk',
+    members: 12500,
+    active: true,
+    description: 'Official fan club for Chennai Super Kings supporters',
+    recentActivity: 'Match discussion: CSK vs MI'
+  },
+  {
+    id: '2',
+    name: 'Mumbai Indians Warriors',
+    teamId: 'mi',
+    members: 11800,
+    active: true,
+    description: 'Mumbai Indians fans unite here',
+    recentActivity: 'Player analysis: Jasprit Bumrah'
+  },
+  {
+    id: '3',
+    name: 'RCB Forever',
+    teamId: 'rcb',
+    members: 10900,
+    active: true,
+    description: 'Royal Challengers Bangalore dedicated fans',
+    recentActivity: 'Highlight reel: Virat Kohli'
+  },
+  {
+    id: '4',
+    name: 'Knight Riders United',
+    teamId: 'kkr',
+    members: 9700,
+    active: true,
+    description: 'For the loyal fans of Kolkata Knight Riders',
+    recentActivity: 'Poll: Best KKR captain of all time'
+  },
+  {
+    id: '5',
+    name: 'Delhi Capitals Supporters',
+    teamId: 'dc',
+    members: 8500,
+    active: true,
+    description: 'Delhi Capitals fan community',
+    recentActivity: "Discussion: DC bowling attack"
+  },
+  {
+    id: '6',
+    name: 'Royals Fans',
+    teamId: 'rr',
+    members: 7800,
+    active: true,
+    description: 'Rajasthan Royals supporters group',
+    recentActivity: 'Match prediction: RR vs PBKS'
+  },
+  {
+    id: '7',
+    name: 'Punjab Kings Legion',
+    teamId: 'pbks',
+    members: 7200,
+    active: true,
+    description: 'Punjab Kings fans discussion forum',
+    recentActivity: 'Player spotlight: Arshdeep Singh'
+  },
+  {
+    id: '8',
+    name: 'Orange Army',
+    teamId: 'srh',
+    members: 6900,
+    active: true,
+    description: 'Sunrisers Hyderabad fan club',
+    recentActivity: 'Team analysis: SRH bowling'
+  },
+  {
+    id: '9',
+    name: 'Titans Tribe',
+    teamId: 'gt',
+    members: 5300,
+    active: true,
+    description: 'Gujarat Titans supporters group',
+    recentActivity: 'Match recap: GT vs LSG'
+  },
+  {
+    id: '10',
+    name: 'Super Giants Fans',
+    teamId: 'lsg',
+    members: 4800,
+    active: true,
+    description: 'Lucknow Super Giants fan community',
+    recentActivity: 'Player transfer news discussion'
+  },
+];
+
+// Add IPL Matches data
+const IPL_MATCHES = [
+  {
+    id: '1',
+    team1: 'mi',
+    team2: 'csk',
+    date: 'Today, 7:30 PM',
+    venue: 'Wankhede Stadium, Mumbai',
+    isLive: true,
+    team1Score: '120/3 (14.2)',
+    team2Score: 'Yet to bat',
+  },
+  {
+    id: '2',
+    team1: 'rcb',
+    team2: 'kkr',
+    date: 'Tomorrow, 7:30 PM',
+    venue: 'M. Chinnaswamy Stadium, Bangalore',
+    isLive: false,
+  },
+  {
+    id: '3',
+    team1: 'dc',
+    team2: 'pbks',
+    date: 'Apr 15, 3:30 PM',
+    venue: 'Arun Jaitley Stadium, Delhi',
+    isLive: false,
+  },
+];
+
+// Define types for our data
+interface IPLTeam {
+  id: string;
+  name: string;
+  shortName: string;
+  color: string;
+  secondaryColor: string;
+  logo: any;
+  captain: string;
+  fanCount: number;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+interface IPLGroup {
+  id: string;
+  name: string;
+  teamId: string;
+  members: number;
+  active: boolean;
+  description: string;
+  recentActivity: string;
+}
+
+interface IPLMatch {
+  id: string;
+  team1: string;
+  team2: string;
+  date: string;
+  venue: string;
+  isLive: boolean;
+  team1Score?: string;
+  team2Score?: string;
+}
+
+// Stories section removed as requested
+
+const IPLZoneScreen = () => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const _navigation = useNavigation(); // Prefix with underscore since it's unused
+  // Use underscore prefix for unused variables
+  const [_activeTab, _setActiveTab] = useState('teams');
+  const scrollX = useRef(new Animated.Value(0)).current;
+  const scrollY = useRef(new Animated.Value(0)).current;
+  
+  const getTeamById = (id: string): IPLTeam | undefined => {
+    return IPL_TEAMS.find(team => team.id === id);
+  };
+
+  // Duolingo-inspired playful header
+  const renderHeader = () => {
+    // Animated header based on scroll
+    const headerScale = scrollY.interpolate({
+      inputRange: [0, 100],
+      outputRange: [1, 0.95],
+      extrapolate: 'clamp',
+    });
+
+    return (
+      <Animated.View 
+        style={[
+          styles.header, 
+          { transform: [{ scale: headerScale }] }
+        ]}
+      >
+        <LinearGradient
+          colors={['#58CC02', '#2B901A']}
+          style={styles.headerGradient}
+        >
+          <View style={styles.headerContent}>
+            <View style={styles.headerTitleContainer}>
+              <Text style={styles.headerTitle}>IPL ZONE</Text>
+              <View style={styles.headerBadge}>
+                <MaterialIcons name="emoji-events" size={18} color="#FFD700" />
+                <Text style={styles.headerBadgeText}>2023</Text>
+              </View>
+            </View>
+            
+            <View style={styles.liveUsersContainer}>
+              <MaterialIcons name="people" size={18} color="#FFFFFF" />
+              <Text style={styles.liveUsersText}>2.7L Live</Text>
+              <View style={styles.liveUserIndicator}>
+                <View style={styles.liveUserDot} />
+              </View>
+            </View>
+          </View>
+          
+          <View style={styles.streakContainer}>
+            <View style={styles.streakBadge}>
+              <MaterialIcons name="local-fire-department" size={18} color="#FF9600" />
+              <Text style={styles.streakText}>5 Day Streak</Text>
+            </View>
+            <View style={styles.xpContainer}>
+              <Text style={styles.xpHeaderText}>245 XP</Text>
+            </View>
+          </View>
+        </LinearGradient>
+      </Animated.View>
+    );
+  };
+
+  // Stories section removed as requested
+
+  // Playful, Duolingo-inspired match cards
+  const renderMatchCard = ({ item }: { item: IPLMatch }) => {
+    const team1 = getTeamById(item.team1);
+    const team2 = getTeamById(item.team2);
+    
+    if (!team1 || !team2) return null;
+    
+    return (
+      <View style={styles.matchCard}>
+        <View style={styles.matchCardInner}>
+          {/* Playful header with confetti-like design */}
+          <View style={styles.matchCardHeader}>
+            <LinearGradient
+              colors={['#58CC02', '#2B901A']} 
+              style={styles.matchBadge}
+            >
+              {item.isLive ? (
+                <View style={styles.liveIndicatorContainer}>
+                  <View style={styles.liveIndicatorDot} />
+                  <Text style={styles.liveIndicatorText}>LIVE</Text>
+                </View>
+              ) : (
+                <Text style={styles.matchBadgeText}>UPCOMING</Text>
+              )}
+            </LinearGradient>
+            
+            <View style={styles.matchInfoBubble}>
+              <Text style={styles.matchDateText}>{item.date}</Text>
+              <Text style={styles.matchVenueText}>{item.venue}</Text>
+            </View>
+          </View>
+          
+          {/* Teams with playful visuals */}
+          <View style={styles.matchTeamsContainer}>
+            <View style={styles.teamContainer}>
+              <View 
+                style={[
+                  styles.teamLogoWrapper, 
+                  {backgroundColor: team1.color}
+                ]}
+              >
+                <View style={styles.teamLogoInner}>
+                  <FontAwesome5 name="shield-alt" size={36} color={team1.secondaryColor} />
+                </View>
+                <View style={styles.teamScoreBubble}>
+                  {item.team1Score ? (
+                    <Text style={styles.teamScoreText}>{item.team1Score.split(' ')[0]}</Text>
+                  ) : (
+                    <MaterialIcons name="help" size={16} color="#FFF" />
+                  )}
+                </View>
+              </View>
+              <Text style={styles.teamNameText}>{team1.shortName}</Text>
+            </View>
+            
+            <View style={styles.vsContainer}>
+              <View style={styles.vsCircle}>
+                <Text style={styles.vsText}>VS</Text>
+              </View>
+              <View style={styles.vsLine} />
+            </View>
+            
+            <View style={styles.teamContainer}>
+              <View 
+                style={[
+                  styles.teamLogoWrapper, 
+                  {backgroundColor: team2.color}
+                ]}
+              >
+                <View style={styles.teamLogoInner}>
+                  <FontAwesome5 name="shield-alt" size={36} color={team2.secondaryColor} />
+                </View>
+                <View style={styles.teamScoreBubble}>
+                  {item.team2Score ? (
+                    <Text style={styles.teamScoreText}>{item.team2Score.split(' ')[0]}</Text>
+                  ) : (
+                    <MaterialIcons name="help" size={16} color="#FFF" />
+                  )}
+                </View>
+              </View>
+              <Text style={styles.teamNameText}>{team2.shortName}</Text>
+            </View>
+          </View>
+          
+          {/* Playful action button */}
+          <TouchableOpacity 
+            style={[
+              styles.watchButton,
+              item.isLive ? styles.liveWatchButton : {}
+            ]}
+          >
+            <MaterialIcons 
+              name={item.isLive ? "play-circle-filled" : "notifications"} 
+              size={24} 
+              color="#FFFFFF" 
+              style={styles.watchButtonIcon}
+            />
+            <Text style={styles.watchButtonText}>
+              {item.isLive ? 'WATCH NOW' : 'REMIND ME'}
+            </Text>
+          </TouchableOpacity>
+          
+          {/* Duolingo-style XP reward */}
+          {item.isLive && (
+            <View style={styles.xpRewardContainer}>
+              <View style={styles.xpBadge}>
+                <Text style={styles.xpText}>+20 XP</Text>
+              </View>
+              <Text style={styles.xpRewardText}>Watch live to earn XP!</Text>
+            </View>
+          )}
+        </View>
+      </View>
+    );
+  };
+
+  // Full-width matches slider section
+  const renderMatches = () => (
+    <View style={styles.matchesSection}>
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Matches</Text>
+        <TouchableOpacity style={styles.seeAllButton}>
+          <Text style={styles.seeAllText}>See All</Text>
+        </TouchableOpacity>
+      </View>
+      
+      <FlatList
+        data={IPL_MATCHES}
+        renderItem={renderMatchCard}
+        keyExtractor={item => item.id}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        pagingEnabled
+        snapToInterval={width}
+        decelerationRate="fast"
+        contentContainerStyle={styles.matchesListContent}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { x: scrollX } } }],
+          { useNativeDriver: false }
+        )}
+      />
+      
+      <View style={styles.paginationContainer}>
+        {IPL_MATCHES.map((_, i) => {
+          const inputRange = [
+            (i - 1) * width,
+            i * width,
+            (i + 1) * width,
+          ];
+          
+          const dotWidth = scrollX.interpolate({
+            inputRange,
+            outputRange: [8, 16, 8],
+            extrapolate: 'clamp',
+          });
+          
+          const opacity = scrollX.interpolate({
+            inputRange,
+            outputRange: [0.4, 1, 0.4],
+            extrapolate: 'clamp',
+          });
+          
+          return (
+            <Animated.View
+              key={`dot-${i}`}
+              style={[
+                styles.paginationDot,
+                { width: dotWidth, opacity },
+              ]}
+            />
+          );
+        })}
+      </View>
+    </View>
+  );
+
+  // Duolingo-inspired playful team cards
+  const renderTeamItem = ({ item }: { item: IPLTeam }) => {
+    const group = IPL_GROUPS.find(g => g.teamId === item.id);
+    const memberCount = group ? group.members : 0;
+    
+    return (
+      <TouchableOpacity style={styles.teamItem}>
+        <View style={styles.teamItemCard}>
+          {/* Team image with playful style */}
+          <View style={[styles.teamImageBubble, {backgroundColor: item.color}]}>
+            <FontAwesome5 name="shield-alt" size={50} color={item.secondaryColor} />
+            <View style={styles.teamCrownBadge}>
+              <MaterialIcons name="stars" size={16} color="#FFD700" />
+            </View>
+          </View>
+          
+          {/* Team info in compact form */}
+          <View style={styles.teamCompactInfo}>
+            {/* Team name with badge */}
+            <View style={styles.teamNameRow}>
+              <Text style={styles.teamItemName}>
+                {item.name}
+              </Text>
+              <View style={[styles.teamStatusBadge, {backgroundColor: item.color}]}>
+                <Text style={styles.teamStatusText}>{item.shortName}</Text>
+              </View>
+            </View>
+            
+            {/* Captain info */}
+            <View style={styles.infoRow}>
+              <MaterialIcons name="person" size={16} color="#58CC02" />
+              <Text style={styles.infoText}>Captain: {item.captain}</Text>
+            </View>
+            
+            {/* Fan count */}
+            <View style={styles.infoRow}>
+              <MaterialIcons name="people" size={16} color="#FF9600" />
+              <Text style={styles.infoText}>
+                {(item.fanCount / 1000000).toFixed(1)}M Fans
+              </Text>
+            </View>
+            
+            {/* Group members */}
+            <View style={styles.infoRow}>
+              <MaterialIcons name="groups" size={16} color="#FF4B4B" />
+              <Text style={styles.infoText}>
+                {memberCount.toLocaleString()} Group Members
+              </Text>
+            </View>
+            
+            {/* Progress bar like Duolingo */}
+            <View style={styles.progressContainer}>
+              <View style={styles.progressBar}>
+                <View 
+                  style={[
+                    styles.progressFill, 
+                    {
+                      width: `${Math.min(85, (item.fanCount / 30000000) * 100)}%`,
+                      backgroundColor: item.color
+                    }
+                  ]} 
+                />
+              </View>
+              <Text style={styles.progressText}>Fan Goal: 30M</Text>
+            </View>
+            
+            {/* Action button */}
+            <TouchableOpacity 
+              style={[styles.teamFollowButton, {backgroundColor: '#58CC02'}]}
+            >
+              <Text style={styles.teamFollowButtonText}>FOLLOW</Text>
+              <MaterialIcons name="add-circle" size={20} color="#FFFFFF" style={styles.buttonIcon} />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
+      
+      <LinearGradient
+        colors={['#0a0a0a', '#121212', '#1a1a1a']}
+        style={styles.background}
+      >
+        {renderHeader()}
+        
+        <Animated.ScrollView
+          style={styles.content}
+          showsVerticalScrollIndicator={false}
+          onScroll={Animated.event(
+            [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+            { useNativeDriver: false }
+          )}
+          scrollEventThrottle={16}
+        >
+          {renderMatches()}
+          
+          <View style={styles.teamsSection}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Teams</Text>
+              <TouchableOpacity style={styles.filterButton}>
+                <MaterialIcons name="filter-list" size={20} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+            
+            <FlatList
+              data={IPL_TEAMS}
+              renderItem={renderTeamItem}
+              keyExtractor={item => item.id}
+              numColumns={1}
+              scrollEnabled={false}
+              contentContainerStyle={styles.teamsGrid}
+            />
+          </View>
+        </Animated.ScrollView>
+      </LinearGradient>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#1C1C1E', // Darker background for contrast
+  },
+  background: {
+    flex: 1,
+  },
+  header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+  },
+  headerGradient: {
+    paddingTop: StatusBar.currentHeight || 40,
+    paddingBottom: 12,
+  },
+  headerContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+  },
+  headerTitleContainer: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerTitle: {
+    color: '#FFFFFF',
+    fontSize: 26,
+    fontWeight: 'bold',
+    fontFamily: 'sans-serif',
+    marginRight: 8,
+  },
+  headerBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+  },
+  headerBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: 'bold',
+    marginLeft: 4,
+  },
+  liveUsersContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    elevation: 3,
+  },
+  liveUserIndicator: {
+    marginLeft: 6,
+  },
+  liveUserDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#FF3B30',
+  },
+  liveUsersText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: 'bold',
+    marginLeft: 6,
+  },
+  streakContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 12,
+  },
+  streakBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+  },
+  streakText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: 'bold',
+    marginLeft: 6,
+  },
+  xpContainer: {
+    backgroundColor: '#FFDE00',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+  },
+  xpHeaderText: {
+    color: '#9C7D00',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  xpText: {
+    color: '#9C7D00',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  content: {
+    flex: 1,
+    paddingTop: (StatusBar.currentHeight || 40) + 52, // Header height + status bar
+  },
+  // Stories styles
+  storiesSection: {
+    marginBottom: 16,
+  },
+  storiesList: {
+    paddingHorizontal: 8,
+  },
+  storyContainer: {
+    alignItems: 'center',
+    marginHorizontal: 8,
+    width: 70,
+  },
+  storyRing: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    padding: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  storyImageContainer: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#000000',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#000000',
+  },
+  storyTeamLogo: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  storyTitle: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    marginTop: 4,
+    textAlign: 'center',
+  },
+  // Matches styles - Duolingo inspired
+  matchesSection: {
+    marginBottom: 24,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    marginBottom: 16,
+  },
+  sectionTitle: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: 'bold',
+    fontFamily: 'sans-serif',
+  },
+  seeAllButton: {
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    backgroundColor: 'rgba(88, 204, 2, 0.2)',
+    borderRadius: 16,
+  },
+  seeAllText: {
+    color: '#58CC02',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  matchesListContent: {
+    paddingHorizontal: 0,
+  },
+  matchCard: {
+    width: width,
+    overflow: 'hidden',
+    paddingHorizontal: 16,
+    marginBottom: 12,
+  },
+  matchCardInner: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    overflow: 'hidden',
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+  },
+  matchCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#F7F7F7',
+  },
+  matchBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    elevation: 2,
+  },
+  matchBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  matchInfoBubble: {
+    alignItems: 'flex-end',
+  },
+  liveIndicatorContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  liveIndicatorDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FFFFFF',
+    marginRight: 4,
+  },
+  liveIndicatorText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  matchDateText: {
+    color: '#1CB0F6',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  matchVenueText: {
+    color: '#777777',
+    fontSize: 12,
+  },
+  matchTeamsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 20,
+    paddingHorizontal: 16,
+    backgroundColor: '#FFFFFF',
+  },
+  teamContainer: {
+    alignItems: 'center',
+    flex: 2,
+  },
+  teamLogoWrapper: {
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
+    position: 'relative',
+  },
+  teamLogoInner: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: 'rgba(255,255,255,0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  teamNameText: {
+    color: '#333333',
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginTop: 8,
+  },
+  teamScoreBubble: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#FF9600',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  teamScoreText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  vsContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  vsCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#1CB0F6',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  vsText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  vsLine: {
+    width: '100%',
+    height: 2,
+    backgroundColor: 'rgba(28, 176, 246, 0.3)',
+  },
+  watchButton: {
+    backgroundColor: '#58CC02',
+    borderRadius: 16,
+    paddingVertical: 12,
+    marginHorizontal: 16,
+    marginBottom: 16,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    elevation: 2,
+  },
+  liveWatchButton: {
+    backgroundColor: '#FF4B4B',
+  },
+  watchButtonIcon: {
+    marginRight: 8,
+  },
+  watchButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  xpRewardContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    backgroundColor: '#FFF4D4',
+  },
+  xpBadge: {
+    backgroundColor: '#FFDE00',
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    marginRight: 8,
+  },
+  xpBadgeText: {
+    color: '#9C7D00',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  xpRewardText: {
+    color: '#9C7D00',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  paginationContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  paginationDot: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#FFFFFF',
+    marginHorizontal: 4,
+  },
+  // Teams section - Duolingo inspired
+  teamsSection: {
+    paddingBottom: 24,
+  },
+  filterButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#58CC02',
+    justifyContent: 'center',
+    alignItems: 'center',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+  },
+  teamsGrid: {
+    paddingHorizontal: 16,
+  },
+  teamItem: {
+    width: width - 32,
+    marginBottom: 20,
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  teamItemCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    overflow: 'hidden',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    flexDirection: 'row',
+    padding: 16,
+  },
+  teamImageBubble: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+    position: 'relative',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
+  },
+  teamCrownBadge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    backgroundColor: '#FFFFFF',
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#FFD700',
+  },
+  teamCompactInfo: {
+    flex: 1,
+    justifyContent: 'space-between',
+  },
+  teamNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  teamItemName: {
+    color: '#333333',
+    fontSize: 18,
+    fontWeight: 'bold',
+    flex: 1,
+  },
+  teamStatusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    marginLeft: 8,
+  },
+  teamStatusText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  infoText: {
+    color: '#333333',
+    fontSize: 14,
+    marginLeft: 8,
+  },
+  progressContainer: {
+    marginVertical: 8,
+  },
+  progressBar: {
+    height: 8,
+    backgroundColor: '#E5E5E5',
+    borderRadius: 4,
+    marginBottom: 4,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 4,
+  },
+  progressText: {
+    color: '#777777',
+    fontSize: 12,
+  },
+  teamFollowButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderRadius: 8,
+    marginTop: 8,
+  },
+  teamFollowButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: 'bold',
+    marginRight: 4,
+  },
+  buttonIcon: {
+    marginLeft: 4,
+  }
+});
+
+export default IPLZoneScreen; 

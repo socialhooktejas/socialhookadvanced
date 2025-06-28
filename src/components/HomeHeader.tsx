@@ -4,7 +4,6 @@ import {
   Text, 
   StyleSheet, 
   TouchableOpacity,
-  Animated,
   Image
 } from 'react-native';
 import { colors, typography, spacing } from '../utils/theme';
@@ -14,10 +13,10 @@ const searchIcon = require('../assets/icons/search.png');
 const podiumIcon = require('../assets/icons/podium.png');
 
 interface HomeHeaderProps {
-  onNotificationPress: () => void;
+  // Remove unused prop
 }
 
-const HomeHeader: React.FC<HomeHeaderProps> = ({ onNotificationPress }) => {
+const HomeHeader: React.FC<HomeHeaderProps> = () => {
   const [activeTab, setActiveTab] = useState<'following' | 'forYou'>('forYou');
 
   const handleTabPress = (tab: 'following' | 'forYou') => {
@@ -72,8 +71,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: spacing.medium,
-    paddingTop: spacing.medium + 10, // Add 10px from top as requested
-    paddingBottom: spacing.small,
+    paddingTop: spacing.medium - 15, // Reduced by 25px from original (spacing.medium + 10)
+    paddingBottom: spacing.tiny, // Reduced by 15px from original (spacing.small)
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
     position: 'absolute',
     top: 0,

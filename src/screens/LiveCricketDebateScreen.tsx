@@ -121,9 +121,6 @@ const DEMO_MESSAGES: ChatMessage[] = [
 
 const getTeamColor = (team: keyof typeof TEAM_COLORS) => TEAM_COLORS[team];
 
-// Preload image URLs to improve performance
-const preloadedImages: { [key: string]: boolean } = {};
-
 const LiveCricketDebateScreen = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const [messages, setMessages] = useState<ChatMessage[]>(DEMO_MESSAGES);
@@ -132,7 +129,6 @@ const LiveCricketDebateScreen = () => {
   const [showGifPicker, setShowGifPicker] = useState(false);
   const [showImagePicker, setShowImagePicker] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [imageLoadErrors, setImageLoadErrors] = useState<{ [key: string]: boolean }>({});
   const flatListRef = useRef<FlatList>(null);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
@@ -236,8 +232,8 @@ const LiveCricketDebateScreen = () => {
     // Implement reply functionality
   };
 
-  const handleImageLoadError = (uri: string) => {
-    setImageLoadErrors(prev => ({ ...prev, [uri]: true }));
+  const handleImageLoadError = (_uri: string) => {
+    // Implement image load error handling
   };
 
   const renderMessage = ({ item }: { item: ChatMessage }) => (
@@ -361,6 +357,14 @@ const LiveCricketDebateScreen = () => {
         activeOpacity={0.7}
       >
         <MaterialCommunityIcons name="dots-vertical" size={24} color="#000000" />
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={[styles.menuButton, { marginLeft: 8 }]}
+        onPress={() => navigation.navigate('CompetitionBattles')}
+        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        activeOpacity={0.7}
+      >
+        <MaterialCommunityIcons name="sword-cross" size={24} color="#E53935" />
       </TouchableOpacity>
     </View>
   );
