@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { 
   View, 
   Text, 
@@ -14,6 +14,10 @@ import {
   ActivityIndicator,
   RefreshControl,
   ListRenderItemInfo,
+  Modal,
+  Switch,
+  Animated,
+  TextInput,
 } from 'react-native';
 import { colors } from '../utils/theme';
 import { useNavigation } from '@react-navigation/native';
@@ -234,9 +238,37 @@ const groupDetails = {
   tags: ['Cricket', 'Sports', 'IPL', 'ICC', 'TeamIndia']
 };
 
+// Suggested groups data
+const suggestedGroups = [
+  {
+    id: '1',
+    name: 'IPL Fans Club',
+    members: '1.2M',
+    image: 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
+  },
+  {
+    id: '2',
+    name: 'Test Cricket Lovers',
+    members: '890K',
+    image: 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
+  },
+  {
+    id: '3',
+    name: 'Fantasy Cricket League',
+    members: '450K',
+    image: 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
+  },
+  {
+    id: '4',
+    name: 'Cricket Memes',
+    members: '2.1M',
+    image: 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80',
+  },
+];
+
 const GroupScreen = ({ route }: { route: { params?: RouteParams } }) => {
   const navigation = useNavigation();
-  const [activeTab, setActiveTab] = useState('posts');
+  const [currentView, setCurrentView] = useState('posts'); // 'posts', 'about', 'settings'
   const [_commentText, _setCommentText] = useState('');
   const [posts, setPosts] = useState<Post[]>(initialPosts);
   const [loading, setLoading] = useState(false);
@@ -246,6 +278,55 @@ const GroupScreen = ({ route }: { route: { params?: RouteParams } }) => {
     minutes: 45,
     seconds: 0
   });
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const menuAnimation = useRef(new Animated.Value(0)).current;
+  const [showSuggestedGroups, setShowSuggestedGroups] = useState(true);
+  const suggestedGroupsAnimation = useRef(new Animated.Value(1)).current;
+  
+  // Group settings state
+  const [groupName, setGroupName] = useState(groupDetails.name);
+  const [groupDescription, setGroupDescription] = useState(groupDetails.description);
+  const [groupPrivacy, setGroupPrivacy] = useState('public');
+  const [postApproval, setPostApproval] = useState(false);
+  const [memberApproval, setMemberApproval] = useState(false);
+  
+  // Auto-hide suggested groups after 7 seconds
+  useEffect(() => {
+    if (showSuggestedGroups) {
+      const timer = setTimeout(() => {
+        Animated.timing(suggestedGroupsAnimation, {
+          toValue: 0,
+          duration: 500,
+          useNativeDriver: true,
+        }).start(() => {
+          setShowSuggestedGroups(false);
+        });
+      }, 7000);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [showSuggestedGroups, suggestedGroupsAnimation]);
+  
+  // Toggle suggested groups visibility
+  const toggleSuggestedGroups = () => {
+    if (showSuggestedGroups) {
+      Animated.timing(suggestedGroupsAnimation, {
+        toValue: 0,
+        duration: 500,
+        useNativeDriver: true,
+      }).start(() => {
+        setShowSuggestedGroups(false);
+      });
+    } else {
+      setShowSuggestedGroups(true);
+      Animated.timing(suggestedGroupsAnimation, {
+        toValue: 1,
+        duration: 500,
+        useNativeDriver: true,
+      }).start();
+    }
+  };
   
   // Create a simpler image cache tracking
   const [_cachedImages, setCachedImages] = useState<{[key: string]: boolean}>({});
@@ -303,10 +384,63 @@ const GroupScreen = ({ route }: { route: { params?: RouteParams } }) => {
     return `${formattedHours}:${formattedMinutes}:${formattedSeconds}`;
   }, [countdown]);
   
-  const tabs = ['posts', 'about', 'members', 'media'];
-  
   const handleBack = () => {
+    if (currentView === 'posts') {
     navigation.goBack();
+    } else {
+      setCurrentView('posts');
+    }
+  };
+
+  const toggleMenu = () => {
+    if (menuVisible) {
+      // Animate menu closing
+      Animated.timing(menuAnimation, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }).start(() => setMenuVisible(false));
+    } else {
+      setMenuVisible(true);
+      // Animate menu opening
+      Animated.timing(menuAnimation, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }).start();
+    }
+  };
+  
+  const handleMenuOption = (option: string) => {
+    toggleMenu();
+    
+    switch(option) {
+      case 'settings':
+        setCurrentView('settings');
+        break;
+      case 'share':
+        // Share group
+        console.log('Share group');
+        break;
+      case 'about':
+        // Show about information
+        setCurrentView('about');
+        break;
+      case 'members':
+        // Navigate to members screen
+        console.log('Navigate to members');
+        break;
+      case 'media':
+        // Navigate to media screen
+        console.log('Navigate to media');
+        break;
+      case 'leave':
+        // Leave group
+        console.log('Leave group');
+        break;
+      default:
+        break;
+    }
   };
   
   const handlePollClick = useCallback(() => {
@@ -469,36 +603,200 @@ const GroupScreen = ({ route }: { route: { params?: RouteParams } }) => {
           </View>
           <Text style={styles.groupStats}>{groupDetails.members} • {groupDetails.posts}</Text>
         </View>
-        <TouchableOpacity style={styles.menuButton}>
-          <Image 
-            source={require('../assets/icons/more.png')} 
-            style={styles.menuButtonIcon} 
-          />
-        </TouchableOpacity>
+        <View style={styles.headerRightButtons}>
+          <TouchableOpacity style={styles.searchButton}>
+            <LinearGradient
+              colors={['rgba(255,255,255,0.2)', 'rgba(255,255,255,0.1)']}
+              style={styles.headerIconGradient}
+            >
+              <MaterialIcons name="search" size={22} color="white" />
+            </LinearGradient>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.menuButton} onPress={toggleMenu}>
+            <LinearGradient
+              colors={['rgba(255,255,255,0.2)', 'rgba(255,255,255,0.1)']}
+              style={styles.headerIconGradient}
+            >
+              <MaterialIcons name="more-vert" size={22} color="white" />
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      {/* Tab navigation - outside scrollable content */}
-      <View style={styles.tabsContainer}>
-        {tabs.map((tab) => (
-        <TouchableOpacity 
-            key={`tab-${tab}`}
-            style={[styles.tab, activeTab === tab && styles.activeTab]} 
-            onPress={() => setActiveTab(tab)}
+      {/* Suggested Groups Section */}
+      {showSuggestedGroups && (
+        <Animated.View 
+          style={[
+            styles.suggestedGroupsContainer,
+            {
+              opacity: suggestedGroupsAnimation,
+              transform: [
+                {
+                  translateY: suggestedGroupsAnimation.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-50, 0],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
+          <View style={styles.suggestedGroupsHeader}>
+            <View style={styles.suggestedGroupsTitleContainer}>
+              <MaterialIcons name="group-add" size={18} color="#3F51B5" />
+              <Text style={styles.suggestedGroupsTitle}>Suggested Groups</Text>
+            </View>
+            <TouchableOpacity 
+              style={styles.suggestedGroupsCloseButton} 
+              onPress={toggleSuggestedGroups}
+            >
+              <MaterialIcons name="close" size={18} color="#666" />
+            </TouchableOpacity>
+          </View>
+          <ScrollView 
+            horizontal 
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.suggestedGroupsList}
           >
-            <Text style={[styles.tabText, activeTab === tab && styles.activeTabText]}>
-              {tab.charAt(0).toUpperCase() + tab.slice(1)}
-            </Text>
-            {activeTab === tab && (
-              <View style={styles.tabIndicator} />
-            )}
+            {suggestedGroups.map(group => (
+              <TouchableOpacity key={group.id} style={styles.suggestedGroupItem}>
+                <View style={styles.suggestedGroupImageContainer}>
+                  <Image source={{ uri: group.image }} style={styles.suggestedGroupImage} />
+                  <LinearGradient
+                    colors={['transparent', 'rgba(0,0,0,0.7)']}
+                    style={styles.suggestedGroupImageOverlay}
+                  />
+                </View>
+                <View style={styles.suggestedGroupInfo}>
+                  <Text style={styles.suggestedGroupName} numberOfLines={1}>{group.name}</Text>
+                  <Text style={styles.suggestedGroupMembers}>{group.members} members</Text>
+                  <TouchableOpacity style={styles.joinSuggestedButton}>
+                    <LinearGradient
+                      colors={['#3F51B5', '#303F9F']}
+                      style={styles.joinSuggestedGradient}
+                    >
+                      <Text style={styles.joinSuggestedButtonText}>Join</Text>
+                    </LinearGradient>
         </TouchableOpacity>
-        ))}
       </View>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </Animated.View>
+      )}
+
+      {!showSuggestedGroups && (
+        <TouchableOpacity 
+          style={styles.showSuggestedButton}
+          onPress={toggleSuggestedGroups}
+        >
+          <LinearGradient
+            colors={['#f5f5f5', '#e0e0e0']}
+            style={styles.showSuggestedGradient}
+          >
+            <MaterialIcons name="expand-more" size={18} color="#3F51B5" />
+            <Text style={styles.showSuggestedButtonText}>Show Suggested Groups</Text>
+          </LinearGradient>
+        </TouchableOpacity>
+      )}
+
+      {/* Menu Modal */}
+      <Modal
+        visible={menuVisible}
+        transparent={true}
+        animationType="none"
+        onRequestClose={toggleMenu}
+      >
+        <TouchableOpacity 
+          style={styles.modalOverlay} 
+          activeOpacity={1} 
+          onPress={toggleMenu}
+        >
+          <Animated.View 
+            style={[
+              styles.menuContainer, 
+              {
+                opacity: menuAnimation,
+                transform: [
+                  { 
+                    translateY: menuAnimation.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [-20, 0]
+                    })
+                  }
+                ]
+              }
+            ]}
+          >
+            <TouchableOpacity 
+              style={styles.menuItem} 
+              onPress={() => handleMenuOption('settings')}
+            >
+              <MaterialIcons name="settings" size={22} color="#333" />
+              <Text style={styles.menuItemText}>Settings</Text>
+        </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={styles.menuItem} 
+              onPress={() => handleMenuOption('share')}
+            >
+              <MaterialIcons name="share" size={22} color="#333" />
+              <Text style={styles.menuItemText}>Share Group</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={styles.menuItem} 
+              onPress={() => handleMenuOption('about')}
+            >
+              <MaterialIcons name="info" size={22} color="#333" />
+              <Text style={styles.menuItemText}>About Group</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={styles.menuItem} 
+              onPress={() => handleMenuOption('members')}
+            >
+              <MaterialIcons name="people" size={22} color="#333" />
+              <Text style={styles.menuItemText}>Members</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={styles.menuItem} 
+              onPress={() => handleMenuOption('media')}
+            >
+              <MaterialIcons name="photo-library" size={22} color="#333" />
+              <Text style={styles.menuItemText}>Media</Text>
+            </TouchableOpacity>
+            
+            <View style={styles.menuItem}>
+              <MaterialIcons name="notifications" size={22} color="#333" />
+              <Text style={styles.menuItemText}>Notifications</Text>
+              <Switch
+                value={notificationsEnabled}
+                onValueChange={setNotificationsEnabled}
+                trackColor={{ false: "#ccc", true: "#3F51B5" }}
+                thumbColor={notificationsEnabled ? "#1A1B35" : "#f4f3f4"}
+                style={styles.notificationSwitch}
+              />
+      </View>
+            
+            <View style={styles.menuDivider} />
+            
+            <TouchableOpacity 
+              style={[styles.menuItem, styles.leaveGroupItem]} 
+              onPress={() => handleMenuOption('leave')}
+            >
+              <MaterialIcons name="exit-to-app" size={22} color="#F44336" />
+              <Text style={[styles.menuItemText, styles.leaveGroupText]}>Leave Group</Text>
+            </TouchableOpacity>
+          </Animated.View>
+        </TouchableOpacity>
+      </Modal>
 
       {/* Main content area */}
       <View style={styles.mainContainer}>
-        {/* Render the "Posts" tab with FlatList */}
-        {activeTab === 'posts' && (
+        {/* Render the "Posts" view with FlatList */}
+        {currentView === 'posts' && (
             <FlatList
               data={posts}
               renderItem={renderPost}
@@ -641,8 +939,8 @@ const GroupScreen = ({ route }: { route: { params?: RouteParams } }) => {
             />
         )}
         
-        {/* Render "About" tab with ScrollView */}
-        {activeTab === 'about' && (
+        {/* Render "About" view with ScrollView */}
+        {currentView === 'about' && (
           <ScrollView 
             showsVerticalScrollIndicator={false} 
             contentContainerStyle={styles.scrollContentContainer}
@@ -695,55 +993,148 @@ const GroupScreen = ({ route }: { route: { params?: RouteParams } }) => {
           </ScrollView>
         )}
         
-        {/* Render "Members" tab with ScrollView */}
-        {activeTab === 'members' && (
+        {/* Settings View */}
+        {currentView === 'settings' && (
           <ScrollView 
             showsVerticalScrollIndicator={false} 
-            contentContainerStyle={styles.scrollContentContainer}
+            contentContainerStyle={styles.settingsContainer}
           >
-            <View style={styles.coverContainer}>
+            <View style={styles.settingsSection}>
+              <Text style={styles.settingsSectionTitle}>Group Information</Text>
+              
+              <View style={styles.settingsItem}>
+                <Text style={styles.settingsLabel}>Group Name</Text>
+                <TextInput
+                  style={styles.settingsInput}
+                  value={groupName}
+                  onChangeText={setGroupName}
+                  placeholder="Enter group name"
+                />
+              </View>
+              
+              <View style={styles.settingsItem}>
+                <Text style={styles.settingsLabel}>Description</Text>
+                <TextInput
+                  style={[styles.settingsInput, styles.textAreaInput]}
+                  value={groupDescription}
+                  onChangeText={setGroupDescription}
+                  placeholder="Enter group description"
+                  multiline
+                  numberOfLines={4}
+                />
+              </View>
+              
+              <View style={styles.settingsItem}>
+                <Text style={styles.settingsLabel}>Cover Photo</Text>
+                <View style={styles.coverPhotoContainer}>
               <Image 
                 source={{ uri: groupDetails.coverImage }} 
-                style={styles.coverImage} 
-                resizeMode="cover" 
-              />
-            </View>
-          
-            <Text style={styles.membersCountText}>{groupDetails.members}</Text>
-            {/* Members list would go here, similar structure to posts */}
-            <Text style={styles.comingSoonText}>Member listing coming soon</Text>
-          </ScrollView>
-        )}
-        
-        {/* Render "Media" tab with ScrollView */}
-        {activeTab === 'media' && (
-          <ScrollView 
-            showsVerticalScrollIndicator={false} 
-            contentContainerStyle={styles.scrollContentContainer}
-          >
-            <View style={styles.coverContainer}>
-              <Image 
-                source={{ uri: groupDetails.coverImage }} 
-                style={styles.coverImage} 
-                resizeMode="cover" 
-              />
-            </View>
-          
-            <View style={styles.mediaGrid}>
-              {posts
-                .filter(post => post.image)
-                .map((post) => (
-                  <TouchableOpacity key={`media-item-${post.id}`} style={styles.mediaItem}>
-                    <Image source={{ uri: post.image }} style={styles.mediaItemImage} />
+                    style={styles.coverPhotoPreview} 
+                  />
+                  <TouchableOpacity style={styles.changeCoverButton}>
+                    <MaterialIcons name="photo-camera" size={20} color="white" />
+                    <Text style={styles.changeCoverButtonText}>Change</Text>
                   </TouchableOpacity>
-                ))
-              }
+                </View>
+              </View>
+            </View>
+          
+            <View style={styles.settingsSection}>
+              <Text style={styles.settingsSectionTitle}>Privacy & Permissions</Text>
+              
+              <View style={styles.settingsItem}>
+                <View style={styles.settingWithDescription}>
+                  <Text style={styles.settingsLabel}>Group Privacy</Text>
+                  <Text style={styles.settingsDescription}>Choose who can see and join your group</Text>
+                </View>
+                
+                <View style={styles.radioGroup}>
+                  <TouchableOpacity 
+                    style={styles.radioOption} 
+                    onPress={() => setGroupPrivacy('public')}
+                  >
+                    <View style={styles.radioCircle}>
+                      {groupPrivacy === 'public' && <View style={styles.radioSelected} />}
+                    </View>
+                    <Text style={styles.radioText}>Public</Text>
+                  </TouchableOpacity>
+                  
+                  <TouchableOpacity 
+                    style={styles.radioOption} 
+                    onPress={() => setGroupPrivacy('private')}
+                  >
+                    <View style={styles.radioCircle}>
+                      {groupPrivacy === 'private' && <View style={styles.radioSelected} />}
+                    </View>
+                    <Text style={styles.radioText}>Private</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+              
+              <View style={styles.settingsItem}>
+                <View style={styles.settingWithDescription}>
+                  <Text style={styles.settingsLabel}>Post Approval</Text>
+                  <Text style={styles.settingsDescription}>Require admin approval for new posts</Text>
+                </View>
+                <Switch
+                  value={postApproval}
+                  onValueChange={setPostApproval}
+                  trackColor={{ false: "#ccc", true: "#3F51B5" }}
+                  thumbColor={postApproval ? "#1A1B35" : "#f4f3f4"}
+              />
+            </View>
+          
+              <View style={styles.settingsItem}>
+                <View style={styles.settingWithDescription}>
+                  <Text style={styles.settingsLabel}>Member Approval</Text>
+                  <Text style={styles.settingsDescription}>Require admin approval for new members</Text>
+                </View>
+                <Switch
+                  value={memberApproval}
+                  onValueChange={setMemberApproval}
+                  trackColor={{ false: "#ccc", true: "#3F51B5" }}
+                  thumbColor={memberApproval ? "#1A1B35" : "#f4f3f4"}
+                />
+              </View>
+            </View>
+            
+            <View style={styles.settingsSection}>
+              <Text style={styles.settingsSectionTitle}>Tags</Text>
+              <View style={styles.tagsContainer}>
+                {groupDetails.tags.map((tag, index) => (
+                  <View key={`tag-item-${index}`} style={styles.tagItem}>
+                    <Text style={styles.tagText}>{tag}</Text>
+                    <TouchableOpacity style={styles.removeTagButton}>
+                      <MaterialIcons name="close" size={16} color="#666" />
+                  </TouchableOpacity>
+                  </View>
+                ))}
+                <TouchableOpacity style={styles.addTagButton}>
+                  <MaterialIcons name="add" size={16} color="#3F51B5" />
+                  <Text style={styles.addTagText}>Add Tag</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+            
+            <View style={styles.settingsSection}>
+              <TouchableOpacity style={styles.saveButton}>
+                <LinearGradient
+                  colors={['#3F51B5', '#303F9F']}
+                  style={styles.saveButtonGradient}
+                >
+                  <Text style={styles.saveButtonText}>Save Changes</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+            
+            <View style={styles.settingsSection}>
+              <TouchableOpacity style={styles.dangerButton}>
+                <Text style={styles.dangerButtonText}>Delete Group</Text>
+              </TouchableOpacity>
             </View>
       </ScrollView>
         )}
       </View>
-      
-      {/* Bottom Navigation is provided by the Tab.Navigator in AppNavigator */}
     </SafeAreaView>
   );
 };
@@ -761,6 +1152,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     height: Platform.OS === 'ios' ? 88 : 70 + (StatusBar.currentHeight || 0),
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.1)',
   },
   backButton: {
     width: 32,
@@ -803,16 +1196,32 @@ const styles = StyleSheet.create({
     color: '#A5A5F3',
     fontSize: 13,
   },
-  menuButton: {
-    width: 32,
-    height: 32,
-    justifyContent: 'center',
+  headerRightButtons: {
+    flexDirection: 'row',
     alignItems: 'center',
   },
-  menuButtonIcon: {
-    width: 20,
-    height: 20,
-    tintColor: 'white',
+  searchButton: {
+    width: 36,
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 8,
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
+  menuButton: {
+    width: 36,
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
+  headerIconGradient: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   scrollContainer: {
     flex: 1,
@@ -1007,21 +1416,29 @@ const styles = StyleSheet.create({
   },
   aboutSection: {
     backgroundColor: 'white',
+    marginBottom: 12,
+    borderRadius: 8,
     padding: 16,
-    paddingTop: 5,
-    marginBottom: 0,
-    borderBottomWidth: 1,
-    borderBottomColor: '#EEEEEE',
+    marginHorizontal: 12,
+    marginTop: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
   },
   aboutSectionTitle: {
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '600',
     color: '#333',
-    marginBottom: 10,
+    marginBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+    paddingBottom: 8,
   },
   aboutDescription: {
     fontSize: 14,
-    color: '#555',
+    color: '#444',
     lineHeight: 20,
   },
   ruleItem: {
@@ -1110,6 +1527,7 @@ const styles = StyleSheet.create({
   },
   scrollContentContainer: {
     paddingBottom: 30,
+    backgroundColor: '#f5f5f5',
   },
   hotDebateContainer: {
     width: width,
@@ -1346,6 +1764,328 @@ const styles = StyleSheet.create({
   },
   mainContainer: {
     flex: 1,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-start',
+    alignItems: 'flex-end',
+  },
+  menuContainer: {
+    width: 220,
+    backgroundColor: 'white',
+    borderRadius: 8,
+    marginTop: Platform.OS === 'ios' ? 88 : 70 + (StatusBar.currentHeight || 0),
+    marginRight: 12,
+    paddingVertical: 8,
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+  },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  menuItemText: {
+    fontSize: 15,
+    color: '#333',
+    marginLeft: 16,
+    fontWeight: '500',
+  },
+  notificationSwitch: {
+    marginLeft: 'auto',
+    transform: [{ scaleX: 0.8 }, { scaleY: 0.8 }],
+  },
+  menuDivider: {
+    height: 1,
+    backgroundColor: '#eee',
+    marginVertical: 4,
+  },
+  leaveGroupItem: {
+    paddingVertical: 14,
+  },
+  leaveGroupText: {
+    color: '#F44336',
+    fontWeight: '600',
+  },
+  suggestedGroupsContainer: {
+    backgroundColor: 'white',
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#EEEEEE',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 3,
+  },
+  suggestedGroupsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  suggestedGroupsTitleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  suggestedGroupsTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginLeft: 8,
+  },
+  suggestedGroupsCloseButton: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#f0f0f0',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  suggestedGroupsList: {
+    paddingRight: 8,
+  },
+  suggestedGroupItem: {
+    width: 160,
+    marginRight: 16,
+    borderRadius: 8,
+    overflow: 'hidden',
+    backgroundColor: 'white',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  suggestedGroupImageContainer: {
+    width: '100%',
+    height: 90,
+    position: 'relative',
+  },
+  suggestedGroupImage: {
+    width: '100%',
+    height: '100%',
+  },
+  suggestedGroupImageOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 40,
+  },
+  suggestedGroupInfo: {
+    padding: 12,
+  },
+  suggestedGroupName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 4,
+  },
+  suggestedGroupMembers: {
+    fontSize: 12,
+    color: '#666',
+    marginBottom: 12,
+  },
+  joinSuggestedButton: {
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  joinSuggestedGradient: {
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+  },
+  joinSuggestedButtonText: {
+    fontSize: 12,
+    color: 'white',
+    fontWeight: '600',
+  },
+  showSuggestedButton: {
+    paddingVertical: 2,
+    paddingHorizontal: 16,
+    backgroundColor: 'white',
+    borderBottomWidth: 1,
+    borderBottomColor: '#EEEEEE',
+  },
+  showSuggestedGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    borderRadius: 4,
+  },
+  showSuggestedButtonText: {
+    fontSize: 13,
+    color: '#3F51B5',
+    fontWeight: '500',
+    marginLeft: 6,
+  },
+  settingsContainer: {
+    paddingBottom: 30,
+    backgroundColor: '#f5f5f5',
+  },
+  settingsSection: {
+    backgroundColor: 'white',
+    marginBottom: 12,
+    borderRadius: 8,
+    padding: 16,
+    marginHorizontal: 12,
+    marginTop: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  settingsSectionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+    paddingBottom: 8,
+  },
+  settingsItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
+  },
+  settingsLabel: {
+    fontSize: 15,
+    color: '#333',
+    fontWeight: '500',
+  },
+  settingsDescription: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 2,
+  },
+  settingWithDescription: {
+    flex: 1,
+  },
+  settingsInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#DDD',
+    borderRadius: 4,
+    padding: 8,
+    fontSize: 14,
+    color: '#333',
+    marginLeft: 16,
+    backgroundColor: '#f9f9f9',
+  },
+  textAreaInput: {
+    height: 100,
+    textAlignVertical: 'top',
+  },
+  coverPhotoContainer: {
+    width: 100,
+    height: 60,
+    borderRadius: 4,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  coverPhotoPreview: {
+    width: '100%',
+    height: '100%',
+  },
+  changeCoverButton: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 4,
+  },
+  changeCoverButtonText: {
+    color: 'white',
+    fontSize: 10,
+    marginLeft: 4,
+  },
+  radioGroup: {
+    flexDirection: 'row',
+  },
+  radioOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 20,
+  },
+  radioCircle: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: '#3F51B5',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 8,
+  },
+  radioSelected: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#3F51B5',
+  },
+  radioText: {
+    fontSize: 14,
+    color: '#333',
+  },
+  removeTagButton: {
+    marginLeft: 6,
+  },
+  addTagButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F0F0F0',
+    borderRadius: 16,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  addTagText: {
+    fontSize: 13,
+    color: '#3F51B5',
+    marginLeft: 4,
+  },
+  saveButton: {
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  saveButtonGradient: {
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  saveButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  dangerButton: {
+    paddingVertical: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#F44336',
+    borderRadius: 4,
+  },
+  dangerButtonText: {
+    color: '#F44336',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });
 
